@@ -17,7 +17,6 @@ import com.github.djbigmuh.minutewatcher.core.domain.RefreshResult
 import com.github.djbigmuh.minutewatcher.core.domain.SimIdentityRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SimNotificationFlagsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SimUsageRepository
-import com.github.djbigmuh.minutewatcher.core.domain.SimWidgetVisibilityRepository
 import com.github.djbigmuh.minutewatcher.core.domain.UsageStateRepository
 import com.github.djbigmuh.minutewatcher.core.domain.UsageUseCase
 import com.github.djbigmuh.minutewatcher.core.model.AppSettings
@@ -49,9 +48,6 @@ class UsageCheckWorkerModuleTest {
 
     @Mock
     lateinit var simIdentityRepository: SimIdentityRepository
-
-    @Mock
-    lateinit var simWidgetVisibilityRepository: SimWidgetVisibilityRepository
 
     @Mock
     lateinit var simNotificationFlagsRepository: SimNotificationFlagsRepository
