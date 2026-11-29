@@ -21,11 +21,8 @@ val robolectricAndroidAllConfigurations =
         "robolectricAndroidAllSdk31",
         "robolectricAndroidAllSdk34",
         "robolectricAndroidAllSdk35",
-        "robolectricAndroidAllSdk35Alt",
         "robolectricAndroidAllSdk36",
-        "robolectricAndroidAllSdk36Alt",
         "robolectricAndroidAllSdk37",
-        "robolectricAndroidAllSdk37Alt",
     ).map { configurationName ->
         project.configurations.create(configurationName) {
             isCanBeConsumed = false
