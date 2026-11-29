@@ -36,6 +36,7 @@ val robolectricAndroidAllConfigurations =
     }
 
 val prepareRobolectricJars = tasks.register<Sync>("prepareRobolectricJars") {
+    description = "Collects the Android SDK android-all jars required by offline Robolectric tests."
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(robolectricAndroidAllConfigurations)
     into(project.layout.buildDirectory.dir("robolectric-jars"))
