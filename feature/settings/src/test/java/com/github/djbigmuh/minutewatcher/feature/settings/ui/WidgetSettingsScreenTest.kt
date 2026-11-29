@@ -58,7 +58,8 @@ class WidgetSettingsScreenTest {
             notifyLowTraffic = true,
             simStates =
                 mapOf(
-                    0 to SimSettingsState(
+                    0 to
+                        SimSettingsState(
                         showSim = true,
                         showIcon = true,
                         showName = true,
@@ -67,7 +68,8 @@ class WidgetSettingsScreenTest {
                         showTraffic = true,
                         showTrafficLimit = true,
                     ),
-                    1 to SimSettingsState(
+                    1 to
+                        SimSettingsState(
                         showSim = true,
                         showIcon = true,
                         showName = true,
@@ -723,8 +725,10 @@ class WidgetSettingsScreenTest {
             WidgetSettingsState(
                 simStates =
                     mapOf(
-                        0 to SimSettingsState(showSim = true),
-                        1 to SimSettingsState(showSim = true),
+                        0 to
+                        SimSettingsState(showSim = true),
+                        1 to
+                        SimSettingsState(showSim = true),
                     ),
             )
         val snapshotTwo =
@@ -754,8 +758,10 @@ class WidgetSettingsScreenTest {
             WidgetSettingsState(
                 simStates =
                     mapOf(
-                        0 to SimSettingsState(showSim = true),
-                        1 to SimSettingsState(showSim = true),
+                        0 to
+                        SimSettingsState(showSim = true),
+                        1 to
+                        SimSettingsState(showSim = true),
                     ),
             )
         val snapshotTwo =
@@ -785,8 +791,10 @@ class WidgetSettingsScreenTest {
             WidgetSettingsState(
                 simStates =
                     mapOf(
-                        0 to SimSettingsState(showSim = true),
-                        1 to SimSettingsState(showSim = false),
+                        0 to
+                        SimSettingsState(showSim = true),
+                        1 to
+                        SimSettingsState(showSim = false),
                     ),
             )
         stateFlow.value = WidgetSettingsUiState(settings = settingsOne)
@@ -879,8 +887,10 @@ class WidgetSettingsScreenTest {
             WidgetSettingsState(
                 simStates =
                     mapOf(
-                        0 to SimSettingsState(showSim = true, showName = true),
-                        1 to SimSettingsState(showSim = false),
+                        0 to
+                        SimSettingsState(showSim = true, showName = true),
+                        1 to
+                        SimSettingsState(showSim = false),
                     ),
             )
         val snapshot =
