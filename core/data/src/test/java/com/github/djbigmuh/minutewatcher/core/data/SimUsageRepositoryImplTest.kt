@@ -10,7 +10,6 @@ import com.github.djbigmuh.minutewatcher.core.common.util.initTestLogger
 import com.github.djbigmuh.minutewatcher.core.data.di.DataStoreKeys
 import com.github.djbigmuh.minutewatcher.core.model.Constants
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,7 +26,6 @@ class SimUsageRepositoryImplTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val testScope = TestScope(mainDispatcherRule.testDispatcher)
     private lateinit var dataStore: DataStore<Preferences>
     private lateinit var repository: SimUsageRepositoryImpl
     private val timeProvider = FixedTimeProvider(currentTime = 1704067200000L)
