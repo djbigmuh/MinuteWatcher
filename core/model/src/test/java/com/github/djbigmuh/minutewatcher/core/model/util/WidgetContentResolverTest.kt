@@ -38,8 +38,8 @@ class WidgetContentResolverTest {
 
     @Test
     fun `priority 4 - visible SIMs returns Sims`() {
-        val sim0 = createSimUiState(showSim = true, operatorName = "MTS")
-        val sim1 = createSimUiState(showSim = true, operatorName = "Beeline")
+        val sim0 = createSimUiState(operatorName = "MTS")
+        val sim1 = createSimUiState(operatorName = "Beeline")
         val uiState = createUiState(simUiStates = listOf(sim0, sim1))
 
         val content = resolveWidgetContent(uiState)
@@ -155,13 +155,12 @@ class WidgetContentResolverTest {
     )
 
     private fun createSimUiState(
-        showSim: Boolean,
         operatorName: String = "Op",
     ) = SimUiState(
         slot = 0,
         operatorName = operatorName,
         operatorIconRes = 0,
-        showSim = showSim,
+        showSim = true,
         showIcon = false,
         showName = true,
         showMinutes = true,
