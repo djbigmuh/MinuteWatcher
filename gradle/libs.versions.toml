@@ -9,8 +9,8 @@ ksp = "2.3.12"
 junit = "4.13.2"
 junitVersion = "1.3.0"
 androidxTestCore = "1.7.0"
-# Robolectric 4.18 is the stable release with Android SDK 37 support.
-robolectric = "4.18"
+# Robolectric 4.18.1 includes concurrency and simulator fixes for Android SDK 37 support.
+robolectric = "4.18.1"
 activityCompose = "1.13.0"
 composeBom = "2026.11.01"
 appcompat = "1.8.0"
@@ -46,12 +46,9 @@ robolectricAndroidAllSdk29 = { group = "org.robolectric", name = "android-all-in
 robolectricAndroidAllSdk30 = { group = "org.robolectric", name = "android-all-instrumented", version = "11-robolectric-6757853-i7" }
 robolectricAndroidAllSdk31 = { group = "org.robolectric", name = "android-all-instrumented", version = "12-robolectric-7732740-i7" }
 robolectricAndroidAllSdk34 = { group = "org.robolectric", name = "android-all-instrumented", version = "14-robolectric-10818077-i7" }
-robolectricAndroidAllSdk35 = { group = "org.robolectric", name = "android-all-instrumented", version = "15-robolectric-13954326-i7" }
-robolectricAndroidAllSdk35Alt = { group = "org.robolectric", name = "android-all-instrumented", version = "15-robolectric-14663667-2-i7" }
-robolectricAndroidAllSdk36 = { group = "org.robolectric", name = "android-all-instrumented", version = "16-robolectric-13921718-i7" }
-robolectricAndroidAllSdk36Alt = { group = "org.robolectric", name = "android-all-instrumented", version = "16-robolectric-13921718-2-i7" }
-robolectricAndroidAllSdk37 = { group = "org.robolectric", name = "android-all-instrumented", version = "17-robolectric-15733970-i7" }
-robolectricAndroidAllSdk37Alt = { group = "org.robolectric", name = "android-all-instrumented", version = "17-robolectric-16653203-i7" }
+robolectricAndroidAllSdk35 = { group = "org.robolectric", name = "android-all-instrumented", version = "15-robolectric-14663667-2-i7" }
+robolectricAndroidAllSdk36 = { group = "org.robolectric", name = "android-all-instrumented", version = "16-robolectric-13921718-2-i7" }
+robolectricAndroidAllSdk37 = { group = "org.robolectric", name = "android-all-instrumented", version = "17-robolectric-16653203-i7" }
 # DI - Hilt
 daggerHiltAndroid = { group = "com.google.dagger", name = "hilt-android", version.ref = "hiltVersion" }
 daggerHiltAndroidTesting = { group = "com.google.dagger", name = "hilt-android-testing", version.ref = "hiltVersion" }
