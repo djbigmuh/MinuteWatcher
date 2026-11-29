@@ -266,7 +266,6 @@ class SimIdentityObserverTest {
                         "SIM",
                         "Carrier",
                         isDefaultData = true,
-
                         isDefaultVoice = true,
                     ),
                 )
@@ -418,7 +417,6 @@ class SimIdentityObserverTest {
                             "SIM",
                             "Carrier",
                             isDefaultData = true,
-
                             isDefaultVoice = true,
                         ),
                     )
