@@ -83,7 +83,6 @@ class CallAttributionResolverTest {
                     "S0",
                     "C0",
                     isDefaultData = false,
-
                     isDefaultVoice = false,
                 )
             val sim1 =
@@ -95,7 +94,6 @@ class CallAttributionResolverTest {
                     "S1",
                     "C1",
                     isDefaultData = false,
-
                     isDefaultVoice = false,
                 )
             whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(listOf(sim0, sim1)))
@@ -117,7 +115,6 @@ class CallAttributionResolverTest {
                     "S0",
                     "C0",
                     isDefaultData = false,
-
                     isDefaultVoice = false,
                 )
             whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(listOf(sim0)))
@@ -139,7 +136,6 @@ class CallAttributionResolverTest {
                     "S0",
                     "C0",
                     isDefaultData = false,
-
                     isDefaultVoice = false,
                 )
             whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(listOf(sim0)))
@@ -161,7 +157,6 @@ class CallAttributionResolverTest {
                     "S1",
                     "C1",
                     isDefaultData = false,
-
                     isDefaultVoice = false,
                 )
             val simStable =
@@ -173,7 +168,6 @@ class CallAttributionResolverTest {
                     "S2",
                     "C2",
                     isDefaultData = false,
-
                     isDefaultVoice = false,
                 )
             whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(listOf(simUnstable, simStable)))
@@ -207,7 +201,6 @@ class CallAttributionResolverTest {
                     "S7",
                     "C7",
                     isDefaultData = false,
-
                     isDefaultVoice = false,
                 )
             whenever(simIdentityRepository.observeActiveSims())
@@ -231,7 +224,6 @@ class CallAttributionResolverTest {
                     "S7",
                     "C7",
                     isDefaultData = false,
-
                     isDefaultVoice = false,
                 )
             whenever(simIdentityRepository.observeActiveSims())
