@@ -41,7 +41,6 @@ class WidgetSettingsAttributionTest {
     private lateinit var migrationService: IdentityMigrationService
     private lateinit var repository: WidgetSettingsRepository
 
-
     @Before
     fun setup() {
         initTestLogger()
