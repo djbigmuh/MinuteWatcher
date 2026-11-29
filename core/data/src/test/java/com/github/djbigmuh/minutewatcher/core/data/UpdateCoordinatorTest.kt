@@ -33,7 +33,7 @@ class UpdateCoordinatorTest : UpdateCoordinatorTestFixtures() {
     @Test
     fun `snapshot change triggers widget update with debounce`() {
         runTest {
-            val coordinator = createCoordinator(backgroundScope).apply { start() }
+            createCoordinator(backgroundScope).start()
             testScheduler.runCurrent()
 
             val s1 = createSnapshot(timestamp = 1000L, content = "A")
@@ -219,7 +219,7 @@ class UpdateCoordinatorTest : UpdateCoordinatorTestFixtures() {
     @Test
     fun `manual update triggers immediate update without debounce`() {
         runTest {
-            val coordinator = createCoordinator(backgroundScope).apply { start() }
+            createCoordinator(backgroundScope).start()
             testScheduler.runCurrent()
 
             val s1 = createSnapshot(timestamp = 1000L, content = "Manual", isManual = true)
@@ -305,7 +305,7 @@ class UpdateCoordinatorTest : UpdateCoordinatorTestFixtures() {
         runTest {
             whenever(widgetUpdater.updateAll()).thenReturn(WidgetUpdateResult.Success(wasCoalesced = true))
 
-            val coordinator = createCoordinator(backgroundScope).apply { start() }
+            createCoordinator(backgroundScope).start()
             testScheduler.runCurrent()
 
             val snapshotA = createSnapshot(timestamp = 1000L, content = "CoalescedA")
@@ -321,7 +321,7 @@ class UpdateCoordinatorTest : UpdateCoordinatorTestFixtures() {
         runTest {
             whenever(widgetUpdater.updateAll()).thenReturn(WidgetUpdateResult.Success(wasCoalesced = false))
 
-            val coordinator = createCoordinator(backgroundScope).apply { start() }
+            createCoordinator(backgroundScope).start()
             testScheduler.runCurrent()
 
             val snapshotA = createSnapshot(timestamp = 1000L, content = "IdenticalContent")

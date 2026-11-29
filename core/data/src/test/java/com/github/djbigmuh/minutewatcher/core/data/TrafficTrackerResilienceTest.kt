@@ -105,7 +105,7 @@ class TrafficTrackerResilienceTest {
                 error("General error")
             }
 
-            val tracker = createTracker(this)
+            createTracker(this)
             runCurrent()
 
             // 1 from observer, 1 from init (Attempt 1)
@@ -133,7 +133,7 @@ class TrafficTrackerResilienceTest {
         runTest {
             whenever(simIdentityRepository.observeActiveSims()).thenAnswer { throw SecurityException("No permission") }
 
-            val tracker = createTracker(this)
+            createTracker(this)
             runCurrent()
 
             // 1 from observer, 1 from init
@@ -150,7 +150,7 @@ class TrafficTrackerResilienceTest {
         runTest {
             whenever(simIdentityRepository.observeActiveSims()).thenAnswer { throw TrafficUpdateTimeoutException() }
 
-            val tracker = createTracker(this)
+            createTracker(this)
             runCurrent()
 
             // 1 from observer, 1 from init
