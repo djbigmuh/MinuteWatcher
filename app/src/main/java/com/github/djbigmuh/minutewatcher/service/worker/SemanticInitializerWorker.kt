@@ -171,10 +171,8 @@ class SemanticInitializerWorker
         ): Result {
             val isMutexContention =
                 searchResult is SemanticSearchManager.IndexResult.MutexContention && !appSearchNotSupported
-            val isShortcutSuccess = shortcutSuccess
-
             return when {
-                isMutexContention && isShortcutSuccess ->
+                isMutexContention && shortcutSuccess ->
                     if (runAttemptCount < MAX_SEMANTIC_INIT_ATTEMPTS) Result.retry() else Result.success()
 
                 else ->

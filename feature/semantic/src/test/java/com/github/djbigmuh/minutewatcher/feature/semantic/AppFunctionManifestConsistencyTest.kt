@@ -206,7 +206,7 @@ class AppFunctionManifestConsistencyTest {
         return (0 until localeNodes.length)
             .mapNotNull { localeNodes.item(it) }
             .mapNotNull { it.attributes?.getNamedItem("android:name")?.nodeValue }
-            .filter { !it.isNullOrEmpty() }
+            .filter { it.isNotEmpty() }
             .toSet()
     }
 }
