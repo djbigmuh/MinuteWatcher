@@ -73,7 +73,7 @@ class MinutesGlanceWidgetTest {
         runTest {
             val settingsLoader = mock<WidgetSettingsLoader>()
             whenever(settingsLoader.load()).thenAnswer {
-                runBlocking { kotlinx.coroutines.delay(1000L) }
+                runBlocking { kotlinx.coroutines.delay(1.seconds) }
                 WidgetSettingsState()
             }
 
@@ -86,7 +86,7 @@ class MinutesGlanceWidgetTest {
                 ),
             )
             whenever(usageRepo.refresh()).thenAnswer {
-                runBlocking { kotlinx.coroutines.delay(1000L) }
+                runBlocking { kotlinx.coroutines.delay(1.seconds) }
                 RefreshResult.Success(
                     GlobalSnapshot(SchemaVersion(1, 0, 0), System.currentTimeMillis(), emptyList(), emptyList()),
                 )

@@ -28,6 +28,7 @@ import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import java.io.IOException
 import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
+import kotlin.time.Duration.Companion.milliseconds
 
 @RunWith(RobolectricTestRunner::class)
 class CallEventWorkerTest {
@@ -444,7 +445,7 @@ class CallEventWorkerTest {
             whenever(callTracker.onCallEnded(any(), any())).thenAnswer { invocation ->
                 val continuation = invocation.arguments.last() as kotlin.coroutines.Continuation<Unit>
                 CoroutineScope(Dispatchers.Default).launch {
-                    delay(1_000_000L)
+                    delay(1_000_000.milliseconds)
                     continuation.resumeWith(Result.success(Unit))
                 }
                 COROUTINE_SUSPENDED
@@ -481,7 +482,7 @@ class CallEventWorkerTest {
             whenever(callTracker.onCallEnded(any(), any())).thenAnswer { invocation ->
                 val continuation = invocation.arguments.last() as kotlin.coroutines.Continuation<Unit>
                 CoroutineScope(Dispatchers.Default).launch {
-                    delay(1_000_000L)
+                    delay(1_000_000.milliseconds)
                     continuation.resumeWith(Result.success(Unit))
                 }
                 COROUTINE_SUSPENDED

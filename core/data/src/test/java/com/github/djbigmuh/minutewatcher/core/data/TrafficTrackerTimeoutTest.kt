@@ -19,6 +19,7 @@ import com.github.djbigmuh.minutewatcher.core.model.SimUsage
 import com.github.djbigmuh.minutewatcher.core.model.TrackingStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +39,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrafficTrackerTimeoutTest {
@@ -56,7 +58,7 @@ class TrafficTrackerTimeoutTest {
             subId: Int,
         ): Boolean {
             if (setLastTotalBytesDelayMs > 0) {
-                delay(setLastTotalBytesDelayMs)
+                delay(setLastTotalBytesDelayMs.milliseconds)
             }
             return delegate.setLastTotalBytes(identity, bytes, expectedLastResetDate, subId)
         }
@@ -106,7 +108,7 @@ class TrafficTrackerTimeoutTest {
             whenever(permissionManager.isTelephonySupported()).thenReturn(true)
             whenever(permissionManager.getDefaultDataSubscriptionId()).thenReturn(1)
             whenever(permissionStateNotifier.changes).thenReturn(MutableStateFlow(Unit))
-            whenever(simIdentityRepository.observeActiveSims()).thenReturn(flow { delay(Long.MAX_VALUE) })
+            whenever(simIdentityRepository.observeActiveSims()).thenReturn(flow { awaitCancellation() })
             whenever(callSessionRepository.getLastDataSubId()).thenReturn(flowOf(1))
             whenever(simIdentityRepository.getIdentity(0)).thenReturn("sim_0")
         }
@@ -218,7 +220,7 @@ class TrafficTrackerTimeoutTest {
                     ),
                 )
             whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(activeSims))
-            whenever(simIdentityRepository.getActiveIdentities()).thenReturn(flow { delay(Long.MAX_VALUE) })
+            whenever(simIdentityRepository.getActiveIdentities()).thenReturn(flow { awaitCancellation() })
 
             val tracker = createTracker(backgroundScope)
 

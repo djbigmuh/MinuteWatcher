@@ -33,6 +33,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.time.Duration.Companion.seconds
 
 @RunWith(RobolectricTestRunner::class)
 class InitialSetupWorkerBootTest {
@@ -62,7 +63,7 @@ class InitialSetupWorkerBootTest {
 
         runTest {
             whenever(callTracker.onBootAwaited()).doSuspendableAnswer {
-                delay(1000)
+                delay(1.seconds)
                 bootCompleted.set(true)
             }
             whenever(usageStateRepository.refresh()).thenReturn(

@@ -172,7 +172,7 @@ class MainSettingsControllerTest {
 
                         override suspend fun updateAppSettings(transform: (AppSettings) -> AppSettings) {
                             try {
-                                delay(10_000)
+                                delay(10.seconds)
                             } catch (e: CancellationException) {
                                 wasCanceled = true
                                 throw e
