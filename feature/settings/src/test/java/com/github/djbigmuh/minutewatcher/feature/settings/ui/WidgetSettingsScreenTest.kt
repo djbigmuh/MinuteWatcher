@@ -58,8 +58,24 @@ class WidgetSettingsScreenTest {
             notifyLowTraffic = true,
             simStates =
                 mapOf(
-                    0 to SimSettingsState(true, true, true, true, true, true, true),
-                    1 to SimSettingsState(true, true, true, true, true, true, true),
+                    0 to SimSettingsState(
+                        showSim = true,
+                        showIcon = true,
+                        showName = true,
+                        showMinutes = true,
+                        showMinutesLimit = true,
+                        showTraffic = true,
+                        showTrafficLimit = true,
+                    ),
+                    1 to SimSettingsState(
+                        showSim = true,
+                        showIcon = true,
+                        showName = true,
+                        showMinutes = true,
+                        showMinutesLimit = true,
+                        showTraffic = true,
+                        showTrafficLimit = true,
+                    ),
                 ),
         )
 
