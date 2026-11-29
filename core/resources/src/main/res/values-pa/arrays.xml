@@ -11,9 +11,4 @@
         <item>ਨਾਲ਼-ਨਾਲ਼</item>
         <item>ਇੱਕ ਕਾਲਮ ਵਿੱਚ</item>
     </string-array>
-
-    <string-array name="supported_languages" translatable="false">
-        <item>en-US</item>
-        <item>ru</item>
-    </string-array>
 </resources>
