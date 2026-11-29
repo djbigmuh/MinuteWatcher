@@ -18,6 +18,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import kotlin.time.Duration.Companion.seconds
 
 class AutoResetSchedulerTest {
     private val fakeRepository = FakeAutoResetScheduleRepository()
@@ -166,7 +167,7 @@ class AutoResetSchedulerTest {
         runTest {
             whenever(autoResetUseCase.performAutoReset(any())).thenReturn(true)
 
-            kotlinx.coroutines.withTimeout(5000L) {
+            kotlinx.coroutines.withTimeout(5.seconds) {
                 kotlinx.coroutines.coroutineScope {
                     val j1 = launch { scheduler.checkOnStart() }
                     val j2 = launch { scheduler.checkOnStart() }

@@ -42,6 +42,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainSimDataControllerTest {
@@ -487,7 +488,7 @@ class MainSimDataControllerTest {
                 object : TrackingStatusRepository {
                     override suspend fun recoverTracking(key: TrackingKey) {
                         try {
-                            delay(10_000)
+                            delay(10.seconds)
                         } catch (e: CancellationException) {
                             wasCanceled = true
                             throw e

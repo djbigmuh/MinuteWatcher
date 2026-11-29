@@ -56,6 +56,8 @@ import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 @RunWith(RobolectricTestRunner::class)
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -515,7 +517,7 @@ class InitialSetupWorkerTest {
                     usageStateRepository =
                         object : FakeUsageStateRepository() {
                             override suspend fun refresh(): RefreshResult {
-                                delay(1_000_000L)
+                                delay(1_000_000.milliseconds)
                                 return RefreshResult.Success(mock())
                             }
                         },
@@ -558,7 +560,7 @@ class InitialSetupWorkerTest {
                     usageUseCase =
                         object : FakeUsageUseCase() {
                             override suspend fun refreshOperatorInfo() {
-                                delay(1_000_000L)
+                                delay(1_000_000.milliseconds)
                             }
                         },
                     migrationService = deps.migrationService,
@@ -598,7 +600,7 @@ class InitialSetupWorkerTest {
                     usageStateRepository =
                         object : FakeUsageStateRepository() {
                             override suspend fun refresh(): RefreshResult {
-                                delay(1_000_000L)
+                                delay(1_000_000.milliseconds)
                                 return RefreshResult.Success(mock())
                             }
                         },
@@ -663,7 +665,7 @@ class InitialSetupWorkerTest {
             Shadows.shadowOf(context as Application).grantPermissions(Manifest.permission.READ_PHONE_STATE)
 
             launch {
-                delay(2000L)
+                delay(2.seconds)
                 slowFlow.value = listOf(activeSim)
             }
 
