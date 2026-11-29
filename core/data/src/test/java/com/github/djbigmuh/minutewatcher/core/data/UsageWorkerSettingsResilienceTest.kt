@@ -13,7 +13,6 @@ import com.github.djbigmuh.minutewatcher.core.domain.AutoResetUseCase
 import com.github.djbigmuh.minutewatcher.core.domain.DataChangeNotifier
 import com.github.djbigmuh.minutewatcher.core.domain.RefreshResult
 import com.github.djbigmuh.minutewatcher.core.domain.SimNotificationFlagsRepository
-import com.github.djbigmuh.minutewatcher.core.domain.SimUsageRepository
 import com.github.djbigmuh.minutewatcher.core.domain.UsageStateRepository
 import com.github.djbigmuh.minutewatcher.core.domain.UsageUseCase
 import com.github.djbigmuh.minutewatcher.core.model.AppSettings
@@ -45,7 +44,6 @@ class UsageWorkerSettingsResilienceTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val simUsageRepository: SimUsageRepository = mock()
     private val simNotificationFlagsRepository: SimNotificationFlagsRepository = mock()
     private val appSettingsRepository: AppSettingsRepository = mock()
     private val autoResetUseCase: AutoResetUseCase = mock()
