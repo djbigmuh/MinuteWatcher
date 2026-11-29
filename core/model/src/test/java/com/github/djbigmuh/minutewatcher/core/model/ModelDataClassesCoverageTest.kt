@@ -117,7 +117,17 @@ class ModelDataClassesCoverageTest {
     @Test
     fun testSimDiscoveryResultAndReasons() {
         val identity = SimIdentity("id_1", 1, 0, IdentitySource.ICCID, true)
-        val sim = ActiveSimInfo(identity, 0, 1, null, null, null, true, true)
+        val sim =
+            ActiveSimInfo(
+                identity = identity,
+                slotIndex = 0,
+                subscriptionId = 1,
+                iccId = null,
+                displayName = null,
+                carrierName = null,
+                isDefaultData = true,
+                isDefaultVoice = true,
+            )
         val available = SimDiscoveryResult.Available(listOf(sim))
         assertEquals(1, available.sims.size)
 

@@ -110,7 +110,7 @@ class LocaleChangedReceiverTest {
     fun `onReceive finishes pendingResult even when notifier throws exception`() =
         runTest {
             whenever(
-                mockNotifier.notifyDataChanged(true, true),
+                mockNotifier.notifyDataChanged(updateWidget = true, force = true),
             ).thenThrow(RuntimeException("Storage error"))
 
             val receiver = createReceiver()
@@ -128,7 +128,7 @@ class LocaleChangedReceiverTest {
     fun `onReceive rethrows CancellationException and finishes pendingResult`() =
         runTest {
             whenever(
-                mockNotifier.notifyDataChanged(true, true),
+                mockNotifier.notifyDataChanged(updateWidget = true, force = true),
             ).thenThrow(CancellationException("Canceled"))
 
             val receiver = createReceiver()

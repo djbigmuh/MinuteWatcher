@@ -265,8 +265,8 @@ class SimIdentityObserverTest {
                         "icc",
                         "SIM",
                         "Carrier",
-                        true,
-                        true,
+                        isDefaultData = true,
+                        isDefaultVoice = true,
                     ),
                 )
             whenever(fetcher.fetchActiveSimsWithRetry(any())).thenReturn(SimDiscoveryResult.Available(sims))
@@ -416,8 +416,8 @@ class SimIdentityObserverTest {
                             "icc",
                             "SIM",
                             "Carrier",
-                            true,
-                            true,
+                            isDefaultData = true,
+                            isDefaultVoice = true,
                         ),
                     )
                 whenever(fetcher.fetchActiveSimsWithRetry(any())).thenReturn(SimDiscoveryResult.Available(sims))

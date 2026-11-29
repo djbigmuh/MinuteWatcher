@@ -444,8 +444,8 @@ class CallTrackerAttributionTest : CallTrackerTestFixtures() {
                     null,
                     "S1",
                     "C1",
-                    false,
-                    false,
+                    isDefaultData = false,
+                    isDefaultVoice = false,
                 )
             whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(listOf(simUnstable)))
 
@@ -474,8 +474,8 @@ class CallTrackerAttributionTest : CallTrackerTestFixtures() {
                     "icc_1",
                     "S1",
                     "C1",
-                    false,
-                    false,
+                    isDefaultData = false,
+                    isDefaultVoice = false,
                 )
             whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(listOf(simStable)))
 
@@ -518,8 +518,8 @@ class CallTrackerAttributionTest : CallTrackerTestFixtures() {
                     null,
                     "S1",
                     "C1",
-                    false,
-                    false,
+                    isDefaultData = false,
+                    isDefaultVoice = false,
                 )
             whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(listOf(unstableSim)))
 

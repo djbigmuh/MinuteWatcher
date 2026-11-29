@@ -82,8 +82,8 @@ class CallAttributionResolverTest {
                     "i0",
                     "S0",
                     "C0",
-                    false,
-                    false,
+                    isDefaultData = false,
+                    isDefaultVoice = false,
                 )
             val sim1 =
                 ActiveSimInfo(
@@ -93,8 +93,8 @@ class CallAttributionResolverTest {
                     "i1",
                     "S1",
                     "C1",
-                    false,
-                    false,
+                    isDefaultData = false,
+                    isDefaultVoice = false,
                 )
             whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(listOf(sim0, sim1)))
             val (identity, isFallback) =
@@ -114,8 +114,8 @@ class CallAttributionResolverTest {
                     "i0",
                     "S0",
                     "C0",
-                    false,
-                    false,
+                    isDefaultData = false,
+                    isDefaultVoice = false,
                 )
             whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(listOf(sim0)))
             val (identity, isFallback) =
@@ -135,8 +135,8 @@ class CallAttributionResolverTest {
                     null,
                     "S0",
                     "C0",
-                    false,
-                    false,
+                    isDefaultData = false,
+                    isDefaultVoice = false,
                 )
             whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(listOf(sim0)))
             val (identity, isFallback) =
@@ -156,8 +156,8 @@ class CallAttributionResolverTest {
                     null,
                     "S1",
                     "C1",
-                    false,
-                    false,
+                    isDefaultData = false,
+                    isDefaultVoice = false,
                 )
             val simStable =
                 ActiveSimInfo(
@@ -167,8 +167,8 @@ class CallAttributionResolverTest {
                     "icc_2",
                     "S2",
                     "C2",
-                    false,
-                    false,
+                    isDefaultData = false,
+                    isDefaultVoice = false,
                 )
             whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(listOf(simUnstable, simStable)))
 
@@ -200,8 +200,8 @@ class CallAttributionResolverTest {
                     "i7",
                     "S7",
                     "C7",
-                    false,
-                    false,
+                    isDefaultData = false,
+                    isDefaultVoice = false,
                 )
             whenever(simIdentityRepository.observeActiveSims())
                 .thenReturn(emptyFlow(), flowOf(listOf(sim)))
@@ -223,8 +223,8 @@ class CallAttributionResolverTest {
                     "i7",
                     "S7",
                     "C7",
-                    false,
-                    false,
+                    isDefaultData = false,
+                    isDefaultVoice = false,
                 )
             whenever(simIdentityRepository.observeActiveSims())
                 .thenReturn(emptyFlow(), flowOf(listOf(sim)))
