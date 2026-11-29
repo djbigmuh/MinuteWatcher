@@ -175,7 +175,7 @@ class TrafficTrackerResilienceTest {
                 MutableSharedFlow<List<ActiveSimInfo>>(replay = 1).apply { tryEmit(emptyList()) }
             }
 
-            createTracker(this)
+            val tracker = createTracker(this)
             runCurrent()
 
             // Let init retries finish (calls 2, 3, 4)
@@ -195,7 +195,7 @@ class TrafficTrackerResilienceTest {
     @Test
     fun `traffic tracker preserves fresh timeout error`() =
         runTest {
-            createTracker(this)
+            val tracker = createTracker(this)
 
             val emptySimsFlow = MutableSharedFlow<List<ActiveSimInfo>>(replay = 1).apply { tryEmit(emptyList()) }
             timeProvider.setRealtime(1000L)
@@ -219,7 +219,7 @@ class TrafficTrackerResilienceTest {
     @Test
     fun `traffic tracker suppresses stale timeout error on recent success`() =
         runTest {
-            createTracker(this)
+            val tracker = createTracker(this)
 
             // 1. Update A starts at T=1000, will fail later
 
@@ -291,7 +291,7 @@ class TrafficTrackerResilienceTest {
                 }
             }
 
-            createTracker(this)
+            val tracker = createTracker(this)
             runCurrent()
 
             advanceTimeBy(1000.milliseconds)
@@ -344,7 +344,7 @@ class TrafficTrackerResilienceTest {
 
             whenever(simIdentityRepository.observeActiveSims()).thenReturn(MutableSharedFlow())
 
-            createTracker(this)
+            val tracker = createTracker(this)
             runCurrent()
 
             advanceTimeBy((Constants.Flow.SHORT_TIMEOUT_MS + 1000L).milliseconds)
@@ -381,7 +381,7 @@ class TrafficTrackerResilienceTest {
                 }
             whenever(simIdentityRepository.observeActiveSims()).thenReturn(simFlow)
 
-            createTracker(this)
+            val tracker = createTracker(this)
             runCurrent()
 
             advanceTimeBy(30000.milliseconds)
@@ -407,7 +407,7 @@ class TrafficTrackerResilienceTest {
             whenever(permissionStateNotifier.changes).thenReturn(permFlow)
             whenever(simIdentityRepository.observeActiveSims()).thenReturn(emptySims)
 
-            createTracker(this)
+            val tracker = createTracker(this)
             runCurrent()
 
             advanceTimeBy(30000.milliseconds)
@@ -425,7 +425,7 @@ class TrafficTrackerResilienceTest {
                 }
             whenever(simIdentityRepository.observeActiveSims()).thenReturn(cancelFlow)
 
-            createTracker(this)
+            val tracker = createTracker(this)
             runCurrent()
 
             assertTrue(tracker.status.value !is TrackingStatus.Error)

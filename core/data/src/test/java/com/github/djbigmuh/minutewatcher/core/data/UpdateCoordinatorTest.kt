@@ -233,7 +233,7 @@ class UpdateCoordinatorTest : UpdateCoordinatorTestFixtures() {
     @Test
     fun `observation ignores duplicate snapshot content`() {
         runTest {
-            createCoordinator(backgroundScope).start()
+            val coordinator = createCoordinator(backgroundScope).apply { start() }
             testScheduler.runCurrent()
 
             val s1 = createSnapshot(timestamp = 1000L, content = "A")
@@ -259,7 +259,7 @@ class UpdateCoordinatorTest : UpdateCoordinatorTestFixtures() {
         runTest {
             whenever(widgetUpdater.updateAll()).thenReturn(WidgetUpdateResult.Failure(wasCoalesced = false))
 
-            createCoordinator(backgroundScope).start()
+            val coordinator = createCoordinator(backgroundScope).apply { start() }
             testScheduler.runCurrent()
 
             for (i in 1..5) {
@@ -288,7 +288,7 @@ class UpdateCoordinatorTest : UpdateCoordinatorTestFixtures() {
     @Test
     fun `test recover does not leak monitoring coroutines`() {
         runTest {
-            createCoordinator(backgroundScope).start()
+            val coordinator = createCoordinator(backgroundScope).apply { start() }
             testScheduler.runCurrent()
 
             repeat(10) { backgroundScope.launch { coordinator.recover() } }
@@ -343,7 +343,7 @@ class UpdateCoordinatorTest : UpdateCoordinatorTestFixtures() {
         runTest {
             whenever(widgetUpdater.updateAll()).thenReturn(WidgetUpdateResult.Success(wasCoalesced = true))
 
-            createCoordinator(backgroundScope).start()
+            val coordinator = createCoordinator(backgroundScope).apply { start() }
             testScheduler.runCurrent()
 
             val snapshot = createSnapshot(timestamp = 1000L, content = "ForcedCoalescedContent")
@@ -366,7 +366,7 @@ class UpdateCoordinatorTest : UpdateCoordinatorTestFixtures() {
     @Test
     fun `recover triggers new snapshot and keeps observation status active`() {
         runTest {
-            createCoordinator(backgroundScope).start()
+            val coordinator = createCoordinator(backgroundScope).apply { start() }
             testScheduler.runCurrent()
 
             coordinator.recover()
@@ -387,7 +387,7 @@ class UpdateCoordinatorTest : UpdateCoordinatorTestFixtures() {
                 WidgetUpdateResult.Failure(reason = WidgetUpdateResult.FailureReason.LIMIT_EXCEEDED),
             )
 
-            createCoordinator(backgroundScope).start()
+            val coordinator = createCoordinator(backgroundScope).apply { start() }
             testScheduler.runCurrent()
 
             val success = coordinator.notifyDataChanged(updateWidget = true, force = true)
@@ -414,7 +414,7 @@ class UpdateCoordinatorTest : UpdateCoordinatorTestFixtures() {
                 WidgetUpdateResult.Failure(reason = WidgetUpdateResult.FailureReason.TERMINAL),
             )
 
-            createCoordinator(backgroundScope).start()
+            val coordinator = createCoordinator(backgroundScope).apply { start() }
             testScheduler.runCurrent()
 
             val success = coordinator.notifyDataChanged(updateWidget = true, force = true)
@@ -433,7 +433,7 @@ class UpdateCoordinatorTest : UpdateCoordinatorTestFixtures() {
                 WidgetUpdateResult.Failure(reason = WidgetUpdateResult.FailureReason.TRANSIENT),
             )
 
-            createCoordinator(backgroundScope).start()
+            val coordinator = createCoordinator(backgroundScope).apply { start() }
             testScheduler.runCurrent()
 
             repeat(Constants.Widget.MAX_CONSECUTIVE_UPDATE_FAILURES) {
@@ -455,7 +455,7 @@ class UpdateCoordinatorTest : UpdateCoordinatorTestFixtures() {
         runTest {
             whenever(widgetUpdater.updateAll()).thenThrow(RuntimeException("Unexpected error"))
 
-            createCoordinator(backgroundScope).start()
+            val coordinator = createCoordinator(backgroundScope).apply { start() }
             testScheduler.runCurrent()
 
             val success = coordinator.notifyDataChanged(updateWidget = true, force = true)
