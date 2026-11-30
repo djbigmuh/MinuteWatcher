@@ -13,8 +13,10 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
 
 class TrafficSimChangeHandlerTest {
@@ -54,5 +56,19 @@ class TrafficSimChangeHandlerTest {
 
             verify(baselineManager).resetBaseline(eq("sim_new"), any(), eq(true), any())
             verify(callSessionRepository).setLastDataSubId(2)
+        }
+
+    @Test
+    fun `updateLastDataSubId retries persistence after a failed write`() =
+        runTest {
+            whenever(callSessionRepository.setLastDataSubId(2))
+                .thenThrow(IOException("temporary DataStore failure"))
+                .thenReturn(Unit)
+
+            handler.updateLastDataSubId(2)
+            handler.updateLastDataSubId(2)
+            handler.updateLastDataSubId(2)
+
+            verify(callSessionRepository, times(2)).setLastDataSubId(2)
         }
 }
