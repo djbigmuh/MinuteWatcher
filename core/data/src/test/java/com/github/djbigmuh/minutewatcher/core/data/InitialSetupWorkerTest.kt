@@ -28,7 +28,6 @@ import com.github.djbigmuh.minutewatcher.core.model.MigrationSkipReason
 import com.github.djbigmuh.minutewatcher.core.model.SchemaVersion
 import com.github.djbigmuh.minutewatcher.core.model.SimCardUiModel
 import com.github.djbigmuh.minutewatcher.core.model.SimIdentity
-import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -93,7 +92,7 @@ class InitialSetupWorkerTest {
                 .init(context, logger)
 
             val enqueueOperation: Operation = mock()
-            val enqueueFuture = Futures.immediateVoidFuture()
+            val enqueueFuture = SettableFuture.create<Operation.State>().apply { set(Operation.State.SUCCESS) }
             whenever(enqueueOperation.result).thenReturn(enqueueFuture)
             whenever(workScheduler.schedulePeriodicUsageCheck()).thenReturn(enqueueOperation)
 
