@@ -68,7 +68,7 @@ class FakeAppSettingsRepository(
 }
 
 class FakeSimIdentitySeedRepository(
-    private val seedFlowVal: Flow<String> = flowOf("test_seed"),
+    seedFlowVal: Flow<String> = flowOf("test_seed"),
 ) : SimIdentitySeedRepository {
     override val seedFlow: Flow<String> = seedFlowVal
     override val isEphemeralSeedActive: StateFlow<Boolean> = MutableStateFlow(false)
