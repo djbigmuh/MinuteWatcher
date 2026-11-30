@@ -30,8 +30,7 @@ class SimIdentityPersistenceConcurrencyTest {
     val tmpFolder = TemporaryFolder()
 
     @Test
-    fun `concurrent save waits for identity migration before writing slot metadata`() =
-        runTest {
+    fun `concurrent save waits for migration`() = runTest {
         val dataStore =
             PreferenceDataStoreFactory.create(scope = backgroundScope) {
                 tmpFolder.newFile("identity_concurrency_${UUID.randomUUID()}.preferences_pb")
