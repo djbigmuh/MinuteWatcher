@@ -602,6 +602,22 @@ class UsageCheckWorkerTest {
         }
 
     @Test
+    fun `doWork retries when notification flag persistence fails with IOException`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            val snapshot = createUsageSnapshot(minutesUsed = 81, minutesLimit = 100)
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Success(snapshot))
+            doThrow(IOException("DataStore write failed"))
+                .whenever(simNotificationFlagsRepository)
+                .setNotifiedLowMinutes("sim_0", true)
+
+            val result = worker.doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(notificationHelper).sendUsageNotification(any(), any(), eq(0), eq(UsageNotificationType.MINUTES))
+        }
+
+    @Test
     fun `doWork returns failure on SecurityException`() =
         runTest(testDispatcher) {
             doThrow(SecurityException("Permission denied")).whenever(trafficTracker).updateTrafficUsage(any())

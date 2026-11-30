@@ -208,8 +208,11 @@ class UsageCheckWorker
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: IOException) {
+                // DataStore read/write failures must reach executeWork so WorkManager can retry.
+                throw e
             } catch (e: Exception) {
-                // Operation must complete without propagating exception for SIM snapshot processing.
+                // Operation must complete without propagating non-recoverable SIM processing errors.
                 AppLogger.e("UsageCheckWorker: error processing SIM slot ${simSnapshot.slot}", e)
             }
         }
