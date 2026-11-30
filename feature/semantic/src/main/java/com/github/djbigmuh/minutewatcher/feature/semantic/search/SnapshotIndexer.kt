@@ -123,25 +123,38 @@ class SnapshotIndexer
             val savedTypes = prefs[KEY_PACKAGE_TYPES] ?: emptySet()
 
             val staleTypes = savedTypes - currentTypes
+            var cleanupSucceeded = true
             if (staleTypes.isNotEmpty()) {
                 AppLogger.d("SnapshotIndexer: cleaning up stale package types: $staleTypes")
                 if (sessionManager.ensureSession(updateStatus)) {
                     val staleIds = getStaleIds(currentTypes, savedTypes)
                     if (staleIds.isNotEmpty()) {
-                        @Suppress("TooGenericExceptionCaught")
-                        try {
-                            sessionManager.session?.removeByDocumentId(appSearchWrapper.createRemoveRequest(staleIds))
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            // Operation must complete without propagating exception for package type cleanup.
-                            AppLogger.w("SnapshotIndexer: failed to remove stale documents", e)
+                        val session = sessionManager.session
+                        if (session == null) {
+                            cleanupSucceeded = false
+                            AppLogger.w("SnapshotIndexer: session unavailable after ensureSession during stale cleanup")
+                        } else {
+                            @Suppress("TooGenericExceptionCaught")
+                            try {
+                                session.removeByDocumentId(appSearchWrapper.createRemoveRequest(staleIds))
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                // Keep stale types recorded so the next initialization retries cleanup.
+                                cleanupSucceeded = false
+                                AppLogger.w("SnapshotIndexer: failed to remove stale documents", e)
+                            }
                         }
                     }
+                } else {
+                    // Do not mark stale types as handled when AppSearch could not be initialized.
+                    cleanupSucceeded = false
                 }
             }
 
-            updateSavedTypes(currentTypes, savedTypes)
+            if (cleanupSucceeded) {
+                updateSavedTypes(currentTypes, savedTypes)
+            }
         }
 
         private suspend fun updateSavedTypes(
