@@ -176,16 +176,22 @@ class ResetManager
                 return true // Skip or already pending is not a failure of the coordinator
             }
 
+            // Reserve the cooldown before starting work so cancellation cannot leave a
+            // partially completed check immediately runnable again.
+            lastResetCheck[identity] = nowElapsed
             try {
                 val result = checkAndPerformSingleReset(simInfo, now, resetIdentities)
-                if (result) {
-                    lastResetCheck[identity] = nowElapsed
+                if (!result) {
+                    // A usage timeout is retryable and must not activate the cooldown.
+                    lastResetCheck.remove(identity, nowElapsed)
                 }
                 return result
             } catch (e: CancellationException) {
-                // Preserve the cooldown when a caller cancels an in-flight check, preventing
-                // an immediate duplicate attempt after partially completed work.
-                lastResetCheck[identity] = nowElapsed
+                // Keep the cooldown after cancellation to prevent duplicate partial work.
+                throw e
+            } catch (e: Exception) {
+                // Failed checks (including IO errors) must remain eligible for immediate retry.
+                lastResetCheck.remove(identity, nowElapsed)
                 throw e
             } finally {
                 pendingResets.remove(identity)
