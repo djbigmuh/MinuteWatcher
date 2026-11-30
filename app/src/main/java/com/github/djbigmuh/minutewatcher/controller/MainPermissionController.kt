@@ -15,6 +15,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -109,7 +110,7 @@ class MainPermissionController
                     if (setupCompleted != true ||
                         lastPermissionState == -1
                     ) {
-                        workScheduler.scheduleInitialSetup(force = false)
+                        workScheduler.scheduleInitialSetup(force = false).result.await()
                     }
                 } catch (e: CancellationException) {
                     throw e

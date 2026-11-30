@@ -1,10 +1,12 @@
 ﻿package com.github.djbigmuh.minutewatcher.controller
 
+import androidx.work.Operation
 import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
 import com.github.djbigmuh.minutewatcher.core.common.util.initTestLogger
 import com.github.djbigmuh.minutewatcher.core.data.WorkScheduler
 import com.github.djbigmuh.minutewatcher.core.model.AppSettings
 import com.github.djbigmuh.minutewatcher.core.model.Constants
+import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +42,14 @@ class MainPermissionControllerTest {
         initTestLogger()
         controller = MainPermissionController(permissionManager, workScheduler, testDispatcher)
         whenever(permissionManager.hasPhoneStatePermission()).thenReturn(false)
+
+        val enqueueOperation: Operation = mock()
+        val enqueueFuture =
+            SettableFuture.create<Operation.State.SUCCESS>().apply {
+                set(Operation.SUCCESS)
+            }
+        whenever(enqueueOperation.result).thenReturn(enqueueFuture)
+        whenever(workScheduler.scheduleInitialSetup(any(), any())).thenReturn(enqueueOperation)
     }
 
     @Test
@@ -89,6 +99,35 @@ class MainPermissionControllerTest {
             advanceUntilIdle()
             verify(workScheduler).scheduleInitialSetup(any(), any())
             assertFalse("Startup must not automatically request notification permission", notificationAutoRequest)
+        }
+
+    @Test
+    fun `checkPermissionsAndInit handles asynchronous setup enqueue failure`() =
+        runTest(testDispatcher) {
+            whenever(permissionManager.hasPhoneStatePermission()).thenReturn(true)
+            whenever(permissionManager.hasUsageStatsPermission()).thenReturn(true)
+            appSettingsFlow.value = AppSettings(isLoaded = true)
+
+            val failedFuture =
+                SettableFuture.create<Operation.State.SUCCESS>().apply {
+                    setException(IllegalStateException("WorkManager database failure"))
+                }
+            val failedOperation: Operation = mock()
+            whenever(failedOperation.result).thenReturn(failedFuture)
+            whenever(workScheduler.scheduleInitialSetup(any(), any())).thenReturn(failedOperation)
+
+            controller.checkPermissionsAndInit(
+                scope = this,
+                isInitialSetupCompleted = isInitialSetupCompletedFlow,
+                appSettingsLoaded = appSettingsFlow,
+                lastPermissionState = -1,
+                onShowUsageAccessDialog = {},
+                onRequestPhonePermission = {},
+                onCheckNotifications = {},
+            )
+
+            advanceUntilIdle()
+            verify(workScheduler).scheduleInitialSetup(any(), any())
         }
 
     @Test
