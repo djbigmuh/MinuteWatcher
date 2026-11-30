@@ -113,14 +113,19 @@ class TrafficTargetResolverTest {
     }
 
     @Test
-    fun `resolve handles exception in getDefaultDataSubscriptionId gracefully`() {
-        whenever(permissionManager.getDefaultDataSubscriptionId()).thenThrow(RuntimeException("Canceled"))
+    fun `resolve returns Failed when default data subscription query throws`() {
+        whenever(permissionManager.getDefaultDataSubscriptionId()).thenThrow(RuntimeException("Telephony unavailable"))
 
-        val activeSims = listOf(createActiveSim(0, 1, isDefaultData = true))
+        val activeSims =
+            listOf(
+                createActiveSim(0, 1, isDefaultData = false),
+                createActiveSim(1, 2, isDefaultData = false),
+            )
 
         val result = resolver.resolve(activeSims)
 
-        assertEquals(TrafficTargetResolver.TargetResult.StaleInput, result)
+        assertTrue(result is TrafficTargetResolver.TargetResult.Failed)
+        assertEquals("Telephony unavailable", (result as TrafficTargetResolver.TargetResult.Failed).message)
     }
 
     private fun createActiveSim(
