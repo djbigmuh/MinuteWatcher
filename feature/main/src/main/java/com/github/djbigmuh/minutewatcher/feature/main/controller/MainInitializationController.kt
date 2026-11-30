@@ -6,8 +6,8 @@ import com.github.djbigmuh.minutewatcher.core.common.util.TimeProvider
 import com.github.djbigmuh.minutewatcher.core.domain.RefreshResult
 import com.github.djbigmuh.minutewatcher.core.model.Constants
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +33,7 @@ class MainInitializationController
         private val _initializationState = MutableStateFlow<InitializationState>(InitializationState.NotStarted)
         val initializationState: StateFlow<InitializationState> = _initializationState.asStateFlow()
 
+        @Suppress("TooGenericExceptionCaught")
         fun initializeApp(
             scope: CoroutineScope,
             lastRefreshAt: Long,
@@ -52,7 +53,6 @@ class MainInitializationController
                     throw e
                 } catch (e: Exception) {
                     // Initialization must always leave InProgress after an unexpected failure.
-                    @Suppress("TooGenericExceptionCaught")
                     AppLogger.e("initializeApp: unexpected initialization failure", e)
                     finalizeInitialization(isSuccess = false)
                 }
