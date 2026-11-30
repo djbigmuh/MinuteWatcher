@@ -20,6 +20,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
@@ -84,6 +85,8 @@ class SimIdentityObserverTest {
             whenever(seedRepository.seedFlow).thenReturn(MutableStateFlow("test_seed"))
             whenever(seedRepository.getOrCreateSeedOrEphemeralFallback(any()))
                 .thenReturn(SeedResolutionResult.Persistent("test_seed"))
+            whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(true))
+            whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(true))
             whenever(seedRepository.getOrCreateEphemeralSeed(any()))
                 .thenAnswer { (it.arguments[0] as () -> String).invoke() }
 
@@ -96,6 +99,40 @@ class SimIdentityObserverTest {
                     awaitCancellation()
                 },
             )
+        }
+
+
+    @Test
+    fun `active SIM discovery schedules setup when migration is pending`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(false))
+            whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(false))
+            val sims =
+                listOf(
+                    ActiveSimInfo(
+                        SimIdentity("pending-migration-id", 1, 0, IdentitySource.ICCID, isStable = true),
+                        0,
+                        1,
+                        "icc",
+                        "SIM",
+                        "Carrier",
+                        isDefaultData = true,
+                        isDefaultVoice = true,
+                    ),
+                )
+            whenever(fetcher.fetchActiveSimsWithRetry(any())).thenReturn(SimDiscoveryResult.Available(sims))
+
+            val observer = createObserver(backgroundScope)
+            val job = launch { observer.activeSimsCache.collect {} }
+            advanceTimeBy(2.seconds)
+            runCurrent()
+
+            verify(workScheduler).scheduleInitialSetup(
+                force = false,
+                triggeredByBoot = false,
+                appendIfRunning = true,
+            )
+            job.cancel()
         }
 
     @Test
