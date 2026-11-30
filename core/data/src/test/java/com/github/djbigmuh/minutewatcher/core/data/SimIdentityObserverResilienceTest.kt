@@ -49,6 +49,8 @@ class SimIdentityObserverResilienceTest {
     private val fetcher: ActiveSimsFetcher = mock()
     private val cache: SimIdentityCache = mock()
     private val migrationService: IdentityMigrationService = mock()
+    private val migrationFlagsRepository: MigrationFlagsRepository = mock()
+    private val workScheduler: WorkScheduler = mock()
 
     private lateinit var observer: SimIdentityObserver
     private val triggerFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -61,6 +63,8 @@ class SimIdentityObserverResilienceTest {
             migrationService = migrationService,
             scope = scope,
             cache = cache,
+            migrationFlagsRepository = migrationFlagsRepository,
+            workScheduler = workScheduler,
         )
 
     @Before
