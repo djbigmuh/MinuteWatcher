@@ -162,6 +162,7 @@ class ResetManager
          * - Cooldown is enforced via `lastResetCheck`.
          * - Cleanup is non-blocking to prevent stalling during cancellation.
          */
+        @Suppress("TooGenericExceptionCaught")
         private suspend fun processSingleSimReset(
             simInfo: ActiveSimInfo,
             now: Long,
