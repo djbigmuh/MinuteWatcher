@@ -10,6 +10,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,9 +30,13 @@ class WidgetLimitManager
         @ApplicationScope private val scope: CoroutineScope,
     ) {
         private val started = AtomicBoolean(false)
+        private val updateMutex = Mutex()
 
         @Volatile
         private var cachedLimitExceeded: Boolean? = null
+
+        @Volatile
+        private var persistencePending = false
 
         /**
          * Starts observation explicitly from Application.onCreate.
@@ -56,6 +62,9 @@ class WidgetLimitManager
                                 AppLogger.w("WidgetLimitManager: source completed observing app settings")
                             },
                         ).collectLatest { settings ->
+                            if (cachedLimitExceeded == settings.widgetLimitExceeded) {
+                                persistencePending = false
+                            }
                             cachedLimitExceeded = settings.widgetLimitExceeded
                         }
                 }
@@ -72,47 +81,50 @@ class WidgetLimitManager
         fun isLimitExceeded(): Boolean? = cachedLimitExceeded
 
         suspend fun setWidgetLimitExceeded(value: Boolean) {
-            if (cachedLimitExceeded == null) {
-                @Suppress("TooGenericExceptionCaught")
-                val settings =
-                    try {
-                        appSettingsRepository
-                            .getAppSettings()
-                            .firstWithTimeout(Constants.Flow.SHORT_TIMEOUT_MS.milliseconds)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        AppLogger.w("WidgetLimitManager: error reading app settings", e)
-                        null
+            updateMutex.withLock {
+                if (cachedLimitExceeded == null) {
+                    @Suppress("TooGenericExceptionCaught")
+                    val settings =
+                        try {
+                            appSettingsRepository
+                                .getAppSettings()
+                                .firstWithTimeout(Constants.Flow.SHORT_TIMEOUT_MS.milliseconds)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            AppLogger.w("WidgetLimitManager: error reading app settings", e)
+                            null
+                        }
+                    if (settings != null) {
+                        cachedLimitExceeded = settings.widgetLimitExceeded
+                    } else {
+                        AppLogger.w("WidgetLimitManager: timeout reading app settings when cache was null")
                     }
-                if (settings != null) {
-                    cachedLimitExceeded = settings.widgetLimitExceeded
-                } else {
-                    AppLogger.w("WidgetLimitManager: timeout reading app settings when cache was null")
-                    cachedLimitExceeded = value
-                    persistLimitExceededFlag(value)
+                }
+
+                if ((cachedLimitExceeded == value) && !persistencePending) {
                     return
                 }
-            }
 
-            if (cachedLimitExceeded == value) {
-                return
+                // Keep the desired value visible immediately, but remember failed writes so
+                // a later call with the same value retries persistence instead of short-circuiting.
+                cachedLimitExceeded = value
+                persistencePending = !persistLimitExceededFlag(value)
             }
-
-            cachedLimitExceeded = value
-            persistLimitExceededFlag(value)
         }
 
-        private suspend fun persistLimitExceededFlag(value: Boolean) {
+        private suspend fun persistLimitExceededFlag(value: Boolean): Boolean {
             @Suppress("TooGenericExceptionCaught")
-            try {
+            return try {
                 appSettingsRepository.updateAppSettings {
                     it.copy(widgetLimitExceeded = value)
                 }
+                true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 AppLogger.e("Failed to set widget limit exceeded flag to $value", e)
+                false
             }
         }
     }

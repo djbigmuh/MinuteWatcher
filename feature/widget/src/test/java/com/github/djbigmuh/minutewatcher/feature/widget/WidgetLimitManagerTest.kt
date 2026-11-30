@@ -17,6 +17,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -60,7 +61,7 @@ class WidgetLimitManagerTest {
             manager.start()
             manager.start()
             testDispatcher.scheduler.runCurrent()
-            verify(appSettingsRepository, org.mockito.kotlin.times(1)).observeAppSettings()
+            verify(appSettingsRepository, times(1)).observeAppSettings()
         }
 
     @Test
@@ -72,11 +73,17 @@ class WidgetLimitManagerTest {
     }
 
     @Test
-    fun `setWidgetLimitExceeded handles repository exception without throwing`() =
+    fun `setWidgetLimitExceeded retries persistence after repository exception`() =
         runTest(testDispatcher) {
             whenever(appSettingsRepository.updateAppSettings(any())).thenThrow(RuntimeException("DB error"))
+
             manager.setWidgetLimitExceeded(true)
             assertTrue(requireNotNull(manager.isLimitExceeded()))
+
+            // The desired value remains cached, but the failed write must not suppress a retry.
+            manager.setWidgetLimitExceeded(true)
+
+            verify(appSettingsRepository, times(2)).updateAppSettings(any())
         }
 
     @Test
@@ -120,7 +127,7 @@ class WidgetLimitManagerTest {
             manager.setWidgetLimitExceeded(true)
 
             verify(appSettingsRepository, never()).getAppSettings()
-            verify(appSettingsRepository, org.mockito.kotlin.times(1)).updateAppSettings(any())
+            verify(appSettingsRepository, times(1)).updateAppSettings(any())
             assertEquals(true, manager.isLimitExceeded())
         }
 }
