@@ -167,6 +167,29 @@ class CallStartHandlerTest {
         }
 
     @Test
+    fun `executeCallStart retries when active session elapsedRealtime read fails`() =
+        runTest {
+            whenever(context.checkPermissions()).thenReturn(true)
+            whenever(attributionResolver.resolveTargetSubId(1)).thenReturn(1)
+            whenever(settingsHandler.isCallTrackingEnabled()).thenReturn(true)
+            whenever(callSessionRepository.getCallStartTime(1)).thenReturn(flowOf(1000L))
+            whenever(callSessionRepository.getElapsedRealtime(1)).thenReturn(
+                flow { throw IOException("Read elapsedRealtime error") },
+            )
+            whenever(callSessionRepository.getCallIdentity(1)).thenReturn(flowOf("id_1"))
+            whenever(attributionResolver.resolveIdentity(1)).thenReturn("id_1")
+
+            val error = runCatching { handler.executeCallStart(1, -1L, context) }.exceptionOrNull()
+
+            assertTrue(error is IOException)
+            verify(context).updateStatus(
+                eq(TrackingStatus.Error(TrackingStatus.ErrorType.DATABASE_ERROR, "Read elapsedRealtime error")),
+                eq(false),
+            )
+            verify(sessionCleaner, org.mockito.kotlin.never()).cleanupCounters(eq(1), eq(context))
+        }
+
+    @Test
     fun `executeCallStart handles write timeout failure setting TIMEOUT error code`() =
         runTest {
             whenever(context.checkPermissions()).thenReturn(true)
