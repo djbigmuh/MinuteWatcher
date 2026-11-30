@@ -155,7 +155,6 @@ internal class CallStartHandler
                     targetSubId,
                     data.startTimeResult.exceptionOrNull(),
                     context,
-                    sessionCleaner,
                 )
                 return false
             }
