@@ -254,8 +254,9 @@ class SimIdentityObserverTest {
                     migrationService,
                     backgroundScope,
                     cache,
-
-                    cache,
+                    migrationFlagsRepository,
+                    workScheduler,
+                )
 
             val job = launch { observer.activeSimsCache.collect {} }
 
@@ -332,8 +333,9 @@ class SimIdentityObserverTest {
                     migrationService,
                     backgroundScope,
                     cache,
-
-                    cache,
+                    migrationFlagsRepository,
+                    workScheduler,
+                )
 
             val emissions = mutableListOf<SeedResult>()
             val job = launch { observer.seedFlow.collect { emissions.add(it) } }
@@ -415,8 +417,9 @@ class SimIdentityObserverTest {
                         migrationService,
                         backgroundScope,
                         cache,
-
-                        cache,
+                    migrationFlagsRepository,
+                    workScheduler,
+                )
 
 
                 val sims =
