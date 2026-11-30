@@ -321,7 +321,6 @@ internal class SimIdentityObserver
                         }
                 }.distinctUntilChanged()
 
-
         /**
          * Re-runs initial setup when SIM discovery recovers while legacy migration is pending.
          *
@@ -352,9 +351,12 @@ internal class SimIdentityObserver
                 } catch (e: CancellationException) {
                     pendingMigrationSetupScheduled.set(false)
                     throw e
-                } catch (e: Exception) {
+                } catch (e: IOException) {
                     pendingMigrationSetupScheduled.set(false)
-                    AppLogger.e("SimIdentityObserver: failed to schedule setup retry after SIM discovery", e)
+                    AppLogger.e("SimIdentityObserver: failed to read migration flags after SIM discovery", e)
+                } catch (e: IllegalStateException) {
+                    pendingMigrationSetupScheduled.set(false)
+                    AppLogger.e("SimIdentityObserver: failed to enqueue setup retry after SIM discovery", e)
                 }
             }
         }
