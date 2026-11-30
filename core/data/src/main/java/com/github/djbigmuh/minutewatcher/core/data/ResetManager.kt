@@ -143,7 +143,7 @@ class ResetManager
             resetIdentities.forEach { identity ->
                 @Suppress("TooGenericExceptionCaught")
                 try {
-                    trafficTracker.resetBaseline(identity)
+                    trafficTracker.resetBaseline(identity, incrementRetryOnFailure = true)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
