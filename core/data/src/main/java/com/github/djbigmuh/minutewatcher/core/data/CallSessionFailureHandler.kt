@@ -4,13 +4,13 @@ import com.github.djbigmuh.minutewatcher.core.common.util.AppLogger
 import com.github.djbigmuh.minutewatcher.core.data.util.DataStoreTimeoutException
 import com.github.djbigmuh.minutewatcher.core.model.TrackingStatus
 import kotlinx.coroutines.CancellationException
+import java.io.IOException
 
 internal object CallSessionFailureHandler {
     suspend fun handleReadStartTimeFailure(
         subId: Int,
         error: Throwable?,
         context: CallTrackingContext,
-        sessionCleaner: CallSessionCleaner,
     ) {
         if (error is CancellationException) {
             throw error
@@ -36,6 +36,6 @@ internal object CallSessionFailureHandler {
                 code = code,
             ),
         )
-        sessionCleaner.cleanupCounters(subId, context)
+        throw (error as? IOException ?: IOException(statusMessage, error))
     }
 }

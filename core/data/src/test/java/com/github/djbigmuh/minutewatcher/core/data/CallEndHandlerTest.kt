@@ -216,13 +216,17 @@ class CallEndHandlerTest {
                 flow { throw IOException("Read error") },
             )
 
-            handler.endCall(1, eventElapsedRealtime = -1L, notify = true, context = context)
+            val error =
+                runCatching {
+                    handler.endCall(1, eventElapsedRealtime = -1L, notify = true, context = context)
+                }.exceptionOrNull()
 
+            assertTrue(error is IOException)
             verify(context).updateStatus(
                 eq(TrackingStatus.Error(TrackingStatus.ErrorType.UNKNOWN, "Read error", code = null)),
                 eq(false),
             )
-            verify(sessionCleaner).cleanupCounters(eq(1), eq(context))
+            verify(sessionCleaner, never()).cleanupCounters(eq(1), eq(context))
         }
 
     @Test
@@ -234,8 +238,12 @@ class CallEndHandlerTest {
                 flow { throw timeoutException },
             )
 
-            handler.endCall(1, eventElapsedRealtime = -1L, notify = true, context = context)
+            val error =
+                runCatching {
+                    handler.endCall(1, eventElapsedRealtime = -1L, notify = true, context = context)
+                }.exceptionOrNull()
 
+            assertTrue(error is IOException)
             verify(context).updateStatus(
                 eq(
                     TrackingStatus.Error(
@@ -246,7 +254,7 @@ class CallEndHandlerTest {
                 ),
                 eq(false),
             )
-            verify(sessionCleaner).cleanupCounters(eq(1), eq(context))
+            verify(sessionCleaner, never()).cleanupCounters(eq(1), eq(context))
         }
 
     @Test

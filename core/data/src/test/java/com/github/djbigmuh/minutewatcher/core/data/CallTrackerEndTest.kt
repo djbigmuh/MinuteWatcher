@@ -468,32 +468,24 @@ class CallTrackerEndTest : CallTrackerTestFixtures() {
         }
 
     @Test
-    fun `session data read timeout with clearSession failure sets cleanup error on call end`() =
+    fun `session data read timeout preserves session and propagates retryable error on call end`() =
         runTest(testDispatcher) {
             setupCommonMocks()
             val callTracker = createTracker()
             callTracker.ensureStarted()
             advanceUntilIdle()
-            // Arrange: Trigger timeout
+            // Arrange: Trigger timeout while an active session is being read.
             whenever(callSessionRepository.getCallStartTime(1)).thenReturn(MutableSharedFlow())
 
-            // Arrange: clearSession throws exception
-            whenever(callSessionRepository.clearCallSession(eq(1)))
-                .thenThrow(RuntimeException("DataStore crash"))
+            // Act: The read failure must reach the worker so it can retry the IDLE event.
+            val error = runCatching { callTracker.onCallEnded(subId = 1) }.exceptionOrNull()
+            assertTrue("Expected IOException, but was $error", error is IOException)
 
-            // Act: End call (which fetches call end data)
-            callTracker.onCallEnded(subId = 1)
-            advanceUntilIdle()
-
-            // Assert: status should contain the CLEANUP failure message (overwriting timeout)
+            // Assert: retain the session and expose the timeout status.
             val status = callTracker.status.value as TrackingStatus.Error
-            assertTrue(
-                "Expected status to contain cleanup failure info, but was: ${status.message}",
-                status.message?.contains("Session cleanup failed") == true,
-            )
-
-            // Verify clearSession WAS called twice (initial + propagation)
-            verify(callSessionRepository, times(2)).clearCallSession(eq(1))
+            assertEquals(TrackingStatus.ErrorType.DATABASE_ERROR, status.type)
+            assertEquals(TrackingStatus.ErrorCode.TIMEOUT, status.code)
+            verify(callSessionRepository, never()).clearCallSession(eq(1))
         }
 
     @Test

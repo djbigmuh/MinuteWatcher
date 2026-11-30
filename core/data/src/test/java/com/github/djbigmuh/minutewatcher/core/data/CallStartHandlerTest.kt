@@ -10,6 +10,7 @@ import com.github.djbigmuh.minutewatcher.core.model.TrackingStatus
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.eq
@@ -128,13 +129,14 @@ class CallStartHandlerTest {
                 flow { throw IOException("Read error") },
             )
 
-            handler.executeCallStart(1, -1L, context)
+            val error = runCatching { handler.executeCallStart(1, -1L, context) }.exceptionOrNull()
 
+            assertTrue(error is IOException)
             verify(context).updateStatus(
-                eq(TrackingStatus.Error(TrackingStatus.ErrorType.UNKNOWN, "Read error", code = null)),
+                eq(TrackingStatus.Error(TrackingStatus.ErrorType.DATABASE_ERROR, "Read error", code = null)),
                 eq(false),
             )
-            verify(sessionCleaner).cleanupCounters(eq(1), eq(context))
+            verify(sessionCleaner, org.mockito.kotlin.never()).cleanupCounters(eq(1), eq(context))
         }
 
     @Test
@@ -148,19 +150,20 @@ class CallStartHandlerTest {
                 flow { throw timeoutException },
             )
 
-            handler.executeCallStart(1, -1L, context)
+            val error = runCatching { handler.executeCallStart(1, -1L, context) }.exceptionOrNull()
 
+            assertTrue(error is IOException)
             verify(context).updateStatus(
                 eq(
                     TrackingStatus.Error(
-                        TrackingStatus.ErrorType.UNKNOWN,
+                        TrackingStatus.ErrorType.DATABASE_ERROR,
                         timeoutException.message,
                         code = TrackingStatus.ErrorCode.TIMEOUT,
                     ),
                 ),
                 eq(false),
             )
-            verify(sessionCleaner).cleanupCounters(eq(1), eq(context))
+            verify(sessionCleaner, org.mockito.kotlin.never()).cleanupCounters(eq(1), eq(context))
         }
 
     @Test
