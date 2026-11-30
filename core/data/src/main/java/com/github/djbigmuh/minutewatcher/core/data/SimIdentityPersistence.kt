@@ -42,7 +42,7 @@ class SimIdentityPersistence
     ) : BaseDataStoreRepository(dataStore) {
         private val saveMutex = Mutex()
         private val migratedIdentities = ConcurrentHashMap.newKeySet<String>()
-        private val migratingIdentities = ConcurrentHashMap.newKeySet<String>()
+        private val migrationLocks = Array(MIGRATION_LOCK_COUNT) { Mutex() }
 
         /**
          * Saves SIM identities to DataStore and executes required legacy migrations.
@@ -153,15 +153,17 @@ class SimIdentityPersistence
         }
 
         private suspend fun migrateSingle(identity: SimIdentity) {
-            if (!migratingIdentities.add(identity.stableId)) return
-            try {
+            // Concurrent saves for the same identity must wait for the in-flight migration.
+            // Returning early when another caller is migrating allows the waiting caller to
+            // persist slot metadata before legacy data has been moved.
+            val lock = migrationLocks[(identity.stableId.hashCode() and Int.MAX_VALUE) % MIGRATION_LOCK_COUNT]
+            lock.withLock {
+                if (identity.stableId in migratedIdentities) return
                 val outcome = migrationService.migrateLegacyData(identity)
                 if (outcome.partialFailure) {
                     throw IOException("Migration failed for some keys of ${identity.stableId} (partialFailure=true)")
                 }
                 migratedIdentities.add(identity.stableId)
-            } finally {
-                migratingIdentities.remove(identity.stableId)
             }
         }
 
@@ -193,5 +195,6 @@ class SimIdentityPersistence
 
         companion object {
             private const val SAVE_TIMEOUT_MS = 60_000L
+            private const val MIGRATION_LOCK_COUNT = 16
         }
     }
