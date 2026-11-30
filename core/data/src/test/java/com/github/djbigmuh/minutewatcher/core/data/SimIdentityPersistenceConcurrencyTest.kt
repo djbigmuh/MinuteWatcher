@@ -30,40 +30,42 @@ class SimIdentityPersistenceConcurrencyTest {
     val tmpFolder = TemporaryFolder()
 
     @Test
-    fun `concurrent save waits for migration`() = runTest {
-        val dataStore =
-            PreferenceDataStoreFactory.create(scope = backgroundScope) {
-                tmpFolder.newFile("identity_concurrency_${UUID.randomUUID()}.preferences_pb")
+    fun `concurrent save waits for migration`() {
+        runTest {
+            val dataStore =
+                PreferenceDataStoreFactory.create(scope = backgroundScope) {
+                    tmpFolder.newFile("identity_concurrency_${UUID.randomUUID()}.preferences_pb")
+                }
+            val migrationService: IdentityMigrationService = mock()
+            val persistence = SimIdentityPersistence(dataStore, migrationService)
+            val identity = SimIdentity("stable_id", 101, 1, IdentitySource.SUBSCRIPTION_ID, isStable = false)
+            val migrationEntered = CountDownLatch(1)
+            val finishMigration = CountDownLatch(1)
+
+            whenever(migrationService.migrateLegacyData(identity)).thenAnswer {
+                migrationEntered.countDown()
+                check(finishMigration.await(5, TimeUnit.SECONDS))
+                IdentityMigrationService.MigrationOutcome(migrated = 1)
             }
-        val migrationService: IdentityMigrationService = mock()
-        val persistence = SimIdentityPersistence(dataStore, migrationService)
-        val identity = SimIdentity("stable_id", 101, 1, IdentitySource.SUBSCRIPTION_ID, isStable = false)
-        val migrationEntered = CountDownLatch(1)
-        val finishMigration = CountDownLatch(1)
 
-        whenever(migrationService.migrateLegacyData(identity)).thenAnswer {
-            migrationEntered.countDown()
-            check(finishMigration.await(5, TimeUnit.SECONDS))
-            IdentityMigrationService.MigrationOutcome(migrated = 1)
+            val firstSave = async(Dispatchers.IO) { persistence.saveSimIdentitiesInfo(listOf(identity)) }
+            assertTrue(withContext(Dispatchers.IO) { migrationEntered.await(5, TimeUnit.SECONDS) })
+
+            val secondSave = async(Dispatchers.IO) { persistence.saveSimIdentitiesInfo(listOf(identity)) }
+            delay(150)
+
+            val prefsWhileMigrationBlocked = withContext(Dispatchers.IO) { dataStore.data.first() }
+            assertNull(
+                "Slot metadata must not be persisted while the identity migration is still running",
+                prefsWhileMigrationBlocked[DataStoreKeys.slotIndexKey(identity.stableId)],
+            )
+
+            finishMigration.countDown()
+            firstSave.await()
+            secondSave.await()
+
+            val finalPrefs = withContext(Dispatchers.IO) { dataStore.data.first() }
+            assertEquals(1, finalPrefs[DataStoreKeys.slotIndexKey(identity.stableId)])
         }
-
-        val firstSave = async(Dispatchers.IO) { persistence.saveSimIdentitiesInfo(listOf(identity)) }
-        assertTrue(withContext(Dispatchers.IO) { migrationEntered.await(5, TimeUnit.SECONDS) })
-
-        val secondSave = async(Dispatchers.IO) { persistence.saveSimIdentitiesInfo(listOf(identity)) }
-        delay(150)
-
-        val prefsWhileMigrationBlocked = withContext(Dispatchers.IO) { dataStore.data.first() }
-        assertNull(
-            "Slot metadata must not be persisted while the identity migration is still running",
-            prefsWhileMigrationBlocked[DataStoreKeys.slotIndexKey(identity.stableId)],
-        )
-
-        finishMigration.countDown()
-        firstSave.await()
-        secondSave.await()
-
-        val finalPrefs = withContext(Dispatchers.IO) { dataStore.data.first() }
-        assertEquals(1, finalPrefs[DataStoreKeys.slotIndexKey(identity.stableId)])
     }
 }
