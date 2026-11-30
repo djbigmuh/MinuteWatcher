@@ -15,7 +15,6 @@ import com.github.djbigmuh.minutewatcher.core.model.SimIdentity
 import com.github.djbigmuh.minutewatcher.core.model.SimSettingsState
 import com.github.djbigmuh.minutewatcher.core.model.WidgetSettingsState
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,8 +40,6 @@ class WidgetSettingsAttributionTest {
     private lateinit var appFunctionAvailability: AppFunctionAvailability
     private lateinit var migrationService: IdentityMigrationService
     private lateinit var repository: WidgetSettingsRepository
-
-    private val testScope = TestScope(mainDispatcherRule.testDispatcher)
 
     @Before
     fun setup() {
