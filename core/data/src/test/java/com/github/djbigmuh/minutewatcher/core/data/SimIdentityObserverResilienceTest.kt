@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -74,6 +75,8 @@ class SimIdentityObserverResilienceTest {
         whenever(mockSimProvider.getMockSims(any())).thenReturn(null)
         whenever(appSettingsRepository.observeAppSettings()).thenReturn(MutableStateFlow(AppSettings()))
         whenever(seedRepository.seedFlow).thenReturn(MutableStateFlow("test_seed"))
+        whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(true))
+        whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(true))
         seedRepository.stub {
             on { getOrCreateSeedOrEphemeralFallback(any()) } doReturn SeedResolutionResult.Persistent("test_seed")
         }
