@@ -86,7 +86,10 @@ class SimUsageRepositoryImpl
                 }
 
                 val current = prefs[DataStoreKeys.minutesUsedKey(identity)] ?: 0
-                val newMinutes = (current + deltaMinutes).coerceIn(0, Constants.MAX_MINUTES_LIMIT)
+                val newMinutes =
+                    (current.toLong() + deltaMinutes.toLong())
+                        .coerceIn(0L, Constants.MAX_MINUTES_LIMIT.toLong())
+                        .toInt()
                 prefs[DataStoreKeys.minutesUsedKey(identity)] = newMinutes
                 prefs[DataStoreKeys.lastCountedCallSignatureKey(identity)] = callSignature
                 prefs.remove(DataStoreKeys.lastCountedCallMarkerKey(identity))
