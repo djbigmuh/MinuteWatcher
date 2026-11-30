@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Data
 import androidx.work.ListenableWorker
+import androidx.work.Operation
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
@@ -27,6 +28,7 @@ import com.github.djbigmuh.minutewatcher.core.model.MigrationSkipReason
 import com.github.djbigmuh.minutewatcher.core.model.SchemaVersion
 import com.github.djbigmuh.minutewatcher.core.model.SimCardUiModel
 import com.github.djbigmuh.minutewatcher.core.model.SimIdentity
+import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -88,6 +90,12 @@ class InitialSetupWorkerTest {
             val logger: Logger = mock()
             AppLogger
                 .init(context, logger)
+
+            val enqueueOperation: Operation = mock()
+            val enqueueFuture = SettableFuture.create<Operation.State.SUCCESS>()
+            enqueueFuture.set(Operation.SUCCESS)
+            whenever(enqueueOperation.result).thenReturn(enqueueFuture)
+            whenever(workScheduler.schedulePeriodicUsageCheck()).thenReturn(enqueueOperation)
 
             whenever(permissionManager.hasPhoneStatePermission()).thenReturn(true)
             whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(value = true))
@@ -729,6 +737,23 @@ class InitialSetupWorkerTest {
     fun `doWork retries and skips setting initial setup completed when schedulePeriodicUsageCheck throws exception`() =
         runTest {
             whenever(workScheduler.schedulePeriodicUsageCheck()).thenThrow(RuntimeException("Scheduling failed"))
+
+            val result = createWorker().doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(migrationFlagsRepository, never()).setInitialSetupCompleted(true)
+        }
+
+    @Test
+    fun `doWork retries when periodic work enqueue operation fails asynchronously`() =
+        runTest {
+            val failedFuture =
+                SettableFuture.create<Operation.State.SUCCESS>().apply {
+                    setException(IllegalStateException("WorkManager database failure"))
+                }
+            val failedOperation: Operation = mock()
+            whenever(failedOperation.result).thenReturn(failedFuture)
+            whenever(workScheduler.schedulePeriodicUsageCheck()).thenReturn(failedOperation)
 
             val result = createWorker().doWork()
 

@@ -13,6 +13,7 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
@@ -93,7 +94,10 @@ class InitialSetupWorker
 
             @Suppress("TooGenericExceptionCaught")
             try {
-                deps.workScheduler.schedulePeriodicUsageCheck()
+                deps.workScheduler
+                    .schedulePeriodicUsageCheck()
+                    .result
+                    .await()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

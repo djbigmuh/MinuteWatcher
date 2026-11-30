@@ -42,6 +42,7 @@ dependencies {
 
     implementation(libs.androidxDatastorePreferences)
     implementation(libs.androidxWorkRuntimeKtx)
+    implementation(libs.kotlinxCoroutinesGuava)
     implementation(libs.androidxCoreKtx)
 
     testImplementation(testFixtures(project(":core:android")))
