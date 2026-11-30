@@ -6,6 +6,7 @@ import com.github.djbigmuh.minutewatcher.core.common.util.TimeProvider
 import com.github.djbigmuh.minutewatcher.core.domain.RefreshResult
 import com.github.djbigmuh.minutewatcher.core.model.Constants
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -39,9 +40,20 @@ class MainInitializationController
         ) {
             if (!claimInitialization()) return
 
-            scope.launch(ioDispatcher) {
-                val isSuccess = runInitializationLoop(lastRefreshAt, onUpdateLastRefreshAt)
-                finalizeInitialization(isSuccess)
+            scope.launch(ioDispatcher, start = CoroutineStart.ATOMIC) {
+                try {
+                    val isSuccess = runInitializationLoop(lastRefreshAt, onUpdateLastRefreshAt)
+                    finalizeInitialization(isSuccess)
+                } catch (e: CancellationException) {
+                    // Cancellation can happen during retry backoff as well as during a task.
+                    // Never leave the state stuck at InProgress, or future initialization attempts
+                    // will be rejected by claimInitialization().
+                    finalizeInitialization(isSuccess = false)
+                    throw e
+                } catch (e: Exception) {
+                    AppLogger.e("initializeApp: unexpected initialization failure", e)
+                    finalizeInitialization(isSuccess = false)
+                }
             }
         }
 
