@@ -707,7 +707,7 @@ class SimIdentityObserverResilienceTest {
             assertEquals("Source should be re-subscribed after IOException", 2, subscriptions)
             assertTrue(
                 "Recovered persistent seed should be emitted",
-                emissions.any { it is SeedResult.Real && it.seed == "seed_after_reconnect" },
+                emissions.any { it is SeedResult.Real && it.value == "seed_after_reconnect" },
             )
 
             job.cancel()
