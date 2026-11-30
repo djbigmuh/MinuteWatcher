@@ -186,9 +186,9 @@ class AppFunctionManifestConsistencyTest {
         val dir = File(rootPath)
         val paths =
             listOf(
-            "feature/semantic/src/main/res/xml/app_metadata.xml",
-            "src/main/res/xml/app_metadata.xml",
-        )
+                "feature/semantic/src/main/res/xml/app_metadata.xml",
+                "src/main/res/xml/app_metadata.xml",
+            )
         for (path in paths) {
             val f = File(dir, path)
             if (f.exists()) return f
