@@ -142,9 +142,21 @@ internal class SimIdentityObserver
                         seedRepository.seedFlow
                             .filter { it.isNotEmpty() }
                             .map { SeedResult.Real(it, isStable = true) }
-                            .catch { e ->
-                                if (e is CancellationException) throw e
-                                AppLogger.e("SimIdentityObserver: repoFlow error", e)
+                            .retryWhen { cause, attempt ->
+                                if (cause is CancellationException) {
+                                    false
+                                } else {
+                                    val backoff =
+                                        INITIAL_BACKOFF_MS *
+                                            (1 shl minOf(attempt.toInt(), MAX_BACKOFF_EXPONENT))
+                                    AppLogger.e(
+                                        "SimIdentityObserver: repoFlow failed " +
+                                            "(attempt ${attempt + 1}), reconnecting in ${backoff}ms",
+                                        cause,
+                                    )
+                                    delay(backoff.milliseconds)
+                                    true
+                                }
                             }
 
                     val retryFlow =

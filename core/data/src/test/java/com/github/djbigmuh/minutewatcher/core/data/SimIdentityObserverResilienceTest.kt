@@ -680,6 +680,40 @@ class SimIdentityObserverResilienceTest {
         }
 
     @Test
+    fun `seed repository flow reconnects after an emission followed by IOException`() =
+        runTest {
+            var subscriptions = 0
+            whenever(seedRepository.seedFlow).thenReturn(
+                flow {
+                    subscriptions++
+                    if (subscriptions == 1) {
+                        emit("seed_before_error")
+                        throw IOException("transient DataStore failure")
+                    }
+                    emit("seed_after_reconnect")
+                },
+            )
+
+            observer = createObserver(backgroundScope)
+            val emissions = mutableListOf<SeedResult>()
+            val job = launch { observer.seedFlow.collect { emissions.add(it) } }
+
+            testScheduler.runCurrent()
+            assertEquals("Initial source should be subscribed once", 1, subscriptions)
+
+            testScheduler.advanceTimeBy(1.seconds)
+            testScheduler.runCurrent()
+
+            assertEquals("Source should be re-subscribed after IOException", 2, subscriptions)
+            assertTrue(
+                "Recovered persistent seed should be emitted",
+                emissions.any { it is SeedResult.Real && it.value == "seed_after_reconnect" },
+            )
+
+            job.cancel()
+        }
+
+    @Test
     fun `observer uses single ephemeral seed when storage errors occur`() =
         runTest {
             withTimeout(10.seconds) {
