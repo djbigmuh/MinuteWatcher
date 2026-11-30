@@ -3,6 +3,7 @@
 import com.github.djbigmuh.minutewatcher.core.common.util.AppLogger
 import com.github.djbigmuh.minutewatcher.core.data.util.DataStoreTimeoutException
 import com.github.djbigmuh.minutewatcher.core.model.TrackingStatus
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 
 internal object CallSessionFailureHandler {
@@ -10,7 +11,6 @@ internal object CallSessionFailureHandler {
         subId: Int,
         error: Throwable?,
         context: CallTrackingContext,
-        sessionCleaner: CallSessionCleaner,
     ) {
         if (error is CancellationException) {
             throw error
@@ -36,6 +36,6 @@ internal object CallSessionFailureHandler {
                 code = code,
             ),
         )
-        sessionCleaner.cleanupCounters(subId, context)
+        throw (error as? IOException ?: IOException(statusMessage, error))
     }
 }
