@@ -129,9 +129,9 @@ class CallTrackerStartTest : CallTrackerTestFixtures() {
             // Assert
             val status = callTracker.status.value
             assertTrue("Expected Error status, but was $status", status is TrackingStatus.Error)
-            val error = status as TrackingStatus.Error
-            assertEquals(TrackingStatus.ErrorType.UNKNOWN, error.type)
-            assertEquals(TrackingStatus.ErrorCode.TIMEOUT, error.code)
+            val statusError = status as TrackingStatus.Error
+            assertEquals(TrackingStatus.ErrorType.UNKNOWN, statusError.type)
+            assertEquals(TrackingStatus.ErrorCode.TIMEOUT, statusError.code)
 
             // Preserve the active session until a retry can read it successfully.
             verify(callSessionRepository, never()).clearCallSession(eq(1))
