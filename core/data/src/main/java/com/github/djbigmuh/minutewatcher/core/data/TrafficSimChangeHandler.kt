@@ -138,7 +138,10 @@ class TrafficSimChangeHandler
                 updateLastDataSubId(currentDataSubId)
                 if (!isSimChanged) return
 
-                AppLogger.d("Default data SIM changed from $savedLastDataSubId to $currentDataSubId. Resetting baseline.")
+                AppLogger.d(
+                    "Default data SIM changed from $savedLastDataSubId to $currentDataSubId. " +
+                        "Resetting baseline.",
+                )
                 // Use resetBaseline which correctly queries [lastResetDate, now] window.
                 // It also handles retries and TrackingStatus internally.
                 baselineManager.resetBaseline(
