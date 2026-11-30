@@ -38,8 +38,8 @@ class WidgetContentResolverTest {
 
     @Test
     fun `priority 4 - visible SIMs returns Sims`() {
-        val sim0 = createSimUiState(showSim = true, operatorName = "MTS")
-        val sim1 = createSimUiState(showSim = true, operatorName = "Beeline")
+        val sim0 = createSimUiState(operatorName = "MTS")
+        val sim1 = createSimUiState(operatorName = "Beeline")
         val uiState = createUiState(simUiStates = listOf(sim0, sim1))
 
         val content = resolveWidgetContent(uiState)
@@ -65,7 +65,7 @@ class WidgetContentResolverTest {
                 locale = Locale.US,
             )
         val sim =
-            createSimUiState(showSim = true, operatorName = "MTS").copy(
+            createSimUiState(operatorName = "MTS").copy(
                 minutesText = "100 min",
                 trafficText = "5 GB",
             )
@@ -85,7 +85,7 @@ class WidgetContentResolverTest {
                 simStatusSummaryFormat = "",
             )
         val sim =
-            createSimUiState(showSim = true, operatorName = "MTS").copy(
+            createSimUiState(operatorName = "MTS").copy(
                 minutesText = "100 min",
                 trafficText = "5 GB",
             )
@@ -106,7 +106,7 @@ class WidgetContentResolverTest {
                 locale = Locale.US,
             )
         val sim =
-            createSimUiState(showSim = true, operatorName = "MTS").copy(
+            createSimUiState(operatorName = "MTS").copy(
                 minutesText = "100 min",
                 trafficText = "5 GB",
             )
@@ -127,7 +127,7 @@ class WidgetContentResolverTest {
                 locale = Locale.US,
             )
         val sim =
-            createSimUiState(showSim = true, operatorName = "MTS").copy(
+            createSimUiState(operatorName = "MTS").copy(
                 minutesText = "100 min",
                 trafficText = "5 GB",
             )
@@ -154,28 +154,26 @@ class WidgetContentResolverTest {
         simListLoadFailed = simListLoadFailed,
     )
 
-    private fun createSimUiState(
-        showSim: Boolean,
-        operatorName: String = "Op",
-    ) = SimUiState(
-        slot = 0,
-        operatorName = operatorName,
-        operatorIconRes = 0,
-        showSim = showSim,
-        showIcon = false,
-        showName = true,
-        showMinutes = true,
-        minutesText = "0",
-        minutesColor = 0,
-        showMinutesLimit = false,
-        minutesLimitText = "",
-        showTraffic = true,
-        trafficText = "0",
-        trafficColor = 0,
-        showTrafficLimit = false,
-        trafficLimitText = "",
-        fontMultiplier = 1.0f,
-        textColor = 0,
-        secondaryTextColor = 0,
-    )
+    private fun createSimUiState(operatorName: String = "Op") =
+        SimUiState(
+            slot = 0,
+            operatorName = operatorName,
+            operatorIconRes = 0,
+            showSim = true,
+            showIcon = false,
+            showName = true,
+            showMinutes = true,
+            minutesText = "0",
+            minutesColor = 0,
+            showMinutesLimit = false,
+            minutesLimitText = "",
+            showTraffic = true,
+            trafficText = "0",
+            trafficColor = 0,
+            showTrafficLimit = false,
+            trafficLimitText = "",
+            fontMultiplier = 1.0f,
+            textColor = 0,
+            secondaryTextColor = 0,
+        )
 }
