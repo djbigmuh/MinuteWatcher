@@ -218,8 +218,8 @@ class CallEndHandlerTest {
 
             val error =
                 runCatching {
-                handler.endCall(1, eventElapsedRealtime = -1L, notify = true, context = context)
-            }.exceptionOrNull()
+                    handler.endCall(1, eventElapsedRealtime = -1L, notify = true, context = context)
+                }.exceptionOrNull()
 
             assertTrue(error is IOException)
             verify(context).updateStatus(
@@ -238,9 +238,10 @@ class CallEndHandlerTest {
                 flow { throw timeoutException },
             )
 
-            val error = runCatching {
-                handler.endCall(1, eventElapsedRealtime = -1L, notify = true, context = context)
-            }.exceptionOrNull()
+            val error =
+                runCatching {
+                    handler.endCall(1, eventElapsedRealtime = -1L, notify = true, context = context)
+                }.exceptionOrNull()
 
             assertTrue(error is IOException)
             verify(context).updateStatus(
