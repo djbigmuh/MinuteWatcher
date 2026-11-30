@@ -12,6 +12,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -55,6 +56,28 @@ class SnapshotIndexerCleanupTest : SemanticSearchManagerTestFixtures() {
                 val expectedId = SemanticMapper.getDocumentId(slot, "OLD_TYPE")
                 assertTrue("Should remove $expectedId", lastRemove.ids.contains(expectedId))
             }
+        }
+
+    @Test
+    fun `cleanupStalePackageTypes keeps stale types saved when removal fails and retries later`() =
+        runTest(testDispatcher) {
+            val appSearchWrapper = FakeAppSearchWrapper()
+            val errorHandler = AppSearchErrorHandler()
+            val indexer = SnapshotIndexer(appSearchWrapper, errorHandler, dataStore)
+            val key = stringSetPreferencesKey("appsearch_package_types")
+            val originalTypes = PackageType.entries.map { it.name }.toSet() + "OLD_TYPE"
+            dataStore.edit { prefs -> prefs[key] = originalTypes }
+
+            val sessionManager = AppSearchSessionManager(mock(), appSearchWrapper, errorHandler)
+            appSearchWrapper.failAllRemoveByDocumentId = true
+            indexer.cleanupStalePackageTypes(sessionManager) { }
+
+            assertTrue("Failed cleanup must remain recorded for retry", dataStore.data.first()[key]!!.contains("OLD_TYPE"))
+
+            appSearchWrapper.failAllRemoveByDocumentId = false
+            indexer.cleanupStalePackageTypes(sessionManager) { }
+
+            assertTrue("Successful cleanup should update saved package types", dataStore.data.first()[key] == PackageType.entries.map { it.name }.toSet())
         }
 
     @Test
