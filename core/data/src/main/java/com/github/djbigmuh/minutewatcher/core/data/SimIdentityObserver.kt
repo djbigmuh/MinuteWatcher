@@ -334,16 +334,21 @@ internal class SimIdentityObserver
 
             scope.launch {
                 try {
-                    val v1Completed = migrationFlagsRepository.isMigrationV1Completed().first()
-                    val stabilityCompleted =
-                        migrationFlagsRepository.isMigrationIdentityStabilityCompleted().first()
+                    val migrationPending =
+                        withTimeoutOrNull(Constants.Flow.LONG_TIMEOUT_MS.milliseconds) {
+                            val v1Completed = migrationFlagsRepository.isMigrationV1Completed().first()
+                            val stabilityCompleted =
+                                migrationFlagsRepository.isMigrationIdentityStabilityCompleted().first()
+                            !v1Completed || !stabilityCompleted
+                        }
 
-                    if (!v1Completed || !stabilityCompleted) {
+                    if (migrationPending == true) {
                         workScheduler.scheduleInitialSetup(appendIfRunning = true)
                         AppLogger.d("SimIdentityObserver: queued setup retry after SIM discovery for pending migration")
-                    } else {
-                        pendingMigrationSetupScheduled.set(false)
                     }
+                    // Allow a later SIM topology change to schedule another retry if this run
+                    // still cannot complete migration.
+                    pendingMigrationSetupScheduled.set(false)
                 } catch (e: CancellationException) {
                     pendingMigrationSetupScheduled.set(false)
                     throw e
