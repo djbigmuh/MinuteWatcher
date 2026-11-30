@@ -162,6 +162,7 @@ class ResetManager
          * - Cooldown is enforced via `lastResetCheck`.
          * - Cleanup is non-blocking to prevent stalling during cancellation.
          */
+        @Suppress("TooGenericExceptionCaught")
         private suspend fun processSingleSimReset(
             simInfo: ActiveSimInfo,
             now: Long,
@@ -176,14 +177,26 @@ class ResetManager
                 return true // Skip or already pending is not a failure of the coordinator
             }
 
-            val result: Boolean
+            // Reserve the cooldown before starting work so cancellation cannot leave a
+            // partially completed check immediately runnable again.
+            lastResetCheck[identity] = nowElapsed
             try {
-                result = checkAndPerformSingleReset(simInfo, now, resetIdentities)
+                val result = checkAndPerformSingleReset(simInfo, now, resetIdentities)
+                if (!result) {
+                    // A usage timeout is retryable and must not activate the cooldown.
+                    lastResetCheck.remove(identity, nowElapsed)
+                }
+                return result
+            } catch (e: CancellationException) {
+                // Keep the cooldown after cancellation to prevent duplicate partial work.
+                throw e
+            } catch (e: Exception) {
+                // Failed checks (including IO errors) must remain eligible for immediate retry.
+                lastResetCheck.remove(identity, nowElapsed)
+                throw e
             } finally {
-                lastResetCheck[identity] = nowElapsed
                 pendingResets.remove(identity)
             }
-            return result
         }
 
         private suspend fun checkAndPerformSingleReset(

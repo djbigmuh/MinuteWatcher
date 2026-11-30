@@ -12,7 +12,9 @@ import com.github.djbigmuh.minutewatcher.core.model.SimIdentity
 import com.github.djbigmuh.minutewatcher.core.model.SimUsage
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -69,11 +71,17 @@ class ResetManagerCancellationTest {
             var usageFetchCount = 0
             whenever(simUsageRepository.getSimUsage(identity)).thenAnswer {
                 usageFetchCount++
-                reachedCheck.complete(Unit)
-                flowOf(usage)
+                if (usageFetchCount == 1) {
+                    flow {
+                        reachedCheck.complete(Unit)
+                        awaitCancellation()
+                    }
+                } else {
+                    flowOf(usage)
+                }
             }
 
-            // 1. Run first attempt and cancel it while suspended in usage fetch
+            // 1. Suspend the first usage fetch, then cancel while the check is in progress.
             val job =
                 launch {
                     resetManager.performAutoReset(false)
@@ -86,12 +94,12 @@ class ResetManagerCancellationTest {
 
             assertEquals("Should have fetched usage once", 1, usageFetchCount)
 
-            // 2. Try to run again immediately. It should be skipped due to cooldown from finally.
+            // 2. An immediate retry must be skipped because cancellation preserves cooldown.
             resetManager.performAutoReset(false)
             runCurrent()
             assertEquals("Should NOT have fetched usage again due to cooldown", 1, usageFetchCount)
 
-            // 3. Advance time past cooldown
+            // 3. After cooldown expires, the next check should fetch usage again.
             timeProvider.advance(46 * 60 * 1000) // 46 minutes
 
             resetManager.performAutoReset(false)
