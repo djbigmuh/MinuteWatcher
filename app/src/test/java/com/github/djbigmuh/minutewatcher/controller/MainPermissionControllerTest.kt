@@ -1,13 +1,13 @@
 ﻿package com.github.djbigmuh.minutewatcher.controller
 
+import androidx.work.Operation
 import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
 import com.github.djbigmuh.minutewatcher.core.common.util.initTestLogger
 import com.github.djbigmuh.minutewatcher.core.data.WorkScheduler
-import androidx.work.Operation
 import com.github.djbigmuh.minutewatcher.core.model.AppSettings
 import com.github.djbigmuh.minutewatcher.core.model.Constants
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import com.google.common.util.concurrent.SettableFuture
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
