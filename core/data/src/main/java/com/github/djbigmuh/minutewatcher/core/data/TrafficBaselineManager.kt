@@ -171,9 +171,12 @@ class TrafficBaselineManager
             }
         }
 
-        /** Persists a retry marker when a baseline reset is deferred before reaching this manager. */
+        /** Persists a retry marker without consuming additional retry attempts on repeated deferrals. */
         suspend fun markRetryPending(identity: String) {
-            incrementRetryCount(identity)
+            val currentCount = getRetryCount(identity).getOrDefault(null)
+            if (currentCount == null || currentCount == 0) {
+                setRetryCount(identity, 1)
+            }
         }
 
         private suspend fun incrementRetryCount(identity: String) {
