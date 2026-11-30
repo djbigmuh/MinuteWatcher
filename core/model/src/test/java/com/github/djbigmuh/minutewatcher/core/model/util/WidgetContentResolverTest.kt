@@ -65,7 +65,7 @@ class WidgetContentResolverTest {
                 locale = Locale.US,
             )
         val sim =
-            createSimUiState(showSim = true, operatorName = "MTS").copy(
+            createSimUiState(operatorName = "MTS").copy(
                 minutesText = "100 min",
                 trafficText = "5 GB",
             )
@@ -85,7 +85,7 @@ class WidgetContentResolverTest {
                 simStatusSummaryFormat = "",
             )
         val sim =
-            createSimUiState(showSim = true, operatorName = "MTS").copy(
+            createSimUiState(operatorName = "MTS").copy(
                 minutesText = "100 min",
                 trafficText = "5 GB",
             )
@@ -106,7 +106,7 @@ class WidgetContentResolverTest {
                 locale = Locale.US,
             )
         val sim =
-            createSimUiState(showSim = true, operatorName = "MTS").copy(
+            createSimUiState(operatorName = "MTS").copy(
                 minutesText = "100 min",
                 trafficText = "5 GB",
             )
@@ -127,7 +127,7 @@ class WidgetContentResolverTest {
                 locale = Locale.US,
             )
         val sim =
-            createSimUiState(showSim = true, operatorName = "MTS").copy(
+            createSimUiState(operatorName = "MTS").copy(
                 minutesText = "100 min",
                 trafficText = "5 GB",
             )
