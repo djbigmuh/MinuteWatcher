@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Data
 import androidx.work.ListenableWorker
+import androidx.work.Operation
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
@@ -18,6 +19,7 @@ import com.github.djbigmuh.minutewatcher.core.domain.UsageStateRepository
 import com.github.djbigmuh.minutewatcher.core.domain.UsageUseCase
 import com.github.djbigmuh.minutewatcher.core.model.GlobalSnapshot
 import com.github.djbigmuh.minutewatcher.core.model.SchemaVersion
+import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -60,6 +62,13 @@ class InitialSetupWorkerBootTest {
         whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(true))
         whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(true))
         whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(emptyList()))
+
+        val enqueueOperation: Operation = mock()
+        val enqueueFuture = SettableFuture.create<Operation.State.SUCCESS>().apply {
+            set(Operation.SUCCESS)
+        }
+        whenever(enqueueOperation.result).thenReturn(enqueueFuture)
+        whenever(workScheduler.schedulePeriodicUsageCheck()).thenReturn(enqueueOperation)
 
         runTest {
             whenever(callTracker.onBootAwaited()).doSuspendableAnswer {
