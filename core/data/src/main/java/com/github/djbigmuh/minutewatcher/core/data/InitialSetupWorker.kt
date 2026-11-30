@@ -153,7 +153,7 @@ class InitialSetupWorker
                 deps.migrationService.hasLegacyData() ?: return if (runAttemptCount < MAX_MIGRATION_ATTEMPTS) {
                     MigrationDecision.RETRY
                 } else {
-                    markMigrationSkippedPermanently()
+                    markMigrationDeferredAfterProbeFailure()
                     MigrationDecision.PROCEED
                 }
 
@@ -179,7 +179,7 @@ class InitialSetupWorker
                     if (runAttemptCount < MAX_MIGRATION_ATTEMPTS) {
                         MigrationDecision.RETRY
                     } else {
-                        markMigrationSkippedPermanently()
+                        markMigrationDeferredAfterProbeFailure()
                         MigrationDecision.PROCEED
                     }
                 }
@@ -200,14 +200,14 @@ class InitialSetupWorker
             }
         }
 
-        private suspend fun markMigrationSkippedPermanently() {
+        private suspend fun markMigrationDeferredAfterProbeFailure() {
             AppLogger.e(
                 "InitialSetupWorker: legacy data availability could not be determined " +
-                    "after $MAX_MIGRATION_ATTEMPTS attempts, skipping migration",
+                    "after $MAX_MIGRATION_ATTEMPTS attempts; migration remains pending for a future setup run",
             )
-            deps.migrationFlagsRepository.setMigrationV1Completed(completed = true)
+            // A failed probe is not evidence that no legacy data exists. Keep both
+            // completion flags unset so a later setup run can retry the migration.
             deps.migrationFlagsRepository.setMigrationV1Skipped(MigrationSkipReason.LEGACY_DATA_CHECK_FAILED)
-            deps.migrationFlagsRepository.setMigrationIdentityStabilityCompleted(completed = true)
         }
 
         /**
