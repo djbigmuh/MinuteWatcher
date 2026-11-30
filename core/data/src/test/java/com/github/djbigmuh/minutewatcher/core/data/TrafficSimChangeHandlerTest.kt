@@ -65,7 +65,7 @@ class TrafficSimChangeHandlerTest {
             whenever(callSessionRepository.getLastDataSubId()).thenReturn(flowOf(1))
             whenever(simIdentityRepository.getIdentity(0)).thenReturn("sim_new")
             whenever(callSessionRepository.setLastDataSubId(2))
-                .thenThrow(IOException("temporary DataStore failure"))
+                .thenAnswer { throw IOException("temporary DataStore failure") }
                 .thenReturn(Unit)
             val target = TargetInfo(slot = 0, dataSubId = 2)
 
