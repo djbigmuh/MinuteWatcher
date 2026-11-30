@@ -182,6 +182,11 @@ class ResetManager
                     lastResetCheck[identity] = nowElapsed
                 }
                 return result
+            } catch (e: CancellationException) {
+                // Preserve the cooldown when a caller cancels an in-flight check, preventing
+                // an immediate duplicate attempt after partially completed work.
+                lastResetCheck[identity] = nowElapsed
+                throw e
             } finally {
                 pendingResets.remove(identity)
             }
