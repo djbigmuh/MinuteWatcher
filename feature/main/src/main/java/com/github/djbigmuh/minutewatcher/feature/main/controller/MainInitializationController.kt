@@ -51,6 +51,8 @@ class MainInitializationController
                     finalizeInitialization(isSuccess = false)
                     throw e
                 } catch (e: Exception) {
+                    // Initialization must always leave InProgress after an unexpected failure.
+                    @Suppress("TooGenericExceptionCaught")
                     AppLogger.e("initializeApp: unexpected initialization failure", e)
                     finalizeInitialization(isSuccess = false)
                 }
