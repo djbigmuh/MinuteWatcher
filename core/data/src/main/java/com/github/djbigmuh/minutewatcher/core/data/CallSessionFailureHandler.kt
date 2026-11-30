@@ -3,8 +3,8 @@
 import com.github.djbigmuh.minutewatcher.core.common.util.AppLogger
 import com.github.djbigmuh.minutewatcher.core.data.util.DataStoreTimeoutException
 import com.github.djbigmuh.minutewatcher.core.model.TrackingStatus
-import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import java.io.IOException
 
 internal object CallSessionFailureHandler {
     suspend fun handleReadStartTimeFailure(
