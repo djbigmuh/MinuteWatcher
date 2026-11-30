@@ -123,11 +123,9 @@ class CallTrackerStartTest : CallTrackerTestFixtures() {
             // Arrange: Flow that never emits triggers timeout in readWithRetry
             whenever(callSessionRepository.getCallStartTime(any())).thenReturn(MutableSharedFlow())
 
-            // Act
-            callTracker.onCallStarted(subId = 1)
-            // Wait for internal readWithRetry attempts: 3 attempts, 500ms delay, 1000ms delay
-            testScheduler.advanceTimeBy(3000.milliseconds)
-            advanceUntilIdle()
+            // Act: exhausted reads must be propagated so WorkManager can retry the event.
+            val error = runCatching { callTracker.onCallStarted(subId = 1) }.exceptionOrNull()
+            assertTrue("Expected IOException, but was $error", error is IOException)
 
             // Assert
             val status = callTracker.status.value
@@ -136,8 +134,8 @@ class CallTrackerStartTest : CallTrackerTestFixtures() {
             assertEquals(TrackingStatus.ErrorType.UNKNOWN, error.type)
             assertEquals(TrackingStatus.ErrorCode.TIMEOUT, error.code)
 
-            // Verify session WAS cleared for safety
-            verify(callSessionRepository, atLeastOnce()).clearCallSession(eq(1))
+            // Preserve the active session until a retry can read it successfully.
+            verify(callSessionRepository, never()).clearCallSession(eq(1))
         }
 
     @Test
@@ -156,13 +154,14 @@ class CallTrackerStartTest : CallTrackerTestFixtures() {
                 )
 
             // Act
-            callTracker.onCallStarted(subId = 1)
-            advanceUntilIdle()
+            val error = runCatching { callTracker.onCallStarted(subId = 1) }.exceptionOrNull()
 
             // Assert
+            assertTrue("Expected IOException, but was $error", error is IOException)
             val status = callTracker.status.first()
             assertTrue(status is TrackingStatus.Error)
-            assertEquals("Disk full", (status as TrackingStatus.Error).message)
+            assertEquals(TrackingStatus.ErrorType.DATABASE_ERROR, (status as TrackingStatus.Error).type)
+            assertEquals("Disk full", status.message)
         }
 
     @Test
@@ -244,8 +243,8 @@ class CallTrackerStartTest : CallTrackerTestFixtures() {
             whenever(callSessionRepository.getCallStartTime(1))
                 .thenReturn(flow { throw IOException("Read error") })
 
-            callTracker.onCallStarted(subId = 1)
-            advanceUntilIdle()
+            val error = runCatching { callTracker.onCallStarted(subId = 1) }.exceptionOrNull()
+            assertTrue("Expected IOException, but was $error", error is IOException)
 
             verify(callSessionRepository, never()).getActiveCallSubIds()
         }
@@ -292,8 +291,8 @@ class CallTrackerStartTest : CallTrackerTestFixtures() {
             whenever(callSessionRepository.getActiveCallSubIds()).thenReturn(listOf(2))
 
             // Act
-            callTracker.onCallStarted(subId = 1)
-            advanceUntilIdle()
+            val error = runCatching { callTracker.onCallStarted(subId = 1) }.exceptionOrNull()
+            assertTrue("Expected IOException, but was $error", error is IOException)
 
             // Assert
             val status = callTracker.status.first()
