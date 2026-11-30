@@ -102,6 +102,30 @@ class MainPermissionControllerTest {
         }
 
     @Test
+    fun `checkPermissionsAndInit retries setup after phone permission is granted`() =
+        runTest(testDispatcher) {
+            whenever(permissionManager.hasPhoneStatePermission()).thenReturn(true)
+            whenever(permissionManager.hasUsageStatsPermission()).thenReturn(true)
+            appSettingsFlow.value = AppSettings(isLoaded = true)
+            isInitialSetupCompletedFlow.value = true
+
+            controller.checkPermissionsAndInit(
+                scope = this,
+                isInitialSetupCompleted = isInitialSetupCompletedFlow,
+                appSettingsLoaded = appSettingsFlow,
+                // Phone-state permission was denied during the previous setup run.
+                lastPermissionState = 0,
+                onShowUsageAccessDialog = {},
+                onRequestPhonePermission = {},
+                onCheckNotifications = {},
+            )
+
+            advanceUntilIdle()
+
+            verify(workScheduler).scheduleInitialSetup(eq(false), eq(false))
+        }
+
+    @Test
     fun `checkPermissionsAndInit handles asynchronous setup enqueue failure`() =
         runTest(testDispatcher) {
             whenever(permissionManager.hasPhoneStatePermission()).thenReturn(true)

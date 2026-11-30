@@ -40,6 +40,11 @@ class MainPermissionController
         private val checkJobLock = Any()
         private val notificationJobLock = Any()
 
+        // MainActivity's lastPermissionState bitmask uses bit 0 for READ_PHONE_STATE.
+        private companion object {
+            const val PHONE_STATE_PERMISSION_BIT = 1
+        }
+
         /**
          * Checks permissions and schedules background work if needed.
          *
@@ -107,8 +112,12 @@ class MainPermissionController
                         isInitialSetupCompleted.firstWithTimeout(
                             Constants.Flow.LONG_TIMEOUT_MS,
                         )
+                    // A setup run may have completed while phone-state permission was denied,
+                    // leaving identity migration pending. Re-run setup when that permission is
+                    // granted, even if the general setup-completed flag is already true.
                     if (setupCompleted != true ||
-                        lastPermissionState == -1
+                        lastPermissionState == -1 ||
+                        (lastPermissionState and PHONE_STATE_PERMISSION_BIT) == 0
                     ) {
                         workScheduler.scheduleInitialSetup(force = false).result.await()
                     }
