@@ -254,7 +254,9 @@ class SimIdentityObserverTest {
                     migrationService,
                     backgroundScope,
                     cache,
-                )
+
+                    cache,
+
             val job = launch { observer.activeSimsCache.collect {} }
 
             // 1. Ensure Fallback
@@ -330,7 +332,9 @@ class SimIdentityObserverTest {
                     migrationService,
                     backgroundScope,
                     cache,
-                )
+
+                    cache,
+
             val emissions = mutableListOf<SeedResult>()
             val job = launch { observer.seedFlow.collect { emissions.add(it) } }
 
@@ -411,7 +415,9 @@ class SimIdentityObserverTest {
                         migrationService,
                         backgroundScope,
                         cache,
-                    )
+
+                        cache,
+
 
                 val sims =
                     listOf(
