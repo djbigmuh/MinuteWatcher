@@ -125,23 +125,43 @@ class SnapshotIndexer
             val staleTypes = savedTypes - currentTypes
             if (staleTypes.isNotEmpty()) {
                 AppLogger.d("SnapshotIndexer: cleaning up stale package types: $staleTypes")
-                if (sessionManager.ensureSession(updateStatus)) {
-                    val staleIds = getStaleIds(currentTypes, savedTypes)
-                    if (staleIds.isNotEmpty()) {
-                        @Suppress("TooGenericExceptionCaught")
-                        try {
-                            sessionManager.session?.removeByDocumentId(appSearchWrapper.createRemoveRequest(staleIds))
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            // Operation must complete without propagating exception for package type cleanup.
-                            AppLogger.w("SnapshotIndexer: failed to remove stale documents", e)
-                        }
-                    }
-                }
+                if (!removeStalePackageTypeDocuments(sessionManager, updateStatus, currentTypes, savedTypes)) return
             }
 
             updateSavedTypes(currentTypes, savedTypes)
+        }
+
+        private suspend fun removeStalePackageTypeDocuments(
+            sessionManager: AppSearchSessionManager,
+            updateStatus: (TrackingStatus) -> Unit,
+            currentTypes: Set<String>,
+            savedTypes: Set<String>,
+        ): Boolean {
+            if (!sessionManager.ensureSession(updateStatus)) {
+                // Leave stale types recorded so cleanup is retried on the next initialization.
+                return false
+            }
+
+            val staleIds = getStaleIds(currentTypes, savedTypes)
+            if (staleIds.isEmpty()) return true
+
+            val session = sessionManager.session
+            if (session == null) {
+                AppLogger.w("SnapshotIndexer: session unavailable after ensureSession during stale cleanup")
+                return false
+            }
+
+            @Suppress("TooGenericExceptionCaught")
+            return try {
+                session.removeByDocumentId(appSearchWrapper.createRemoveRequest(staleIds))
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Keep stale types recorded so the next initialization retries cleanup.
+                AppLogger.w("SnapshotIndexer: failed to remove stale documents", e)
+                false
+            }
         }
 
         private suspend fun updateSavedTypes(
