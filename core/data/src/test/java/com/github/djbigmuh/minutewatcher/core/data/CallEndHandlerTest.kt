@@ -216,7 +216,8 @@ class CallEndHandlerTest {
                 flow { throw IOException("Read error") },
             )
 
-            val error = runCatching {
+            val error =
+                runCatching {
                 handler.endCall(1, eventElapsedRealtime = -1L, notify = true, context = context)
             }.exceptionOrNull()
 
