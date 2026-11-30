@@ -259,7 +259,7 @@ class InitialSetupWorkerTest {
         }
 
     @Test
-    fun `doWork skips migration permanently when hasLegacyData returns null after max attempts`() =
+    fun `doWork leaves migration pending when hasLegacyData remains unavailable after max attempts`() =
         runTest {
             whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(value = false))
             whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(value = false))
@@ -282,9 +282,9 @@ class InitialSetupWorkerTest {
             val result = worker.doWork()
 
             assertEquals(ListenableWorker.Result.success(), result)
-            verify(migrationFlagsRepository).setMigrationV1Completed(completed = true)
+            verify(migrationFlagsRepository, never()).setMigrationV1Completed(completed = true)
             verify(migrationFlagsRepository).setMigrationV1Skipped(MigrationSkipReason.LEGACY_DATA_CHECK_FAILED)
-            verify(migrationFlagsRepository).setMigrationIdentityStabilityCompleted(completed = true)
+            verify(migrationFlagsRepository, never()).setMigrationIdentityStabilityCompleted(completed = true)
             verify(migrationService, never()).markSchemaCurrent()
         }
 
