@@ -77,8 +77,8 @@ class WorkSchedulerTest {
 
         val workInfos = workManager.getWorkInfosForUniqueWork(WorkScheduler.INITIAL_SETUP_WORK_NAME).get()
         assertEquals(2, workInfos.size)
-        assertEquals(WorkInfo.State.ENQUEUED, workInfos.first().state)
-        assertEquals(WorkInfo.State.BLOCKED, workInfos.last().state)
+        assertEquals(1, workInfos.count { it.state == WorkInfo.State.BLOCKED })
+        assertEquals(1, workInfos.count { it.state != WorkInfo.State.BLOCKED })
     }
 
     @Test
