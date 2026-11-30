@@ -92,7 +92,8 @@ class InitialSetupWorkerTest {
                 .init(context, logger)
 
             val enqueueOperation: Operation = mock()
-            val enqueueFuture = SettableFuture.create<Operation.State>().apply { set(Operation.State.SUCCESS) }
+            val enqueueFuture = SettableFuture.create<Operation.State>()
+            enqueueFuture.set(Operation.State.SUCCESS)
             whenever(enqueueOperation.result).thenReturn(enqueueFuture)
             whenever(workScheduler.schedulePeriodicUsageCheck()).thenReturn(enqueueOperation)
 
