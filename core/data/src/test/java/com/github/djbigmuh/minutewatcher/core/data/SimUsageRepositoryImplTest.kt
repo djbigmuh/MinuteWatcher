@@ -73,6 +73,18 @@ class SimUsageRepositoryImplTest {
         }
 
     @Test
+    fun `incrementMinutesUsedForCall clamps large deltas without integer overflow`() =
+        runTest {
+            val identity = "test_sim"
+
+            val result = repository.incrementMinutesUsedForCall(identity, Int.MAX_VALUE, "large-call")
+
+            assertTrue(result)
+            val usage = repository.getSimUsage(identity).first()
+            assertEquals(Constants.MAX_MINUTES_LIMIT, usage.minutesUsed)
+        }
+
+    @Test
     fun `legacy numeric call marker is removed after successful call recording`() =
         runTest {
             val identity = "test_sim"
