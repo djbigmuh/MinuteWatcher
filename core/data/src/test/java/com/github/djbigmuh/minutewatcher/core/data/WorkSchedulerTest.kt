@@ -68,6 +68,19 @@ class WorkSchedulerTest {
         assertEquals(firstWorkId, activeWork.id)
     }
 
+
+    @Test
+    fun `scheduleInitialSetup appendIfRunning queues retry behind current work`() {
+        workScheduler.scheduleInitialSetup(force = false).result.get()
+
+        workScheduler.scheduleInitialSetup(appendIfRunning = true).result.get()
+
+        val workInfos = workManager.getWorkInfosForUniqueWork(WorkScheduler.INITIAL_SETUP_WORK_NAME).get()
+        assertEquals(2, workInfos.size)
+        assertEquals(WorkInfo.State.ENQUEUED, workInfos.first().state)
+        assertEquals(WorkInfo.State.BLOCKED, workInfos.last().state)
+    }
+
     @Test
     fun `scheduleInitialSetup with force true replaces work with replace policy`() {
         workScheduler.scheduleInitialSetup(force = false).result.get()
