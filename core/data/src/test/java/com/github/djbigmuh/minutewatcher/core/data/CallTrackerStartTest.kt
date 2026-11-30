@@ -296,9 +296,9 @@ class CallTrackerStartTest : CallTrackerTestFixtures() {
             // Assert
             val status = callTracker.status.first()
             assertTrue("Expected Error status, but got $status", status is TrackingStatus.Error)
-            val error = status as TrackingStatus.Error
-            assertEquals(TrackingStatus.ErrorType.UNKNOWN, error.type)
-            assertEquals(TrackingStatus.ErrorCode.TIMEOUT, error.code)
+            val statusError = status as TrackingStatus.Error
+            assertEquals(TrackingStatus.ErrorType.UNKNOWN, statusError.type)
+            assertEquals(TrackingStatus.ErrorCode.TIMEOUT, statusError.code)
         }
 
     @Test
