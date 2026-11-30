@@ -101,7 +101,7 @@ class ResetManagerTest {
             resetManager.performAutoReset()
 
             verify(simUsageResetRepository).resetSimUsageIfDue(eq(identity), eq(1), any())
-            verify(trafficTracker).resetBaseline(identity)
+            verify(trafficTracker).resetBaseline(eq(identity), eq(true))
             verify(dataChangeNotifier).notifyDataChanged()
         }
 
@@ -147,7 +147,7 @@ class ResetManagerTest {
             resetManager.performAutoReset()
 
             verify(simUsageResetRepository).resetSimUsageIfDue(eq(identity), eq(1), any())
-            verify(trafficTracker, never()).resetBaseline(any())
+            verify(trafficTracker, never()).resetBaseline(any(), any())
             verify(dataChangeNotifier, never()).notifyDataChanged()
         }
 
@@ -306,7 +306,7 @@ class ResetManagerTest {
 
             assert(!result)
             verify(simUsageResetRepository, times(1)).resetSimUsageIfDue(eq(id0), any(), any())
-            verify(trafficTracker).resetBaseline(id0)
+            verify(trafficTracker).resetBaseline(eq(id0), eq(true))
         }
 
     @Test
@@ -389,7 +389,7 @@ class ResetManagerTest {
 
             // Verify sim0 was still processed
             verify(simUsageResetRepository).resetSimUsageIfDue(eq(id0), any(), any())
-            verify(trafficTracker).resetBaseline(id0)
+            verify(trafficTracker).resetBaseline(eq(id0), eq(true))
         }
 
     @Test
