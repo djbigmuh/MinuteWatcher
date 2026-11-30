@@ -1,4 +1,4 @@
-﻿package com.github.djbigmuh.minutewatcher.feature.semantic.search
+package com.github.djbigmuh.minutewatcher.feature.semantic.search
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -11,8 +11,8 @@ import com.github.djbigmuh.minutewatcher.core.model.util.SemanticMapper
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -72,12 +72,18 @@ class SnapshotIndexerCleanupTest : SemanticSearchManagerTestFixtures() {
             appSearchWrapper.failAllRemoveByDocumentId = true
             indexer.cleanupStalePackageTypes(sessionManager) { }
 
-            assertTrue("Failed cleanup must remain recorded for retry", dataStore.data.first()[key]!!.contains("OLD_TYPE"))
+            assertTrue(
+                "Failed cleanup must remain recorded for retry",
+                dataStore.data.first()[key]!!.contains("OLD_TYPE"),
+            )
 
             appSearchWrapper.failAllRemoveByDocumentId = false
             indexer.cleanupStalePackageTypes(sessionManager) { }
 
-            assertTrue("Successful cleanup should update saved package types", dataStore.data.first()[key] == PackageType.entries.map { it.name }.toSet())
+            assertTrue(
+                "Successful cleanup should update saved package types",
+                dataStore.data.first()[key] == PackageType.entries.map { it.name }.toSet(),
+            )
         }
 
     @Test
