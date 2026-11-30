@@ -8,6 +8,7 @@ import com.github.djbigmuh.minutewatcher.core.model.Constants
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +33,7 @@ class MainInitializationController
         private val _initializationState = MutableStateFlow<InitializationState>(InitializationState.NotStarted)
         val initializationState: StateFlow<InitializationState> = _initializationState.asStateFlow()
 
+        @Suppress("TooGenericExceptionCaught")
         fun initializeApp(
             scope: CoroutineScope,
             lastRefreshAt: Long,
@@ -39,9 +41,21 @@ class MainInitializationController
         ) {
             if (!claimInitialization()) return
 
-            scope.launch(ioDispatcher) {
-                val isSuccess = runInitializationLoop(lastRefreshAt, onUpdateLastRefreshAt)
-                finalizeInitialization(isSuccess)
+            scope.launch(ioDispatcher, start = CoroutineStart.ATOMIC) {
+                try {
+                    val isSuccess = runInitializationLoop(lastRefreshAt, onUpdateLastRefreshAt)
+                    finalizeInitialization(isSuccess)
+                } catch (e: CancellationException) {
+                    // Cancellation can happen during retry backoff as well as during a task.
+                    // Never leave the state stuck at InProgress, or future initialization attempts
+                    // will be rejected by claimInitialization().
+                    finalizeInitialization(isSuccess = false)
+                    throw e
+                } catch (e: Exception) {
+                    // Initialization must always leave InProgress after an unexpected failure.
+                    AppLogger.e("initializeApp: unexpected initialization failure", e)
+                    finalizeInitialization(isSuccess = false)
+                }
             }
         }
 
