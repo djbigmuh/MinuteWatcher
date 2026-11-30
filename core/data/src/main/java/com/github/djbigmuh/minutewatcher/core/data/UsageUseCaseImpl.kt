@@ -178,6 +178,6 @@ class UsageUseCaseImpl
         override suspend fun resetCounters(slot: Int) {
             val identity = simIdentityRepository.getIdentity(slot)
             simUsageResetRepository.resetSimUsageManual(identity)
-            trafficTracker.resetBaseline(identity)
+            trafficTracker.resetBaseline(identity, incrementRetryOnFailure = true)
         }
     }

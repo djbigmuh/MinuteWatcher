@@ -224,6 +224,19 @@ class TrafficTrackerTest {
     }
 
     @Test
+    fun `automatic baseline reset records retry when permissions are missing`() =
+        runTest(testDispatcher) {
+            val tracker = createTracker(backgroundScope)
+            whenever(permissionManager.hasPhoneStatePermission()).thenReturn(false)
+
+            tracker.resetBaseline("sim_0", incrementRetryOnFailure = true)
+            tracker.resetBaseline("sim_0", incrementRetryOnFailure = true)
+
+            // Repeated deferrals must not exhaust the actual baseline retry budget.
+            assertEquals(1, retryCounts["sim_0"]?.value)
+        }
+
+    @Test
     fun `performTrafficUpdate handles timeout reading simUsage`() =
         runTest {
             val tracker = startTracker()

@@ -619,11 +619,19 @@ class TrafficTracker
             updateTrafficUsage()
         }
 
-        suspend fun resetBaseline(identity: String) {
+        suspend fun resetBaseline(
+            identity: String,
+            incrementRetryOnFailure: Boolean = false,
+        ) {
             val startElapsed = timeProvider.elapsedRealtime()
             simChangeHandler.withSimChangeLock {
                 trafficMutex.withLock {
-                    if (!permissionChecker.checkPermissions { transitionStatus(it) }) return@withLock
+                    if (!permissionChecker.checkPermissions { transitionStatus(it) }) {
+                        // Auto-reset may already have cleared usage counters. Persist a retry marker
+                        // so the next permitted traffic update can re-anchor the baseline.
+                        if (incrementRetryOnFailure) baselineManager.markRetryPending(identity)
+                        return@withLock
+                    }
                     baselineManager.resetBaseline(
                         identity = identity,
                         updateStatus = {
@@ -636,7 +644,7 @@ class TrafficTracker
                                 transitionStatus(it)
                             }
                         },
-                        incrementRetryOnFailure = false, // Manual reset
+                        incrementRetryOnFailure = incrementRetryOnFailure,
                     ) {
                         val currentDataSubId =
                             try {

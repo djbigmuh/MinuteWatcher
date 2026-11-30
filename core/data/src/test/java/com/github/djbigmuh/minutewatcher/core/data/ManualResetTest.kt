@@ -50,6 +50,6 @@ class ManualResetTest {
             usageUseCase.resetCounters(0)
 
             verify(simUsageResetRepository).resetSimUsageManual(identity)
-            verify(trafficTracker).resetBaseline(identity)
+            verify(trafficTracker).resetBaseline(org.mockito.kotlin.eq(identity), org.mockito.kotlin.eq(true))
         }
 }

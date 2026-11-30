@@ -374,7 +374,7 @@ class InitialSetupWorkerTest {
 
             assertEquals(ListenableWorker.Result.success(), result)
             verify(trafficTracker).updateTrafficUsage()
-            verify(trafficTracker, never()).resetBaseline(any())
+            verify(trafficTracker, never()).resetBaseline(any(), any())
             verify(migrationFlagsRepository).setInitialSetupCompleted(true)
         }
 
