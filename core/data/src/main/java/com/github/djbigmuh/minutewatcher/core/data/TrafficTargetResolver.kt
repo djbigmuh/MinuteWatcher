@@ -62,15 +62,7 @@ class TrafficTargetResolver
             }
         }
 
-        private fun queryDefaultDataSubId(): Int {
-            @Suppress("TooGenericExceptionCaught")
-            return try {
-                permissionManager.getDefaultDataSubscriptionId()
-            } catch (e: Exception) {
-                AppLogger.e("Error getting default data SIM", e)
-                -1
-            }
-        }
+        private fun queryDefaultDataSubId(): Int = permissionManager.getDefaultDataSubscriptionId()
 
         private fun evaluateTargetResult(
             activeSims: List<ActiveSimInfo>,
