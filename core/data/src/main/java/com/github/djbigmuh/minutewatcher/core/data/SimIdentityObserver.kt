@@ -4,6 +4,7 @@ import com.github.djbigmuh.minutewatcher.core.android.util.SimCardMapper
 import com.github.djbigmuh.minutewatcher.core.common.di.ApplicationScope
 import com.github.djbigmuh.minutewatcher.core.common.util.AppLogger
 import com.github.djbigmuh.minutewatcher.core.common.util.observeWithRetry
+import com.github.djbigmuh.minutewatcher.core.domain.MigrationFlagsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SeedResolutionResult
 import com.github.djbigmuh.minutewatcher.core.domain.SimIdentitySeedRepository
 import com.github.djbigmuh.minutewatcher.core.domain.TrackingStatusProvider
