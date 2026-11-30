@@ -78,6 +78,7 @@ class SnapshotIndexerCleanupTest : SemanticSearchManagerTestFixtures() {
             )
 
             appSearchWrapper.failAllRemoveByDocumentId = false
+            appSearchWrapper.lastSession?.failRemoveByDocumentId = false
             indexer.cleanupStalePackageTypes(sessionManager) { }
 
             assertTrue(
