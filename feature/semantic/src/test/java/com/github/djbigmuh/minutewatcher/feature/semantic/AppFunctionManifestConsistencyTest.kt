@@ -24,7 +24,7 @@ class AppFunctionManifestConsistencyTest {
     @Test
     fun `app metadata xml is valid and contains required attributes`() {
         val metadataFile =
-            findFile("feature/semantic/src/main/res/xml/app_metadata.xml", "src/main/res/xml/app_metadata.xml")
+            findFile()
         assertTrue("app_metadata.xml must exist", metadataFile.exists())
 
         val factory = DocumentBuilderFactory.newInstance()
