@@ -102,6 +102,35 @@ class MainPermissionControllerTest {
         }
 
     @Test
+    fun `checkPermissionsAndInit handles asynchronous setup enqueue failure`() =
+        runTest(testDispatcher) {
+            whenever(permissionManager.hasPhoneStatePermission()).thenReturn(true)
+            whenever(permissionManager.hasUsageStatsPermission()).thenReturn(true)
+            appSettingsFlow.value = AppSettings(isLoaded = true)
+
+            val failedFuture =
+                SettableFuture.create<Operation.State.SUCCESS>().apply {
+                    setException(IllegalStateException("WorkManager database failure"))
+                }
+            val failedOperation: Operation = mock()
+            whenever(failedOperation.result).thenReturn(failedFuture)
+            whenever(workScheduler.scheduleInitialSetup(any(), any())).thenReturn(failedOperation)
+
+            controller.checkPermissionsAndInit(
+                scope = this,
+                isInitialSetupCompleted = isInitialSetupCompletedFlow,
+                appSettingsLoaded = appSettingsFlow,
+                lastPermissionState = -1,
+                onShowUsageAccessDialog = {},
+                onRequestPhonePermission = {},
+                onCheckNotifications = {},
+            )
+
+            advanceUntilIdle()
+            verify(workScheduler).scheduleInitialSetup(any(), any())
+        }
+
+    @Test
     fun `checkPermissionsAndInit handles appSettings timeout`() =
         runTest(testDispatcher) {
             var phoneRequested = false
