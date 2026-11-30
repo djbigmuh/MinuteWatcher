@@ -746,9 +746,10 @@ class InitialSetupWorkerTest {
     @Test
     fun `doWork retries when periodic work enqueue operation fails asynchronously`() =
         runTest {
-            val failedFuture = SettableFuture.create<Void>().apply {
-                setException(IllegalStateException("WorkManager database failure"))
-            }
+            val failedFuture =
+                SettableFuture.create<Void>().apply {
+                    setException(IllegalStateException("WorkManager database failure"))
+                }
             val failedOperation: Operation = mock()
             whenever(failedOperation.result).thenReturn(failedFuture)
             whenever(workScheduler.schedulePeriodicUsageCheck()).thenReturn(failedOperation)
