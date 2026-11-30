@@ -151,7 +151,7 @@ internal class CallStartHandler
             context: CallTrackingContext,
         ): Boolean {
             if (data.startTimeResult.isFailure) {
-                CallSessionFailureHandler.handleReadStartTimeFailure(
+                CallSessionFailureHandler.handleReadSessionDataFailure(
                     targetSubId,
                     data.startTimeResult.exceptionOrNull(),
                     context,

@@ -258,6 +258,39 @@ class CallEndHandlerTest {
         }
 
     @Test
+    fun `endCall retries when saved elapsedRealtime read fails`() =
+        runTest {
+            whenever(settingsHandler.isCallTrackingEnabled()).thenReturn(true)
+            whenever(callSessionRepository.getCallStartTime(1)).thenReturn(flowOf(1000L))
+            whenever(callSessionRepository.getElapsedRealtime(1)).thenReturn(
+                flow { throw IOException("Read elapsedRealtime error") },
+            )
+            whenever(callSessionRepository.getCallIdentity(1)).thenReturn(flowOf("id_1"))
+            whenever(callSessionRepository.getUptime(1)).thenReturn(flowOf(3000L))
+            whenever(timeProvider.elapsedRealtime()).thenReturn(65000L)
+            whenever(timeProvider.uptimeMillis()).thenReturn(63000L)
+
+            val error =
+                runCatching {
+                    handler.endCall(1, eventElapsedRealtime = -1L, notify = true, context = context)
+                }.exceptionOrNull()
+
+            assertTrue(error is IOException)
+            verify(context).updateStatus(
+                eq(
+                    TrackingStatus.Error(
+                        TrackingStatus.ErrorType.UNKNOWN,
+                        "Read elapsedRealtime error",
+                        code = null,
+                    ),
+                ),
+                eq(false),
+            )
+            verify(sessionCleaner, never()).cleanupCounters(eq(1), eq(context))
+            verify(settingsHandler, never()).writeCallDuration(any(), any(), any(), any(), any())
+        }
+
+    @Test
     fun `endCall resolves current identity when saved identity read fails with IOException`() =
         runTest {
             whenever(settingsHandler.isCallTrackingEnabled()).thenReturn(true)

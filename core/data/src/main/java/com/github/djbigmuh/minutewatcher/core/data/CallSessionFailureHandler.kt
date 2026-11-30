@@ -7,7 +7,7 @@ import kotlinx.coroutines.CancellationException
 import java.io.IOException
 
 internal object CallSessionFailureHandler {
-    suspend fun handleReadStartTimeFailure(
+    suspend fun handleReadSessionDataFailure(
         subId: Int,
         error: Throwable?,
         context: CallTrackingContext,

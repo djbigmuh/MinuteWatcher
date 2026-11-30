@@ -282,7 +282,7 @@ internal class CallEndHandler
             context: CallTrackingContext,
         ): Boolean {
             if (data.startTimeResult.isFailure) {
-                CallSessionFailureHandler.handleReadStartTimeFailure(
+                CallSessionFailureHandler.handleReadSessionDataFailure(
                     subId,
                     data.startTimeResult.exceptionOrNull(),
                     context,
@@ -293,6 +293,13 @@ internal class CallEndHandler
             if (startTime == 0L) {
                 AppLogger.d("CallTracker: received IDLE for subId $subId but no session was active")
                 return true
+            }
+            if (data.savedElapsedRealtimeResult.isFailure) {
+                CallSessionFailureHandler.handleReadSessionDataFailure(
+                    subId,
+                    data.savedElapsedRealtimeResult.exceptionOrNull(),
+                    context,
+                )
             }
 
             val validationResult = validateCallDuration(subId, data, context)
