@@ -176,14 +176,15 @@ class ResetManager
                 return true // Skip or already pending is not a failure of the coordinator
             }
 
-            val result: Boolean
             try {
-                result = checkAndPerformSingleReset(simInfo, now, resetIdentities)
+                val result = checkAndPerformSingleReset(simInfo, now, resetIdentities)
+                if (result) {
+                    lastResetCheck[identity] = nowElapsed
+                }
+                return result
             } finally {
-                lastResetCheck[identity] = nowElapsed
                 pendingResets.remove(identity)
             }
-            return result
         }
 
         private suspend fun checkAndPerformSingleReset(
