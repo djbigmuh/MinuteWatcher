@@ -286,7 +286,6 @@ internal class CallEndHandler
                     subId,
                     data.startTimeResult.exceptionOrNull(),
                     context,
-                    sessionCleaner,
                 )
                 return false
             }
