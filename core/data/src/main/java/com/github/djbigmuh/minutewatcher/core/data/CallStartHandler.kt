@@ -160,6 +160,13 @@ internal class CallStartHandler
             }
             val startTime = data.startTimeResult.getOrThrow()
             if (startTime != 0L) {
+                if (data.elapsedRealtimeResult.isFailure) {
+                    CallSessionFailureHandler.handleReadSessionDataFailure(
+                        targetSubId,
+                        data.elapsedRealtimeResult.exceptionOrNull(),
+                        context,
+                    )
+                }
                 val savedElapsedRealtime = data.elapsedRealtimeResult.getOrElse { 0L }
                 val isStale = validateSessionStaleness(targetSubId, savedElapsedRealtime, data.elapsedRealtime, context)
                 if (!isStale) {
