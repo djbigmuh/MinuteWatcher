@@ -290,16 +290,16 @@ internal class CallEndHandler
                 return false
             }
             val startTime = data.startTimeResult.getOrThrow()
+            if (startTime == 0L) {
+                AppLogger.d("CallTracker: received IDLE for subId $subId but no session was active")
+                return true
+            }
             if (data.savedElapsedRealtimeResult.isFailure) {
                 CallSessionFailureHandler.handleReadSessionDataFailure(
                     subId,
                     data.savedElapsedRealtimeResult.exceptionOrNull(),
                     context,
                 )
-            }
-            if (startTime == 0L) {
-                AppLogger.d("CallTracker: received IDLE for subId $subId but no session was active")
-                return true
             }
 
             val validationResult = validateCallDuration(subId, data, context)
