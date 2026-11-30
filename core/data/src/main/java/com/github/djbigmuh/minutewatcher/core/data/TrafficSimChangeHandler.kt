@@ -33,6 +33,7 @@ class TrafficSimChangeHandler
         private val simChangeMutex = Mutex()
         private val inMemoryLastDataSubId = AtomicInteger(-1)
         private val lastDataSubIdLoaded = AtomicBoolean(false)
+        private val lastDataSubIdNeedsPersistence = AtomicBoolean(false)
 
         suspend fun <T> withSimChangeLock(block: suspend () -> T): T = simChangeMutex.withLock { block() }
 
@@ -49,6 +50,7 @@ class TrafficSimChangeHandler
                             )
                     if (loaded != null) {
                         inMemoryLastDataSubId.set(loaded)
+                        lastDataSubIdNeedsPersistence.set(false)
                         lastDataSubIdLoaded.set(true)
                     } else {
                         AppLogger.w("TrafficSimChangeHandler: Timeout loading lastDataSubId")
@@ -130,15 +132,16 @@ class TrafficSimChangeHandler
             // Centralized cleanup: remove all retries for other identities
             baselineManager.removeRetriesExcept(identity)
 
-            if (!isSimChanged) return
-
-            AppLogger.d("Default data SIM changed from $savedLastDataSubId to $currentDataSubId. Resetting baseline.")
             try {
-                // Update the last seen data subId immediately to "commit" the detection of the SIM change.
-                // This prevents the same SIM change from being repeatedly detected if the baseline
-                // reset operation fails and enters a retry cycle.
+                // Also retry a previously failed persistence write when the subscription has not changed.
+                // The in-memory value is updated before persistence, so this is required to retry DataStore.
                 updateLastDataSubId(currentDataSubId)
+                if (!isSimChanged) return
 
+                AppLogger.d(
+                    "Default data SIM changed from $savedLastDataSubId to $currentDataSubId. " +
+                        "Resetting baseline.",
+                )
                 // Use resetBaseline which correctly queries [lastResetDate, now] window.
                 // It also handles retries and TrackingStatus internally.
                 baselineManager.resetBaseline(
@@ -174,11 +177,15 @@ class TrafficSimChangeHandler
                 // Invalid value: do not touch memory or the loaded flag.
                 return
             }
-            if (lastDataSubIdLoaded.get() && dataSubId == inMemoryLastDataSubId.get()) return
+            val alreadyKnown = lastDataSubIdLoaded.get() && dataSubId == inMemoryLastDataSubId.get()
+            if (alreadyKnown && !lastDataSubIdNeedsPersistence.get()) return
+
             inMemoryLastDataSubId.set(dataSubId)
             lastDataSubIdLoaded.set(true)
+            lastDataSubIdNeedsPersistence.set(true)
             try {
                 callSessionRepository.setLastDataSubId(dataSubId)
+                lastDataSubIdNeedsPersistence.set(false)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
