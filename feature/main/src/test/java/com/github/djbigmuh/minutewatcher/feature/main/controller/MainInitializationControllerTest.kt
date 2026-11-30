@@ -11,8 +11,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -171,6 +171,7 @@ class MainInitializationControllerTest {
             verify(refreshController, times(4)).refreshSimCardsInternal()
             assertEquals(InitializationState.Completed, controller.initializationState.value)
         }
+
     @Test
     fun `initializeApp resets state to Failed when cancelled during retry delay`() =
         testScope.runTest {
@@ -193,5 +194,4 @@ class MainInitializationControllerTest {
             assertEquals(InitializationState.Failed, controller.initializationState.value)
             verify(refreshController, times(1)).refreshSimCardsInternal()
         }
-
 }
