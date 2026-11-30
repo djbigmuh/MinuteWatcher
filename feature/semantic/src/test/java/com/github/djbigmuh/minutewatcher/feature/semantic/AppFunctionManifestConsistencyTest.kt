@@ -184,7 +184,8 @@ class AppFunctionManifestConsistencyTest {
             System.getProperty("minutewatcher.projectRoot")
                 ?: error("System property 'minutewatcher.projectRoot' is not set")
         val dir = File(rootPath)
-        val paths = listOf(
+        val paths =
+            listOf(
             "feature/semantic/src/main/res/xml/app_metadata.xml",
             "src/main/res/xml/app_metadata.xml",
         )
