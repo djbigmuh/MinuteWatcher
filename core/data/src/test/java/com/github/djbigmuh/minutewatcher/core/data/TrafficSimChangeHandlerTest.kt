@@ -6,6 +6,7 @@ import com.github.djbigmuh.minutewatcher.core.domain.SimIdentityRepository
 import com.github.djbigmuh.minutewatcher.core.model.Constants
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -59,16 +60,19 @@ class TrafficSimChangeHandlerTest {
         }
 
     @Test
-    fun `updateLastDataSubId retries persistence after a failed write`() =
+    fun `trafficSimChangeHandler retries failed subId persistence without resetting baseline again`() =
         runTest {
+            whenever(callSessionRepository.getLastDataSubId()).thenReturn(flowOf(1))
+            whenever(simIdentityRepository.getIdentity(0)).thenReturn("sim_new")
             whenever(callSessionRepository.setLastDataSubId(2))
                 .thenThrow(IOException("temporary DataStore failure"))
                 .thenReturn(Unit)
+            val target = TargetInfo(slot = 0, dataSubId = 2)
 
-            handler.updateLastDataSubId(2)
-            handler.updateLastDataSubId(2)
-            handler.updateLastDataSubId(2)
+            handler.handleSimChangeIfNeeded(target) { }
+            handler.handleSimChangeIfNeeded(target) { }
 
             verify(callSessionRepository, times(2)).setLastDataSubId(2)
+            verify(baselineManager, times(1)).resetBaseline(eq("sim_new"), any(), eq(true), any())
         }
 }
