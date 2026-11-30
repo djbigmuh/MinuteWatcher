@@ -154,7 +154,8 @@ class WidgetContentResolverTest {
         simListLoadFailed = simListLoadFailed,
     )
 
-    private fun createSimUiState(operatorName: String = "Op") = SimUiState(
+    private fun createSimUiState(operatorName: String = "Op") =
+        SimUiState(
         slot = 0,
         operatorName = operatorName,
         operatorIconRes = 0,
