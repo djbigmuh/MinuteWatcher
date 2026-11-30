@@ -24,7 +24,7 @@ class AppFunctionManifestConsistencyTest {
     @Test
     fun `app metadata xml is valid and contains required attributes`() {
         val metadataFile =
-            findFile("feature/semantic/src/main/res/xml/app_metadata.xml", "src/main/res/xml/app_metadata.xml")
+            findFile()
         assertTrue("app_metadata.xml must exist", metadataFile.exists())
 
         val factory = DocumentBuilderFactory.newInstance()
@@ -179,11 +179,16 @@ class AppFunctionManifestConsistencyTest {
         return file
     }
 
-    private fun findFile(vararg paths: String): File {
+    private fun findFile(): File {
         val rootPath =
             System.getProperty("minutewatcher.projectRoot")
                 ?: error("System property 'minutewatcher.projectRoot' is not set")
         val dir = File(rootPath)
+        val paths =
+            listOf(
+                "feature/semantic/src/main/res/xml/app_metadata.xml",
+                "src/main/res/xml/app_metadata.xml",
+            )
         for (path in paths) {
             val f = File(dir, path)
             if (f.exists()) return f
