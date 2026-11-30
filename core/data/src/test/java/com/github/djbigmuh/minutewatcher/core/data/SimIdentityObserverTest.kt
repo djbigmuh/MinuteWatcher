@@ -59,6 +59,8 @@ class SimIdentityObserverTest {
     private val mockSimProvider: MockSimProvider = mock()
     private val fetcher: ActiveSimsFetcher = mock()
     private val migrationService: IdentityMigrationService = mock()
+    private val migrationFlagsRepository: MigrationFlagsRepository = mock()
+    private val workScheduler: WorkScheduler = mock()
     private val cache: SimIdentityCache = SimIdentityCache(mock())
 
     private fun createObserver(scope: CoroutineScope) =
@@ -69,6 +71,8 @@ class SimIdentityObserverTest {
             migrationService = migrationService,
             scope = scope,
             cache = cache,
+            migrationFlagsRepository = migrationFlagsRepository,
+            workScheduler = workScheduler,
         )
 
     @Before
@@ -206,6 +210,8 @@ class SimIdentityObserverTest {
                     migrationService,
                     backgroundScope,
                     cache,
+                    migrationFlagsRepository,
+                    workScheduler,
                 )
             val emissions = mutableListOf<SeedResult>()
             val job = launch { observer.seedFlow.collect { emissions.add(it) } }
