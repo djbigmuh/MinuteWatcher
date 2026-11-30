@@ -4,11 +4,15 @@ import com.github.djbigmuh.minutewatcher.core.common.util.TimeProvider
 import com.github.djbigmuh.minutewatcher.core.domain.RefreshResult
 import com.github.djbigmuh.minutewatcher.core.model.GlobalSnapshot
 import com.github.djbigmuh.minutewatcher.core.model.SchemaVersion
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.runCurrent
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -167,4 +171,27 @@ class MainInitializationControllerTest {
             verify(refreshController, times(4)).refreshSimCardsInternal()
             assertEquals(InitializationState.Completed, controller.initializationState.value)
         }
+    @Test
+    fun `initializeApp resets state to Failed when cancelled during retry delay`() =
+        testScope.runTest {
+            whenever(refreshController.refreshSimCardsInternal())
+                .thenReturn(MainSimRefreshController.RefreshOutcome.SkippedAlreadyInProgress)
+
+            val initializationScope = CoroutineScope(SupervisorJob() + testDispatcher)
+            controller.initializeApp(
+                scope = initializationScope,
+                lastRefreshAt = 0L,
+                onUpdateLastRefreshAt = {},
+            )
+
+            runCurrent()
+            assertEquals(InitializationState.InProgress, controller.initializationState.value)
+
+            initializationScope.cancel()
+            runCurrent()
+
+            assertEquals(InitializationState.Failed, controller.initializationState.value)
+            verify(refreshController, times(1)).refreshSimCardsInternal()
+        }
+
 }
