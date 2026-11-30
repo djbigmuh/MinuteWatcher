@@ -94,7 +94,10 @@ class InitialSetupWorker
 
             @Suppress("TooGenericExceptionCaught")
             try {
-                deps.workScheduler.schedulePeriodicUsageCheck().result.await()
+                deps.workScheduler
+                    .schedulePeriodicUsageCheck()
+                    .result
+                    .await()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
