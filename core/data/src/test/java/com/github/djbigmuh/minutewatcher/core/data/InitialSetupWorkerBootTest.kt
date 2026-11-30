@@ -64,9 +64,10 @@ class InitialSetupWorkerBootTest {
         whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(emptyList()))
 
         val enqueueOperation: Operation = mock()
-        val enqueueFuture = SettableFuture.create<Operation.State.SUCCESS>().apply {
-            set(Operation.SUCCESS)
-        }
+        val enqueueFuture =
+            SettableFuture.create<Operation.State.SUCCESS>().apply {
+                set(Operation.SUCCESS)
+            }
         whenever(enqueueOperation.result).thenReturn(enqueueFuture)
         whenever(workScheduler.schedulePeriodicUsageCheck()).thenReturn(enqueueOperation)
 
