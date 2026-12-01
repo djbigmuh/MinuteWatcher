@@ -283,8 +283,18 @@ class InitialSetupWorker
                 deps.migrationService.markSchemaCurrent()
                 MigrationDecision.PROCEED
             } catch (e: IOException) {
-                AppLogger.w("InitialSetupWorker: Actual migration failed due to IO error, retrying", e)
-                MigrationDecision.RETRY
+                if (hasMigrationAttemptsRemaining()) {
+                    AppLogger.w("InitialSetupWorker: Actual migration failed due to IO error, retrying", e)
+                    MigrationDecision.RETRY
+                } else {
+                    AppLogger.e(
+                        "InitialSetupWorker: Max migration attempts reached after IO failures. " +
+                            "Migration remains pending for a future setup run.",
+                        e,
+                    )
+                    deps.migrationFlagsRepository.setMigrationV1Skipped(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
+                    MigrationDecision.PROCEED
+                }
             }
 
         /**
