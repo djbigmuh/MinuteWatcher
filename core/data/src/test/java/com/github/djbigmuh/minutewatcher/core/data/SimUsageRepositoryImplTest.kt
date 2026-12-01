@@ -151,11 +151,13 @@ class SimUsageRepositoryImplTest {
             val identity = "test_sim"
             val now = 1704067200000L
             repository.updateSimStats(identity, minutesUsed = 50, trafficUsedMb = 0f, manualAdjustment = 0)
+            repository.setLastTotalBytes(identity, 4321L, Constants.Data.EMPTY_TIMESTAMP)
 
             // First call - should NOT reset but initialize date
             val result = repository.resetSimUsageIfDue(identity, autoResetDay = 1, nowMillis = now)
 
             assertFalse("Should not reset on first initialization", result)
+            assertEquals(-1L, repository.getLastTotalBytes(identity).first())
             val usage = repository.getSimUsage(identity).first()
             assertEquals("Minutes should be preserved", 50, usage.minutesUsed)
 
