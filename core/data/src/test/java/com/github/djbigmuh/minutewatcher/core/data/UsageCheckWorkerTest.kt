@@ -591,6 +591,41 @@ class UsageCheckWorkerTest {
         }
 
     @Test
+    fun `critical to low recovery does not send a low alert when flag write is retried`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            whenever(appSettingsRepository.getAppSettings())
+                .thenReturn(flowOf(AppSettings(notifyLowMinutes = true, notifyLowTraffic = false, isLoaded = true)))
+            val identity = "sim_0"
+            val lowFlag = MutableStateFlow(false)
+            val criticalFlag = MutableStateFlow(true)
+            whenever(simNotificationFlagsRepository.getNotifiedExhaustedMinutes(identity)).thenReturn(flowOf(false))
+            whenever(simNotificationFlagsRepository.getNotifiedLowMinutes(identity)).thenReturn(lowFlag)
+            whenever(simNotificationFlagsRepository.getNotifiedCriticalMinutes(identity)).thenReturn(criticalFlag)
+
+            var lowFlagWriteAttempts = 0
+            whenever(simNotificationFlagsRepository.setNotifiedLowMinutes(identity, true)).thenAnswer {
+                if (lowFlagWriteAttempts++ == 0) {
+                    throw IOException("Temporary low-flag write failure")
+                }
+                lowFlag.value = true
+            }
+            whenever(simNotificationFlagsRepository.setNotifiedCriticalMinutes(identity, false)).thenAnswer {
+                criticalFlag.value = false
+            }
+
+            val snapshot = createUsageSnapshot(minutesUsed = 85, minutesLimit = 100, identity = identity)
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Success(snapshot))
+
+            assertEquals(ListenableWorker.Result.retry(), worker.doWork())
+            assertEquals(ListenableWorker.Result.success(), worker.doWork())
+
+            verify(notificationHelper, never()).sendUsageNotification(any(), any(), any(), any())
+            assertTrue(lowFlag.value)
+            assertTrue(!criticalFlag.value)
+        }
+
+    @Test
     fun `reset stale minutes flags when limit is zero`() =
         runTest(testDispatcher) {
             setupDefaultMocks()
