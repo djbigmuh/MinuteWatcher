@@ -8,6 +8,7 @@ import com.github.djbigmuh.minutewatcher.core.common.di.ApplicationScope
 import com.github.djbigmuh.minutewatcher.core.common.di.IoDispatcher
 import com.github.djbigmuh.minutewatcher.core.common.util.AppLogger
 import com.github.djbigmuh.minutewatcher.core.common.util.FormatUtils
+import com.github.djbigmuh.minutewatcher.core.common.util.observeWithRetry
 import com.github.djbigmuh.minutewatcher.core.domain.AppSettingsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.PermissionRepository
 import com.github.djbigmuh.minutewatcher.core.domain.UsageStateRepository
@@ -89,7 +90,19 @@ class AodSummaryController
                         },
                     ) { snapshot, settings, _, _ ->
                         snapshot to settings
-                    }.debounce(Constants.Flow.DEBOUNCE_MS.milliseconds)
+                    }.observeWithRetry(
+                        label = "AodSummaryController: upstream observation",
+                        logThreshold = 3,
+                        onPersistentFailure = { cause ->
+                            AppLogger.e("AodSummaryController: upstream observation remains unavailable", cause)
+                        },
+                        onRecovered = {
+                            AppLogger.i("AodSummaryController: upstream observation recovered")
+                        },
+                        onSourceCompleted = {
+                            AppLogger.w("AodSummaryController: upstream observation completed unexpectedly")
+                        },
+                    ).debounce(Constants.Flow.DEBOUNCE_MS.milliseconds)
                         .collect { (snapshot, settings) ->
                             processUpdate(snapshot, settings)
                         }
