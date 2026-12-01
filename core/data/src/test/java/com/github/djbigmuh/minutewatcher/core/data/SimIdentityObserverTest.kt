@@ -102,7 +102,7 @@ class SimIdentityObserverTest {
         }
 
     @Test
-    fun `active SIM discovery/ schedules setup when migration is pending`() =
+    fun `active SIM discovery schedules setup when migration is pending`() =
         runTest(mainDispatcherRule.testDispatcher) {
             whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(false))
             whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(false))
