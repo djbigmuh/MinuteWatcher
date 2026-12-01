@@ -42,13 +42,13 @@ internal class CallTrackingSettingsHandler
             callSignature: String,
         ) {
             val incremented = simUsageRepository.incrementMinutesUsedForCall(identity, durationMinutes, callSignature)
-            if (!incremented) return
-
+            // This write is independently idempotent. Run it even when the minutes update
+            // reports a duplicate: the previous attempt may have committed minutes and then
+            // failed before recording the fallback-attribution diagnostic.
             if (isFallbackUsed) {
-                appSettingsRepository.updateAppSettings {
-                    it.copy(inaccurateCallAttributionsCount = it.inaccurateCallAttributionsCount + 1)
-                }
+                appSettingsRepository.recordInaccurateCallAttribution(callSignature)
             }
+            if (!incremented) return
             if (notify) {
                 dataChangeNotifier.notifyDataChanged()
             }
