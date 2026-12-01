@@ -93,6 +93,7 @@ internal class SimIdentityObserver
         private val lastSeedRef = AtomicReference<SeedResult?>(null)
         private val lastEphemeralSeed = AtomicReference<String?>(null)
         private val migrationTriggered = AtomicBoolean(false)
+        private val migrationGeneration = AtomicLong(0)
         private val latestMigrationSims = AtomicReference<List<ActiveSimInfo>>(emptyList())
         private val migratedEphemeralIdentities = ConcurrentHashMap.newKeySet<String>()
         private val pendingMigrationSetupScheduled = AtomicBoolean(false)
@@ -517,7 +518,11 @@ internal class SimIdentityObserver
                 // A different ephemeral seed represents a different set of legacy identities.
                 val previousSeed = lastEphemeralSeed.getAndSet(currentSeed.seed)
                 if (previousSeed != currentSeed.seed) migratedEphemeralIdentities.clear()
-                migrationTriggered.set(false)
+                if (lastSeed !is SeedResult.Fallback || previousSeed != currentSeed.seed) {
+                    // Invalidate any in-flight migration from an older seed generation.
+                    migrationGeneration.incrementAndGet()
+                    migrationTriggered.set(false)
+                }
                 return
             }
 
@@ -543,6 +548,7 @@ internal class SimIdentityObserver
                 return
             }
 
+            val generation = migrationGeneration.get()
             AppLogger.d("SimIdentityObserver: triggering migration from ephemeral seed to persistent seed")
             scope.launch {
                 @Suppress("TooGenericExceptionCaught")
@@ -553,26 +559,28 @@ internal class SimIdentityObserver
                             "Outcome: migrated=${outcome.migrated}, conflicts=${outcome.conflicts}, " +
                             "failures=${outcome.failures}",
                     )
-                    if (outcome.failures > 0 || outcome.partialFailure) {
-                        AppLogger.e(
-                            "SimIdentityObserver: migration had ${outcome.failures} failures, will retry",
-                        )
-                        migrationTriggered.set(false)
-                    } else {
-                        migratedEphemeralIdentities.addAll(pendingSims.map { it.identity.stableId })
-                        migrationTriggered.set(false)
+                    if (migrationGeneration.get() == generation && lastEphemeralSeed.get() == fallbackSeedValue) {
+                        if (outcome.failures > 0 || outcome.partialFailure) {
+                            AppLogger.e(
+                                "SimIdentityObserver: migration had ${outcome.failures} failures, will retry",
+                            )
+                            migrationTriggered.set(false)
+                        } else {
+                            migratedEphemeralIdentities.addAll(pendingSims.map { it.identity.stableId })
+                            migrationTriggered.set(false)
 
-                        // A topology update may have arrived while migration was running and
-                        // therefore could not acquire the trigger. Re-check the latest snapshot.
-                        val latestSeed = lastSeedRef.get()
-                        if (latestSeed is SeedResult.Real && latestSeed.value == currentSeed.value) {
-                            checkAndTriggerMigration(latestSeed, latestMigrationSims.get())
+                            // A topology update may have arrived while migration was running and
+                            // therefore could not acquire the trigger. Re-check the latest snapshot.
+                            val latestSeed = lastSeedRef.get()
+                            if (latestSeed is SeedResult.Real && latestSeed.value == currentSeed.value) {
+                                checkAndTriggerMigration(latestSeed, latestMigrationSims.get())
+                            }
                         }
                     }
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     AppLogger.e("SimIdentityObserver: migration failed with unexpected error, will retry", e)
-                    migrationTriggered.set(false)
+                    if (migrationGeneration.get() == generation) migrationTriggered.set(false)
                 }
             }
         }
