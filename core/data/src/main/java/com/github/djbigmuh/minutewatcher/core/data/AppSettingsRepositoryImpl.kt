@@ -116,6 +116,19 @@ class AppSettingsRepositoryImpl
          * @throws IOException if DataStore write operation fails.
          * @throws CancellationException if the update process is canceled.
          */
+        override suspend fun recordInaccurateCallAttribution(callSignature: String) {
+            if (callSignature.isBlank()) return
+            dataStore.edit { prefs ->
+                if (prefs[DataStoreKeys.LAST_INACCURATE_CALL_ATTRIBUTION_SIGNATURE] == callSignature) {
+                    return@edit
+                }
+                val current = prefs[DataStoreKeys.INACCURATE_CALL_ATTRIBUTIONS_COUNT] ?: 0
+                prefs[DataStoreKeys.INACCURATE_CALL_ATTRIBUTIONS_COUNT] =
+                    if (current == Int.MAX_VALUE) Int.MAX_VALUE else current + 1
+                prefs[DataStoreKeys.LAST_INACCURATE_CALL_ATTRIBUTION_SIGNATURE] = callSignature
+            }
+        }
+
         override suspend fun updateAppSettings(transform: (AppSettings) -> AppSettings) {
             updateMutex.withLock {
                 dataStore.edit { prefs ->
