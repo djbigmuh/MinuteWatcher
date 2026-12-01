@@ -145,6 +145,25 @@ class CallEndResolverTest {
 
     @Test
     @Config(sdk = [Build.VERSION_CODES.S]) // behavior-specific SDK
+    fun `resolveUnknownSubIdEnd rejects partial telephony state when one of multiple queries fails`() =
+        runTest {
+            whenever(callSessionRepository.getActiveCallSubIds()).thenReturn(listOf(1, 2))
+            val sub1Manager: TelephonyManager = mock()
+            val sub2Manager: TelephonyManager = mock()
+            whenever(telephonyManager.createForSubscriptionId(1)).thenReturn(sub1Manager)
+            whenever(telephonyManager.createForSubscriptionId(2)).thenReturn(sub2Manager)
+            whenever(sub1Manager.callStateForSubscription).thenReturn(TelephonyManager.CALL_STATE_IDLE)
+            whenever(sub2Manager.callStateForSubscription).thenThrow(RuntimeException("Telephony unavailable"))
+
+            val result = resolver.resolveUnknownSubIdEnd()
+
+            assertTrue(result is CallEndResolver.ResolveResult.Error)
+            val error = (result as CallEndResolver.ResolveResult.Error).error
+            assertEquals(TrackingStatus.ErrorType.INACCURATE_ATTRIBUTION, error.type)
+        }
+
+    @Test
+    @Config(sdk = [Build.VERSION_CODES.S]) // behavior-specific SDK
     fun `resolveUnknownSubIdEnd returns INACCURATE_ATTRIBUTION when none are IDLE on SDK 31+`() =
         runTest {
             whenever(callSessionRepository.getActiveCallSubIds()).thenReturn(listOf(1, 2))
