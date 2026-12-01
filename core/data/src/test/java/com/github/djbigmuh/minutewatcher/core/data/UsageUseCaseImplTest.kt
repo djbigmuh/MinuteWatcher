@@ -23,6 +23,7 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.io.IOException
@@ -110,7 +111,7 @@ class UsageUseCaseImplTest {
 
             usageUseCase.refreshOperatorInfo()
 
-            verify(simIdentityRepository, org.mockito.kotlin.never()).setSimOperator(any(), any(), any())
+            verify(simIdentityRepository, never()).setSimOperator(any(), any(), any())
         }
 
     @Test
