@@ -1,8 +1,11 @@
 ﻿package com.github.djbigmuh.minutewatcher.core.data
 
 import com.github.djbigmuh.minutewatcher.core.common.util.initTestLogger
+import com.github.djbigmuh.minutewatcher.core.model.ActiveSimInfo
+import com.github.djbigmuh.minutewatcher.core.model.IdentitySource
 import com.github.djbigmuh.minutewatcher.core.model.SimDiscoveryFailureReason
 import com.github.djbigmuh.minutewatcher.core.model.SimDiscoveryResult
+import com.github.djbigmuh.minutewatcher.core.model.SimIdentity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -63,5 +66,37 @@ class ActiveSimsFetcherTest {
             assertTrue(result is SimDiscoveryResult.Available)
             assertEquals(3, attempts)
             assertEquals(3000, testScheduler.currentTime)
+        }
+
+    @Test
+    fun `fetchActiveSimsWithRetry retries when persisting discovered identities fails with IOException`() =
+        runTest {
+            val seed = SeedResult.Real("test_seed", isStable = true)
+            val identity = SimIdentity("stable_id", 101, 1, IdentitySource.SUBSCRIPTION_ID, isStable = true)
+            val sim =
+                ActiveSimInfo(
+                    identity = identity,
+                    slotIndex = 1,
+                    subscriptionId = 101,
+                    iccId = null,
+                    displayName = "SIM",
+                    carrierName = "Carrier",
+                    isDefaultData = true,
+                    isDefaultVoice = true,
+                )
+            whenever(discovery.discoverSims(any(), any()))
+                .thenReturn(SimDiscoveryResult.Available(listOf(sim)))
+            whenever(cache.getOrCreateCanonical(identity)).thenReturn(identity)
+            whenever(persistence.saveSimIdentitiesInfo(any())).thenAnswer {
+                throw IOException("DataStore write failed")
+            }
+
+            val result = fetcher.fetchActiveSimsWithRetry(seed)
+
+            assertTrue(result is SimDiscoveryResult.Failed)
+            assertEquals(SimDiscoveryFailureReason.STORAGE_ERROR, (result as SimDiscoveryResult.Failed).reason)
+            verify(discovery, times(5)).discoverSims(any(), any())
+            verify(persistence, times(5)).saveSimIdentitiesInfo(any())
+            assertEquals(15000, testScheduler.currentTime)
         }
 }
