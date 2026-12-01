@@ -85,8 +85,8 @@ class CallTrackingSettingsHandlerTest {
             whenever(simUsageRepository.incrementMinutesUsedForCall("id_1", 5, "1000|2000"))
                 .thenReturn(true, false)
             whenever(appSettingsRepository.recordInaccurateCallAttribution("1000|2000"))
-                .thenThrow(IOException("temporary settings failure"))
-                .thenReturn(Unit)
+                .thenAnswer { throw IOException("temporary settings failure") }
+                .thenAnswer { Unit }
 
             val firstAttempt =
                 runCatching {
