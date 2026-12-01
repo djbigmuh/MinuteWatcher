@@ -7,6 +7,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -18,7 +19,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mockito
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -113,12 +113,15 @@ class ReceiverAsyncTest {
                     blockCompleted.complete(Unit)
                 }
 
-            withTimeout(2_000.milliseconds) {
-                blockCompleted.await()
-                job.join()
+            withContext(Dispatchers.Default) {
+                withTimeout(2_000.milliseconds) {
+                    blockCompleted.await()
+                    job.join()
+                }
             }
 
-            verify(mockPendingResult, Mockito.times(1)).finish()
+            assertTrue("Async block should complete", job.isCompleted)
+            verify(mockPendingResult, times(1)).finish()
         }
 
     @Test
@@ -151,12 +154,14 @@ class ReceiverAsyncTest {
                     blockCompleted.complete(Unit)
                 }
 
-            withTimeout(3_000.milliseconds) {
-                blockCompleted.await()
-                job.join()
+            withContext(Dispatchers.Default) {
+                withTimeout(3_000.milliseconds) {
+                    blockCompleted.await()
+                    job.join()
+                }
             }
 
-            assertTrue("Block should execute on fallback dispatcher", blockCompleted.isCompleted)
+            assertTrue("Block should execute on fallback dispatcher", job.isCompleted)
             verify(mockPendingResult, times(1)).finish()
         }
 }
