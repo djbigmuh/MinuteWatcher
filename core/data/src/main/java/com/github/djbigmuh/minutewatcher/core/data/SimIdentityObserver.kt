@@ -592,7 +592,7 @@ internal class SimIdentityObserver
             fallbackSeed: String,
             pendingSims: List<ActiveSimInfo>,
             generation: Long,
-            outcome: MigrationOutcome,
+            outcome: IdentityMigrationService.MigrationOutcome,
         ) {
             if (migrationGeneration.get() != generation || lastEphemeralSeed.get() != fallbackSeed) return
             if (outcome.failures > 0 || outcome.partialFailure) {
