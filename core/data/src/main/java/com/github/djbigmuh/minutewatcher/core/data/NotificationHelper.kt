@@ -218,7 +218,9 @@ class NotificationHelper
                 try {
                     val summaryNotification = buildGroupSummaryNotification()
                     manager.notify(GROUP_SUMMARY_NOTIFICATION_ID, summaryNotification)
-                } catch (e: RuntimeException) {
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: RuntimeException,
+                ) {
                     AppLogger.w("Usage notification delivered, but group summary update failed", e)
                 }
                 true
