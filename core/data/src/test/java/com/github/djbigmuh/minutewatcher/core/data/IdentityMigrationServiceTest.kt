@@ -463,6 +463,46 @@ class IdentityMigrationServiceTest {
         }
 
     @Test
+    fun `historical ICCID markers survive AppDataStore migration failure for retry`() =
+        testScope.runTest {
+            val failingAppDataStore: DataStore<Preferences> = mock()
+            val appLegacyKey = stringPreferencesKey("app_setting_icc_old")
+            val appPrefs =
+                androidx.datastore.preferences.core.emptyPreferences().toMutablePreferences().apply {
+                    this[appLegacyKey] = "legacy_value"
+                }
+            whenever(failingAppDataStore.data).thenReturn(flow { emit(appPrefs) })
+            whenever(failingAppDataStore.edit(any())).thenThrow(RuntimeException("App write failed"))
+
+            val subId = 17
+            val markerKey = intPreferencesKey("subscription_id_icc_old")
+            val simLegacyKey = intPreferencesKey("minutes_used_icc_old")
+            val simNewKey = intPreferencesKey("minutes_used_sub_$subId")
+            simDataStore.edit {
+                it[markerKey] = subId
+                it[simLegacyKey] = 45
+            }
+
+            val service = IdentityMigrationService(failingAppDataStore, simDataStore)
+            val outcome =
+                service.migrateLegacyData(
+                    SimIdentity(
+                        stableId = "sub_$subId",
+                        subscriptionId = subId,
+                        slotIndex = 0,
+                        source = IdentitySource.SUBSCRIPTION_ID,
+                        isStable = false,
+                    ),
+                )
+
+            assertTrue(outcome.partialFailure)
+            val simPrefs = simDataStore.data.first()
+            assertEquals(45, simPrefs[simNewKey])
+            assertNull(simPrefs[simLegacyKey])
+            assertEquals(subId, simPrefs[markerKey])
+        }
+
+    @Test
     fun `migrateLegacyData reports failure and releases mutex on datastore exception`() =
         testScope.runTest {
             val corruptedDataStore: DataStore<Preferences> = mock()
