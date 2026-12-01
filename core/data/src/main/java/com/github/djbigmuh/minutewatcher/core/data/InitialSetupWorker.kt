@@ -190,7 +190,7 @@ class InitialSetupWorker
 
         private suspend fun handleMigrationWithoutPermission(v1Completed: Boolean): MigrationDecision {
             val hasLegacyData =
-                deps.migrationService.hasLegacyData() ?: return if (runAttemptCount < MAX_MIGRATION_ATTEMPTS) {
+                deps.migrationService.hasLegacyData() ?: return if (hasMigrationAttemptsRemaining()) {
                     MigrationDecision.RETRY
                 } else {
                     markMigrationDeferredAfterProbeFailure()
@@ -216,7 +216,7 @@ class InitialSetupWorker
 
             return when {
                 hasLegacyData == null -> {
-                    if (runAttemptCount < MAX_MIGRATION_ATTEMPTS) {
+                    if (hasMigrationAttemptsRemaining()) {
                         MigrationDecision.RETRY
                     } else {
                         markMigrationDeferredAfterProbeFailure()
@@ -239,6 +239,8 @@ class InitialSetupWorker
                 else -> performActualMigration(activeSims)
             }
         }
+
+        private fun hasMigrationAttemptsRemaining(): Boolean = runAttemptCount + 1 < MAX_MIGRATION_ATTEMPTS
 
         private suspend fun markMigrationDeferredAfterProbeFailure() {
             AppLogger.e(
@@ -264,7 +266,7 @@ class InitialSetupWorker
                 }
 
                 if (totalFailures > 0) {
-                    if (runAttemptCount < MAX_MIGRATION_ATTEMPTS) {
+                    if (hasMigrationAttemptsRemaining()) {
                         return MigrationDecision.RETRY
                     }
                     AppLogger.e(

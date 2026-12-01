@@ -357,7 +357,7 @@ class InitialSetupWorkerTest {
 
             val worker =
                 TestListenableWorkerBuilder<InitialSetupWorker>(context)
-                    .setRunAttemptCount(3)
+                    .setRunAttemptCount(2)
                     .setWorkerFactory(
                         object : WorkerFactory() {
                             override fun createWorker(
@@ -516,7 +516,7 @@ class InitialSetupWorkerTest {
         runTest {
             val worker =
                 TestListenableWorkerBuilder<InitialSetupWorker>(context)
-                    .setRunAttemptCount(3)
+                    .setRunAttemptCount(2)
                     .setWorkerFactory(
                         object : WorkerFactory() {
                             override fun createWorker(

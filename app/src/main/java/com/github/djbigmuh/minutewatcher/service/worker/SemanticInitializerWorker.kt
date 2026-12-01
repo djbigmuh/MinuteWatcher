@@ -52,7 +52,7 @@ class SemanticInitializerWorker
             } catch (e: Exception) {
                 // Operation must complete without propagating exception for worker entry point reliability.
                 AppLogger.e("SemanticInitializerWorker: unexpected error in doWork", e)
-                if (runAttemptCount < MAX_SEMANTIC_INIT_ATTEMPTS) {
+                if (hasAttemptsRemaining()) {
                     Result.retry()
                 } else {
                     Result.failure()
@@ -140,6 +140,8 @@ class SemanticInitializerWorker
                 false
             }
 
+        private fun hasAttemptsRemaining(): Boolean = runAttemptCount + 1 < MAX_SEMANTIC_INIT_ATTEMPTS
+
         private fun evaluateResult(
             searchResult: SemanticSearchManager.IndexResult,
             shortcutSuccess: Boolean,
@@ -173,10 +175,10 @@ class SemanticInitializerWorker
                 searchResult is SemanticSearchManager.IndexResult.MutexContention && !appSearchNotSupported
             return when {
                 isMutexContention && shortcutSuccess ->
-                    if (runAttemptCount < MAX_SEMANTIC_INIT_ATTEMPTS) Result.retry() else Result.success()
+                    if (hasAttemptsRemaining()) Result.retry() else Result.success()
 
                 else ->
-                    if (runAttemptCount < MAX_SEMANTIC_INIT_ATTEMPTS) Result.retry() else Result.failure()
+                    if (hasAttemptsRemaining()) Result.retry() else Result.failure()
             }
         }
 
