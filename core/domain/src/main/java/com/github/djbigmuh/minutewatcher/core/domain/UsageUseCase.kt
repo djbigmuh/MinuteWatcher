@@ -31,6 +31,9 @@ interface UsageUseCase {
         remainingMinutes: Int,
     )
 
+    /** Adjusts remaining minutes for a captured stable SIM identity. */
+    suspend fun adjustMinutesForIdentity(identity: String, remainingMinutes: Int)
+
     /**
      * Adjusts the remaining traffic for a specific SIM slot.
      *
@@ -44,6 +47,9 @@ interface UsageUseCase {
         remainingGb: Float,
     )
 
+    /** Adjusts remaining traffic for a captured stable SIM identity. */
+    suspend fun adjustTrafficForIdentity(identity: String, remainingGb: Float)
+
     /**
      * Resets usage counters for a specific SIM slot.
      *
@@ -52,4 +58,7 @@ interface UsageUseCase {
      * @throws CancellationException if the coroutine is canceled.
      */
     suspend fun resetCounters(slot: Int)
+
+    /** Resets usage counters for a captured stable SIM identity. */
+    suspend fun resetCountersForIdentity(identity: String)
 }
