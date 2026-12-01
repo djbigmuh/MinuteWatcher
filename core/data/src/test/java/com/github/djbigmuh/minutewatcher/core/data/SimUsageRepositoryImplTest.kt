@@ -338,6 +338,47 @@ class SimUsageRepositoryImplTest {
         }
 
     @Test
+    fun `manual reset with invalid clock does not trigger a second reset after time sync`() =
+        runTest {
+            val identity = "invalid_clock_sim"
+            val invalidTimeProvider =
+                FixedTimeProvider(currentTime = Constants.Data.MIN_VALID_TIMESTAMP - 1000L)
+            val invalidClockRepository =
+                SimUsageRepositoryImpl(
+                    dataStore = dataStore,
+                    timeProvider = invalidTimeProvider,
+                    mapper = SimUsageMapper(),
+                    resetLogic = SimUsageResetLogic(),
+                )
+
+            invalidClockRepository.updateSimStats(identity, minutesUsed = 0, trafficUsedMb = 0f, manualAdjustment = 0)
+            invalidClockRepository.resetSimUsageManual(identity)
+            invalidClockRepository.updateSimStats(identity, minutesUsed = 5, trafficUsedMb = 10f, manualAdjustment = 0)
+
+            val validNow = 1704067200000L
+            val validClockRepository =
+                SimUsageRepositoryImpl(
+                    dataStore = dataStore,
+                    timeProvider = FixedTimeProvider(currentTime = validNow),
+                    mapper = SimUsageMapper(),
+                    resetLogic = SimUsageResetLogic(),
+                )
+
+            val resetPerformed =
+                validClockRepository.resetSimUsageIfDue(
+                    identity = identity,
+                    autoResetDay = 1,
+                    nowMillis = validNow,
+                )
+
+            assertFalse("A manual reset already opened the accounting window", resetPerformed)
+            val usage = validClockRepository.getSimUsage(identity).first()
+            assertEquals(5, usage.minutesUsed)
+            assertEquals(10f, usage.trafficUsedMb, 0.001f)
+            assertEquals(validNow, usage.lastResetDate)
+        }
+
+    @Test
     fun `incrementTrafficAndSetBaseline clamps traffic to MAX_TRAFFIC_LIMIT_MB and updates baseline`() =
         runTest {
             val identity = "test_sim"
