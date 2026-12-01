@@ -243,7 +243,6 @@ class UsageStateRepositoryImplTest {
             uiJob.cancel()
         }
 
-
     @Test
     fun `refresh waits for a valid snapshot while SIM discovery is unresolved`() =
         runTest {
