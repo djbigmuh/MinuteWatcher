@@ -273,7 +273,9 @@ internal class MainSimDataController
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "toggleAutoReset") {
-                        val identity = expectedIdentity ?: simIdentityRepository.getIdentity(slot)
+                        val identity =
+                            expectedIdentity?.takeIf { it.isNotBlank() }
+                                ?: simIdentityRepository.getIdentity(slot)
                         val currentDay =
                             simLimitsRepository.getAutoResetDay(identity).firstWithTimeout()
                                 ?: throw IOException("Timeout reading auto-reset day for $identity")
@@ -315,7 +317,7 @@ internal class MainSimDataController
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "adjustRemainingMinutes") {
-                        if (expectedIdentity != null) {
+                        if (!expectedIdentity.isNullOrBlank()) {
                             usageUseCase.adjustMinutesForIdentity(expectedIdentity, remainingMinutes)
                         } else {
                             usageUseCase.adjustMinutes(slot, remainingMinutes)
