@@ -72,7 +72,7 @@ class SemanticInitializerWorkerTest {
         }
     }
 
-    private fun createWorker(attemptCount: Int = 1): SemanticInitializerWorker =
+    private fun createWorker(attemptCount: Int = 0): SemanticInitializerWorker =
         TestListenableWorkerBuilder<SemanticInitializerWorker>(context)
             .setRunAttemptCount(attemptCount)
             .setWorkerFactory(
@@ -97,7 +97,7 @@ class SemanticInitializerWorkerTest {
     @Test
     fun `worker waits for non-empty snapshot and triggers indexing`() =
         runTest {
-            val worker = createWorker(1)
+            val worker = createWorker(0)
 
             val job =
                 launch {
@@ -133,7 +133,7 @@ class SemanticInitializerWorkerTest {
             whenever(
                 searchManager.indexInitialSnapshot(any()),
             ).thenReturn(SemanticSearchManager.IndexResult.ActualFailure())
-            val worker = createWorker(1)
+            val worker = createWorker(0)
             snapshotFlow.value = GlobalSnapshot(SchemaVersion(1, 0, 0), 1000L, emptyList(), emptyList())
 
             val result = worker.doWork()
@@ -146,7 +146,7 @@ class SemanticInitializerWorkerTest {
             whenever(
                 searchManager.indexInitialSnapshot(any()),
             ).thenReturn(SemanticSearchManager.IndexResult.ActualFailure())
-            val worker = createWorker(3)
+            val worker = createWorker(2)
             snapshotFlow.value = GlobalSnapshot(SchemaVersion(1, 0, 0), 1000L, emptyList(), emptyList())
 
             val result = worker.doWork()
@@ -162,7 +162,7 @@ class SemanticInitializerWorkerTest {
             whenever(
                 searchManager.status,
             ).thenReturn(MutableStateFlow(TrackingStatus.Error(TrackingStatus.ErrorType.NOT_SUPPORTED)))
-            val worker = createWorker(3)
+            val worker = createWorker(2)
             snapshotFlow.value = GlobalSnapshot(SchemaVersion(1, 0, 0), 1000L, emptyList(), emptyList())
 
             val result = worker.doWork()
@@ -175,7 +175,7 @@ class SemanticInitializerWorkerTest {
             whenever(
                 searchManager.indexInitialSnapshot(any()),
             ).thenReturn(SemanticSearchManager.IndexResult.MutexContention)
-            val worker = createWorker(1)
+            val worker = createWorker(0)
             snapshotFlow.value = GlobalSnapshot(SchemaVersion(1, 0, 0), 1000L, emptyList(), emptyList())
 
             val result = worker.doWork()
@@ -188,7 +188,7 @@ class SemanticInitializerWorkerTest {
             whenever(
                 searchManager.indexInitialSnapshot(any()),
             ).thenReturn(SemanticSearchManager.IndexResult.MutexContention)
-            val worker = createWorker(3)
+            val worker = createWorker(2)
             snapshotFlow.value = GlobalSnapshot(SchemaVersion(1, 0, 0), 1000L, emptyList(), emptyList())
 
             val result = worker.doWork()
@@ -199,7 +199,7 @@ class SemanticInitializerWorkerTest {
     fun `shortcut failure on first attempt retries`() =
         runTest {
             whenever(shortcutManager.updateShortcutsSync(any())).thenReturn(false)
-            val worker = createWorker(1)
+            val worker = createWorker(0)
             snapshotFlow.value = GlobalSnapshot(SchemaVersion(1, 0, 0), 1000L, emptyList(), emptyList())
 
             val result = worker.doWork()
@@ -213,7 +213,7 @@ class SemanticInitializerWorkerTest {
             whenever(
                 shortcutManager.status,
             ).thenReturn(MutableStateFlow(TrackingStatus.Error(TrackingStatus.ErrorType.NOT_SUPPORTED)))
-            val worker = createWorker(1)
+            val worker = createWorker(0)
             snapshotFlow.value = GlobalSnapshot(SchemaVersion(1, 0, 0), 1000L, emptyList(), emptyList())
 
             val result = worker.doWork()
@@ -224,7 +224,7 @@ class SemanticInitializerWorkerTest {
     fun `exception in indexInitialSnapshot does not escape and retries`() =
         runTest {
             whenever(searchManager.indexInitialSnapshot(any())).thenThrow(RuntimeException("Crash"))
-            val worker = createWorker(1)
+            val worker = createWorker(0)
             snapshotFlow.value = GlobalSnapshot(SchemaVersion(1, 0, 0), 1000L, emptyList(), emptyList())
 
             val result = worker.doWork()
@@ -235,7 +235,7 @@ class SemanticInitializerWorkerTest {
     fun `unexpected exception in executeSemanticInit on attempt below limit retries`() =
         runTest {
             whenever(usageStateRepository.observeSnapshot()).thenThrow(RuntimeException("Unexpected error"))
-            val worker = createWorker(1)
+            val worker = createWorker(0)
 
             val result = worker.doWork()
             assertEquals(ListenableWorker.Result.retry(), result)
@@ -245,7 +245,7 @@ class SemanticInitializerWorkerTest {
     fun `unexpected exception in executeSemanticInit on attempt at limit fails`() =
         runTest {
             whenever(usageStateRepository.observeSnapshot()).thenThrow(RuntimeException("Unexpected error"))
-            val worker = createWorker(3)
+            val worker = createWorker(2)
 
             val result = worker.doWork()
             assertEquals(ListenableWorker.Result.failure(), result)
@@ -257,7 +257,7 @@ class SemanticInitializerWorkerTest {
             val hangingFlow =
                 kotlinx.coroutines.flow.MutableSharedFlow<AppSettings>()
             whenever(appSettingsRepository.getAppSettings()).thenReturn(hangingFlow)
-            val worker = createWorker(1)
+            val worker = createWorker(0)
 
             val deferred =
                 async {
