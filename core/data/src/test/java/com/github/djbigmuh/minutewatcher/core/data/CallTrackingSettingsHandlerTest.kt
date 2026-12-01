@@ -110,7 +110,6 @@ class CallTrackingSettingsHandlerTest {
 
             verify(simUsageRepository, times(2)).incrementMinutesUsedForCall("id_1", 5, "1000|2000")
             verify(appSettingsRepository, times(2)).recordInaccurateCallAttribution("1000|2000")
-            verify(appSettingsRepository, never()).recordInaccurateCallAttribution(any())
             verify(appSettingsRepository, never()).updateAppSettings(any())
         }
 
@@ -129,6 +128,7 @@ class CallTrackingSettingsHandlerTest {
             )
 
             verify(dataChangeNotifier, never()).notifyDataChanged()
+            verify(appSettingsRepository, never()).recordInaccurateCallAttribution(any())
             verify(appSettingsRepository, never()).updateAppSettings(any())
         }
 
