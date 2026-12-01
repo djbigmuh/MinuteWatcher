@@ -87,6 +87,34 @@ class MainSimDataControllerTest {
         }
 
     @Test
+    fun `adjustRemainingMinutes uses captured identity after slot SIM changes`() =
+        runTest {
+            controller = createController()
+            val slot = 0
+            val capturedIdentity = "old-sim-identity"
+
+            controller.adjustRemainingMinutes(slot, 100, capturedIdentity)
+            testScheduler.runCurrent()
+
+            verify(usageUseCase).adjustMinutesForIdentity(capturedIdentity, 100)
+            verify(simIdentityRepository, never()).getIdentity(slot)
+        }
+
+    @Test
+    fun `updateLimits uses captured identity after slot SIM changes`() =
+        runTest {
+            controller = createController()
+            val slot = 0
+            val capturedIdentity = "old-sim-identity"
+
+            controller.updateLimits(slot, 100, 1024, expectedIdentity = capturedIdentity)
+            testScheduler.runCurrent()
+
+            verify(simLimitsRepository).updateSimLimits(capturedIdentity, 100, 1024, false)
+            verify(simIdentityRepository, never()).getIdentity(slot)
+        }
+
+    @Test
     fun `toggleAutoReset failure on day read timeout sets lastOperationError`() =
         runTest {
             controller = createController()
