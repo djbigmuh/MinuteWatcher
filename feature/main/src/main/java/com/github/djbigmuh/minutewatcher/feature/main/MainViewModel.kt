@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -77,8 +78,15 @@ class MainViewModel
                     initialValue = true,
                 )
 
-        private val _isSwipeHintDismissed = MutableStateFlow(false)
-        val isSwipeHintDismissed: StateFlow<Boolean> = _isSwipeHintDismissed.asStateFlow()
+        val isSwipeHintDismissed: StateFlow<Boolean> =
+            controllers.settings.appSettings
+                .map { it.swipeHintDismissed }
+                .distinctUntilChanged()
+                .stateIn(
+                    scope = viewModelScope,
+                    started = SharingStarted.Eagerly,
+                    initialValue = controllers.settings.appSettings.value.swipeHintDismissed,
+                )
 
         private val _isRefreshing = MutableStateFlow(false)
         val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
@@ -223,13 +231,7 @@ class MainViewModel
 
         fun setLanguage(language: String?) = controllers.settings.setLanguage(language)
 
-        fun dismissSwipeHint() {
-            _isSwipeHintDismissed.value = true
-        }
-
-        fun resetSwipeHint() {
-            _isSwipeHintDismissed.value = false
-        }
+        fun dismissSwipeHint() = controllers.settings.dismissSwipeHint()
 
         // Delegate SIM Data Actions
         fun retrySimList() = controllers.simData.retrySimList()
