@@ -52,7 +52,8 @@ class CallEventWorker
                     Result.retry()
                 } else {
                     AppLogger.e(
-                        "CallEventWorker: Permission error, max attempts reached ($runAttemptCount); event skipped so later events can run",
+                        "CallEventWorker: Permission error, max attempts reached ($runAttemptCount); " +
+                            "event skipped so later events can run",
                         e,
                     )
                     Result.success()
@@ -64,7 +65,11 @@ class CallEventWorker
                     AppLogger.w("CallEventWorker: IO error, retrying. Attempt: $runAttemptCount. Message: ${e.message}")
                     Result.retry()
                 } else {
-                    AppLogger.e("CallEventWorker: IO error, max attempts reached ($runAttemptCount); event skipped so later events can run", e)
+                    AppLogger.e(
+                        "CallEventWorker: IO error, max attempts reached ($runAttemptCount); " +
+                            "event skipped so later events can run",
+                        e,
+                    )
                     Result.success()
                 }
             } catch (e: Exception) {
@@ -76,7 +81,8 @@ class CallEventWorker
                     Result.retry()
                 } else {
                     AppLogger.e(
-                        "CallEventWorker failed with unexpected error, max attempts reached ($runAttemptCount); event skipped so later events can run",
+                        "CallEventWorker failed with unexpected error, max attempts reached ($runAttemptCount); " +
+                            "event skipped so later events can run",
                         e,
                     )
                     Result.success()
@@ -99,7 +105,8 @@ class CallEventWorker
 
             /**
              * Overall worker execution timeout (upper bound: 120 seconds).
-             * Result on trigger: [Result.retry] while attempts remain, then [Result.success] to avoid cancelling later phone-state events.
+             * Result on trigger: [Result.retry] while attempts remain, then [Result.success] to
+             * avoid cancelling later phone-state events.
              */
             private const val WORKER_TIMEOUT_MS = 120_000L
 
