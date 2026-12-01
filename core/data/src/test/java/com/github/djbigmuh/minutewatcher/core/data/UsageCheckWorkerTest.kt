@@ -622,7 +622,7 @@ class UsageCheckWorkerTest {
 
             verify(notificationHelper, never()).sendUsageNotification(any(), any(), any(), any())
             assertTrue(lowFlag.value)
-            assertTrue(!criticalFlag.value)
+            assertEquals(false, criticalFlag.value)
         }
 
     @Test
