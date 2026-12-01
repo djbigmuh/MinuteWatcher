@@ -32,7 +32,10 @@ interface UsageUseCase {
     )
 
     /** Adjusts remaining minutes for a captured stable SIM identity. */
-    suspend fun adjustMinutesForIdentity(identity: String, remainingMinutes: Int)
+    suspend fun adjustMinutesForIdentity(
+        identity: String,
+        remainingMinutes: Int,
+    )
 
     /**
      * Adjusts the remaining traffic for a specific SIM slot.
@@ -48,7 +51,10 @@ interface UsageUseCase {
     )
 
     /** Adjusts remaining traffic for a captured stable SIM identity. */
-    suspend fun adjustTrafficForIdentity(identity: String, remainingGb: Float)
+    suspend fun adjustTrafficForIdentity(
+        identity: String,
+        remainingGb: Float,
+    )
 
     /**
      * Resets usage counters for a specific SIM slot.
