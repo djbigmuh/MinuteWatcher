@@ -234,9 +234,12 @@ class SimUsageRepositoryImpl
                         return@edit
                     }
 
-                    if (innerLastResetDate == Constants.Data.EMPTY_TIMESTAMP) {
+                    if (innerLastResetDate == Constants.Data.EMPTY_TIMESTAMP ||
+                        innerLastResetDate < Constants.Data.MIN_VALID_TIMESTAMP
+                    ) {
+                        // An empty or pre-validity timestamp cannot identify a trustworthy billing window.
+                        // Open a fresh window without clearing usage accumulated since the last known reset.
                         prefs[DataStoreKeys.lastResetDateKey(identity)] = nowMillis
-                        // A newly opened accounting window cannot reuse a baseline from an unknown window.
                         prefs[DataStoreKeys.lastTotalBytesKey(identity)] = -1L
                         actuallyReset = false
                     } else if (innerLastResetDate < periodStart) {
