@@ -61,6 +61,7 @@ class UsageMonitorReceiverTest {
     fun setup() {
         context = ApplicationProvider.getApplicationContext()
         TestListenableWorker.lastInputData = null
+        TestListenableWorker.receivedStates.clear()
 
         val lifecycle = ProcessLifecycleOwner.get().lifecycle as LifecycleRegistry
         lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
@@ -88,6 +89,7 @@ class UsageMonitorReceiverTest {
     ) : ListenableWorker(context, workerParams) {
         init {
             lastInputData = inputData
+            inputData.getString(CallEventWorker.EXTRA_STATE)?.let(receivedStates::add)
         }
 
         override fun startWork(): ListenableFuture<Result> =
@@ -95,6 +97,7 @@ class UsageMonitorReceiverTest {
 
         companion object {
             var lastInputData: Data? = null
+            val receivedStates = mutableListOf<String>()
         }
     }
 
@@ -275,6 +278,10 @@ class UsageMonitorReceiverTest {
                     .get(WAIT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
 
             Assert.assertEquals("Should have exactly 2 workers enqueued in the unique chain", 2, workInfos.size)
+            Assert.assertEquals(
+                listOf(TelephonyManager.EXTRA_STATE_OFFHOOK, TelephonyManager.EXTRA_STATE_IDLE),
+                TestListenableWorker.receivedStates,
+            )
             verify(mockPendingResult1, Mockito.times(1)).finish()
             verify(mockPendingResult2, Mockito.times(1)).finish()
         }
