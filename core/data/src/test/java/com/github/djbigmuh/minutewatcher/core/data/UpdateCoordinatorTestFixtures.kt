@@ -44,6 +44,19 @@ class FakeAppSettingsRepositoryForCoordinator(
     override suspend fun updateAppSettings(transform: (AppSettings) -> AppSettings) {
         settingsFlow.value = transform(settingsFlow.value)
     }
+
+    override suspend fun recordInaccurateCallAttribution(callSignature: String) {
+        if (callSignature.isBlank()) return
+        settingsFlow.value =
+            settingsFlow.value.copy(
+                inaccurateCallAttributionsCount =
+                    if (settingsFlow.value.inaccurateCallAttributionsCount == Int.MAX_VALUE) {
+                        Int.MAX_VALUE
+                    } else {
+                        settingsFlow.value.inaccurateCallAttributionsCount + 1
+                    },
+            )
+    }
 }
 
 class FakeSimWidgetVisibilityRepositoryForCoordinator : SimWidgetVisibilityRepository {
