@@ -336,6 +336,27 @@ class SimIdentityObserverTest {
 
             verify(migrationService, times(1)).migrateFromEphemeralSeed(eq("ephemeral"), eq(sims))
 
+            // A SIM inserted after the initial migration must also have its legacy data moved.
+            val simB =
+                ActiveSimInfo(
+                    SimIdentity("id_b", 2, 1, IdentitySource.ICCID, isStable = true),
+                    1,
+                    2,
+                    "icc_b",
+                    "SIM B",
+                    "Carrier",
+                    isDefaultData = false,
+                    isDefaultVoice = false,
+                )
+            whenever(fetcher.fetchActiveSimsWithRetry(any()))
+                .thenReturn(SimDiscoveryResult.Available(sims + simB))
+            observer.recover()
+            advanceTimeBy(1.seconds)
+            runCurrent()
+
+            verify(migrationService, times(1))
+                .migrateFromEphemeralSeed(eq("ephemeral"), eq(listOf(simB)))
+
             job.cancel()
         }
 
