@@ -9,6 +9,9 @@ import com.github.djbigmuh.minutewatcher.core.domain.SimLimitsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SimUsageAdjustmentRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SimUsageRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SimUsageResetRepository
+import com.github.djbigmuh.minutewatcher.core.model.ActiveSimInfo
+import com.github.djbigmuh.minutewatcher.core.model.IdentitySource
+import com.github.djbigmuh.minutewatcher.core.model.SimIdentity
 import com.github.djbigmuh.minutewatcher.core.model.SimUsage
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
@@ -20,6 +23,7 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.io.IOException
@@ -55,13 +59,59 @@ class UsageUseCaseImplTest {
         runTest {
             val subInfo = mock<SubscriptionInfo>()
             whenever(subInfo.simSlotIndex).thenReturn(0)
+            whenever(subInfo.subscriptionId).thenReturn(1)
             whenever(subInfo.displayName).thenReturn("Operator A")
             whenever(permissionManager.getActiveSubscriptions()).thenReturn(listOf(subInfo))
-            whenever(simIdentityRepository.getIdentity(0)).thenReturn("sim_0")
+            whenever(simIdentityRepository.observeActiveSims()).thenReturn(
+                flowOf(
+                    listOf(
+                        ActiveSimInfo(
+                            identity = SimIdentity("sim_0", 1, 0, IdentitySource.ICCID, isStable = true),
+                            slotIndex = 0,
+                            subscriptionId = 1,
+                            iccId = "icc-1",
+                            displayName = "Operator A",
+                            carrierName = "Carrier A",
+                            isDefaultData = true,
+                            isDefaultVoice = true,
+                        ),
+                    ),
+                ),
+            )
 
             usageUseCase.refreshOperatorInfo()
 
             verify(simIdentityRepository).setSimOperator(eq("sim_0"), any(), eq(null))
+        }
+
+    @Test
+    fun `refreshOperatorInfo skips subscription whose slot identity has changed`() =
+        runTest {
+            val subInfo = mock<SubscriptionInfo>()
+            whenever(subInfo.simSlotIndex).thenReturn(0)
+            whenever(subInfo.subscriptionId).thenReturn(2)
+            whenever(subInfo.displayName).thenReturn("Replacement Operator")
+            whenever(permissionManager.getActiveSubscriptions()).thenReturn(listOf(subInfo))
+            whenever(simIdentityRepository.observeActiveSims()).thenReturn(
+                flowOf(
+                    listOf(
+                        ActiveSimInfo(
+                            identity = SimIdentity("current-sim", 1, 0, IdentitySource.ICCID, isStable = true),
+                            slotIndex = 0,
+                            subscriptionId = 1,
+                            iccId = "icc-current",
+                            displayName = "Current Operator",
+                            carrierName = "Current Carrier",
+                            isDefaultData = true,
+                            isDefaultVoice = true,
+                        ),
+                    ),
+                ),
+            )
+
+            usageUseCase.refreshOperatorInfo()
+
+            verify(simIdentityRepository, never()).setSimOperator(any(), any(), any())
         }
 
     @Test
@@ -134,11 +184,27 @@ class UsageUseCaseImplTest {
         runTest {
             val subInfo = mock<SubscriptionInfo>()
             whenever(subInfo.simSlotIndex).thenReturn(0)
+            whenever(subInfo.subscriptionId).thenReturn(1)
             whenever(subInfo.displayName).thenReturn("Operator A")
             whenever(subInfo.mccString).thenReturn("250")
             whenever(subInfo.mncString).thenReturn("01")
             whenever(permissionManager.getActiveSubscriptions()).thenReturn(listOf(subInfo))
-            whenever(simIdentityRepository.getIdentity(0)).thenReturn("sim_0")
+            whenever(simIdentityRepository.observeActiveSims()).thenReturn(
+                flowOf(
+                    listOf(
+                        ActiveSimInfo(
+                            identity = SimIdentity("sim_0", 1, 0, IdentitySource.ICCID, isStable = true),
+                            slotIndex = 0,
+                            subscriptionId = 1,
+                            iccId = "icc-1",
+                            displayName = "Operator A",
+                            carrierName = "Carrier A",
+                            isDefaultData = true,
+                            isDefaultVoice = true,
+                        ),
+                    ),
+                ),
+            )
             whenever(simIdentityRepository.setSimOperator(any(), any(), eq(null))).thenAnswer {
                 throw IOException("Write error")
             }
