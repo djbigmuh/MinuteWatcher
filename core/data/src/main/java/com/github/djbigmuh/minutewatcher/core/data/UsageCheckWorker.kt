@@ -188,11 +188,7 @@ class UsageCheckWorker
 
             if (!shouldNotify) return
 
-            val appSettings =
-                fetchAppSettingsWithRetry() ?: run {
-                    AppLogger.w("UsageCheckWorker: skipping notifications, settings load failed")
-                    return
-                }
+            val appSettings = fetchAppSettingsWithRetry()
 
             for (simSnapshot in snapshot.simSnapshots) {
                 processActiveSimSnapshot(simSnapshot, appSettings)
@@ -221,7 +217,7 @@ class UsageCheckWorker
             }
         }
 
-        private suspend fun fetchAppSettingsWithRetry(): AppSettings? {
+        private suspend fun fetchAppSettingsWithRetry(): AppSettings {
             val timeoutMs = Constants.Flow.LONG_TIMEOUT_MS
             val appSettingsResult =
                 deps.appSettingsRepository.getAppSettings().firstWithTimeout() ?: run {
@@ -231,10 +227,8 @@ class UsageCheckWorker
                         .firstWithTimeout(timeoutMs)
                 }
 
-            return appSettingsResult ?: run {
-                AppLogger.w("UsageCheckWorker: settings load failed")
-                null
-            }
+            return appSettingsResult
+                ?: throw IOException("Unable to load app settings for usage notifications")
         }
 
         private suspend fun processSimSnapshot(
