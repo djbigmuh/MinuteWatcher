@@ -10,16 +10,17 @@ import androidx.work.BackoffPolicy
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.Operation
 import androidx.work.WorkManager
 import com.github.djbigmuh.minutewatcher.UsageMonitorReceiver.Companion.UNIQUE_WORK_NAME
 import com.github.djbigmuh.minutewatcher.core.common.util.AppLogger
 import com.github.djbigmuh.minutewatcher.core.data.CallEventWorker
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.guava.await
 import java.util.concurrent.TimeUnit
 
 open class UsageMonitorReceiver : BroadcastReceiver() {
+    @Suppress("TooGenericExceptionCaught")
     override fun onReceive(
         context: Context,
         intent: Intent,
@@ -30,16 +31,21 @@ open class UsageMonitorReceiver : BroadcastReceiver() {
             return
         }
 
-        goAsyncWithScope(context, acquirePendingResult(), dispatcher = asyncDispatcher()) { appContext ->
-            @Suppress("TooGenericExceptionCaught")
+        val eventElapsedRealtime = captureEventElapsedRealtime()
+        val enqueueResult: Result<Operation?> =
             try {
-                processPhoneStateChange(appContext, intent)
-            } catch (e: CancellationException) {
-                throw e
+                Result.success(enqueuePhoneStateChange(context.applicationContext, intent, eventElapsedRealtime))
             } catch (e: Exception) {
-                // Operation must complete without propagating exception for receiver reliability.
-                AppLogger.e("UsageMonitorReceiver: Failed to enqueue CallEventWorker", e)
+                Result.failure(e)
             }
+
+        goAsyncWithScope(context, acquirePendingResult(), dispatcher = asyncDispatcher()) {
+            val operation =
+                enqueueResult.getOrElse { error ->
+                    AppLogger.e("UsageMonitorReceiver: Failed to enqueue CallEventWorker", error)
+                    throw error
+                }
+            operation?.result?.await()
         }
     }
 
@@ -49,13 +55,17 @@ open class UsageMonitorReceiver : BroadcastReceiver() {
     @VisibleForTesting
     protected open fun asyncDispatcher(): CoroutineDispatcher? = null
 
+    @VisibleForTesting
+    protected open fun captureEventElapsedRealtime(): Long = SystemClock.elapsedRealtime()
+
     /**
-     * Processes the phone state change and enqueues a [CallEventWorker] to handle it.
+     * Enqueues a [CallEventWorker] synchronously so the unique-work chain follows broadcast order.
      *
-     * - All call events are processed in a single global unique chain [UNIQUE_WORK_NAME] using
-     *   [ExistingWorkPolicy.APPEND_OR_REPLACE] to preserve reception order.
-     * - Event timestamp is captured in input data via [SystemClock.elapsedRealtime], ensuring
-     *   execution delay or retries do not distort call duration calculations.
+     * - Work is enqueued synchronously in [onReceive] into a single global unique chain
+     *   [UNIQUE_WORK_NAME] using [ExistingWorkPolicy.APPEND_OR_REPLACE], preserving broadcast order
+     *   before any asynchronous dispatcher can reorder independent receiver coroutines.
+     * - Event timestamp is captured synchronously in [onReceive] before dispatching async work,
+     *   ensuring scheduling delay or retries do not distort call duration calculations.
      * - On [androidx.work.ListenableWorker.Result.retry], enqueued subsequent events wait for the
      *   current worker to complete, preserving processing order.
      * - If a worker finishes with [androidx.work.ListenableWorker.Result.failure], WorkManager cancels
@@ -64,20 +74,21 @@ open class UsageMonitorReceiver : BroadcastReceiver() {
      * - Orphaned call sessions are cleaned up upon device reboot and when a stale session is detected
      *   by the next call start event.
      */
-    private suspend fun processPhoneStateChange(
+    private fun enqueuePhoneStateChange(
         appContext: Context,
         intent: Intent,
-    ) {
+        eventElapsedRealtime: Long,
+    ): Operation? {
         val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE)
 
         if (state == null) {
             AppLogger.w("UsageMonitorReceiver: EXTRA_STATE is null, skipping")
-            return
+            return null
         }
 
         if (state == TelephonyManager.EXTRA_STATE_RINGING) {
             AppLogger.d("UsageMonitorReceiver: EXTRA_STATE_RINGING ignored, skipping")
-            return
+            return null
         }
 
         // Extract subId only from the documented AOSP extra "subscription"
@@ -90,7 +101,7 @@ open class UsageMonitorReceiver : BroadcastReceiver() {
                 .Builder()
                 .putString(CallEventWorker.EXTRA_STATE, state)
                 .putInt(CallEventWorker.EXTRA_SUB_ID, subId)
-                .putLong(CallEventWorker.EXTRA_EVENT_ELAPSED_REALTIME, SystemClock.elapsedRealtime())
+                .putLong(CallEventWorker.EXTRA_EVENT_ELAPSED_REALTIME, eventElapsedRealtime)
                 .build()
 
         val workRequest =
@@ -99,15 +110,16 @@ open class UsageMonitorReceiver : BroadcastReceiver() {
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, CALL_EVENT_BACKOFF_SECONDS, TimeUnit.SECONDS)
                 .build()
 
-        WorkManager
-            .getInstance(appContext)
-            .enqueueUniqueWork(
-                UNIQUE_WORK_NAME,
-                ExistingWorkPolicy.APPEND_OR_REPLACE,
-                workRequest,
-            ).result
-            .await() // Ensure enqueuing completes before finish()
+        val operation =
+            WorkManager
+                .getInstance(appContext)
+                .enqueueUniqueWork(
+                    UNIQUE_WORK_NAME,
+                    ExistingWorkPolicy.APPEND_OR_REPLACE,
+                    workRequest,
+                )
         AppLogger.d("UsageMonitorReceiver: CallEventWorker enqueued for state=$state, subId=$subId")
+        return operation
     }
 
     companion object {
