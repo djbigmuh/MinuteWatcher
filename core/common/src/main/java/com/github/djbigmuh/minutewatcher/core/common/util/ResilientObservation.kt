@@ -1,9 +1,11 @@
-﻿package com.github.djbigmuh.minutewatcher.core.common.util
+package com.github.djbigmuh.minutewatcher.core.common.util
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.retryWhen
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val INITIAL_RETRY_DELAY_MS = 1000L
@@ -13,7 +15,8 @@ private const val MAX_BACKOFF_EXPONENT = 5
 /**
  * Extension operator on [Flow] that provides resilient collection with exponential retry backoff.
  *
- * Emits source values without modification. If an error occurs, retries collection after a delay.
+ * Emits source values without modification. If an upstream error occurs, retries collection after a delay.
+ * Exceptions thrown by downstream collectors are never retried.
  * If the source flow completes normally (which is unexpected for continuous observation flows),
  * invokes [onSourceCompleted] and completes the resulting flow.
  *
@@ -29,44 +32,38 @@ fun <T> Flow<T>.observeWithRetry(
     onPersistentFailure: (cause: Throwable) -> Unit,
     onRecovered: () -> Unit,
     onSourceCompleted: () -> Unit,
-): Flow<T> =
-    flow {
-        var consecutiveErrors = 0
-        while (true) {
-            try {
-                this@observeWithRetry.collect { value ->
-                    if (consecutiveErrors > 0) {
-                        AppLogger.d("$label recovered after $consecutiveErrors errors")
-                        consecutiveErrors = 0
-                        onRecovered()
-                    }
-                    emit(value)
-                }
-                AppLogger.w("$label completed normally (unexpected)")
-                onSourceCompleted()
-                break
-            } catch (e: CancellationException) {
-                throw e
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception,
-            ) {
-                // Operation must complete without propagating exception to ensure system stability and fault tolerance.
-                consecutiveErrors++
-                val exponent = (consecutiveErrors - 1).coerceIn(0, MAX_BACKOFF_EXPONENT)
-                val delayMs = (INITIAL_RETRY_DELAY_MS * (1L shl exponent)).coerceAtMost(MAX_RETRY_DELAY_MS)
+): Flow<T> {
+    var consecutiveErrors = 0
+    return retryWhen { cause, _ ->
+        if (cause is CancellationException) return@retryWhen false
 
-                val isTerminalLike = consecutiveErrors >= logThreshold
-                val logMessage = "$label (attempt $consecutiveErrors), restarting in ${delayMs}ms"
+        consecutiveErrors++
+        val exponent = (consecutiveErrors - 1).coerceIn(0, MAX_BACKOFF_EXPONENT)
+        val delayMs = (INITIAL_RETRY_DELAY_MS * (1L shl exponent)).coerceAtMost(MAX_RETRY_DELAY_MS)
 
-                if (isTerminalLike) {
-                    if ((consecutiveErrors % logThreshold) == 0) {
-                        AppLogger.e(logMessage, e)
-                    }
-                    onPersistentFailure(e)
-                } else {
-                    AppLogger.w(logMessage)
-                }
-                delay(delayMs.milliseconds)
+        val isTerminalLike = consecutiveErrors >= logThreshold
+        val logMessage = "$label (attempt $consecutiveErrors), restarting in ${delayMs}ms"
+
+        if (isTerminalLike) {
+            if ((consecutiveErrors % logThreshold) == 0) {
+                AppLogger.e(logMessage, cause)
             }
+            onPersistentFailure(cause)
+        } else {
+            AppLogger.w(logMessage)
+        }
+        delay(delayMs.milliseconds)
+        true
+    }.onEach {
+        if (consecutiveErrors > 0) {
+            AppLogger.d("$label recovered after $consecutiveErrors errors")
+            consecutiveErrors = 0
+            onRecovered()
+        }
+    }.onCompletion { cause ->
+        if (cause == null) {
+            AppLogger.w("$label completed normally (unexpected)")
+            onSourceCompleted()
         }
     }
+}
