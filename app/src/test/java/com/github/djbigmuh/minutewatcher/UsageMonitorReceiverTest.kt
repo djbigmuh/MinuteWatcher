@@ -9,6 +9,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
+import androidx.work.Data
 import androidx.work.ListenableWorker
 import androidx.work.WorkManager
 import androidx.work.WorkerFactory
@@ -59,6 +60,7 @@ class UsageMonitorReceiverTest {
     @Before
     fun setup() {
         context = ApplicationProvider.getApplicationContext()
+        TestListenableWorker.lastInputData = null
 
         val lifecycle = ProcessLifecycleOwner.get().lifecycle as LifecycleRegistry
         lifecycle.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
@@ -84,8 +86,16 @@ class UsageMonitorReceiverTest {
         context: Context,
         workerParams: WorkerParameters,
     ) : ListenableWorker(context, workerParams) {
+        init {
+            lastInputData = inputData
+        }
+
         override fun startWork(): ListenableFuture<Result> =
             SettableFuture.create<Result>().apply { set(Result.success()) }
+
+        companion object {
+            var lastInputData: Data? = null
+        }
     }
 
     @Test
@@ -150,14 +160,12 @@ class UsageMonitorReceiverTest {
             advanceUntilIdle()
             ShadowLooper.idleMainLooper()
 
-            val workInfo =
-                workManager
-                    .getWorkInfosForUniqueWork("CALL_EVENT_CHAIN")
-                    .get(WAIT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-                    .single()
+            workManager
+                .getWorkInfosForUniqueWork("CALL_EVENT_CHAIN")
+                .get(WAIT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             Assert.assertEquals(
                 expectedElapsedRealtime,
-                workInfo.inputData.getLong(CallEventWorker.EXTRA_EVENT_ELAPSED_REALTIME, -1L),
+                TestListenableWorker.lastInputData?.getLong(CallEventWorker.EXTRA_EVENT_ELAPSED_REALTIME, -1L),
             )
             verify(mockPendingResult, Mockito.times(1)).finish()
         }
