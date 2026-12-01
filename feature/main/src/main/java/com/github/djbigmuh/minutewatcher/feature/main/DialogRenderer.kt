@@ -31,13 +31,13 @@ fun DialogRenderer(
     versionName: String,
     versionCode: Int,
     onDismissLimitDialog: () -> Unit,
-    onConfirmLimits: (slot: Int, min: Int, traf: Int, rollover: Boolean) -> Unit,
-    onResetLimits: (slot: Int) -> Unit,
+    onConfirmLimits: (slot: Int, identity: String, min: Int, traf: Int, rollover: Boolean) -> Unit,
+    onResetLimits: (slot: Int, identity: String) -> Unit,
     onDismissDayDialog: () -> Unit,
-    onConfirmAutoResetDay: (slot: Int, day: Int) -> Unit,
+    onConfirmAutoResetDay: (slot: Int, identity: String, day: Int) -> Unit,
     onDismissAdjustDialog: () -> Unit,
-    onConfirmAdjustMinutes: (slot: Int, value: Int) -> Unit,
-    onConfirmAdjustTraffic: (slot: Int, value: Float) -> Unit,
+    onConfirmAdjustMinutes: (slot: Int, identity: String, value: Int) -> Unit,
+    onConfirmAdjustTraffic: (slot: Int, identity: String, value: Float) -> Unit,
     onDismissTrafficLimitationDialog: () -> Unit,
     onDismissUsageAccessDialog: () -> Unit,
     onOpenUsageAccessSettings: () -> Unit,
@@ -106,8 +106,8 @@ fun DialogRenderer(
 private fun LimitDialog(
     data: LimitDialogData?,
     onDismiss: () -> Unit,
-    onConfirm: (slot: Int, min: Int, traf: Int, rollover: Boolean) -> Unit,
-    onReset: (slot: Int) -> Unit,
+    onConfirm: (slot: Int, identity: String, min: Int, traf: Int, rollover: Boolean) -> Unit,
+    onReset: (slot: Int, identity: String) -> Unit,
 ) {
     data?.let {
         key(it) {
@@ -118,8 +118,8 @@ private fun LimitDialog(
                 initialTrafficMb = it.traffic,
                 initialRolloverEnabled = it.rolloverEnabled,
                 onDismiss = onDismiss,
-                onConfirm = { min, traf, rollover -> onConfirm(it.slot, min, traf, rollover) },
-                onReset = { onReset(it.slot) },
+                onConfirm = { min, traf, rollover -> onConfirm(it.slot, it.identity, min, traf, rollover) },
+                onReset = { onReset(it.slot, it.identity) },
             )
         }
     }
@@ -133,14 +133,14 @@ private fun LimitDialog(
 private fun DayDialog(
     data: DayDialogData?,
     onDismiss: () -> Unit,
-    onDaySelected: (slot: Int, day: Int) -> Unit,
+    onDaySelected: (slot: Int, identity: String, day: Int) -> Unit,
 ) {
     data?.let {
         key(it) {
             DayPickerComposeDialog(
                 initialDay = it.day,
                 onDismiss = onDismiss,
-                onDaySelected = { day -> onDaySelected(it.slot, day) },
+                onDaySelected = { day -> onDaySelected(it.slot, it.identity, day) },
             )
         }
     }
@@ -154,8 +154,8 @@ private fun DayDialog(
 private fun AdjustDialog(
     data: AdjustDialogData?,
     onDismiss: () -> Unit,
-    onConfirmMinutes: (slot: Int, value: Int) -> Unit,
-    onConfirmTraffic: (slot: Int, value: Float) -> Unit,
+    onConfirmMinutes: (slot: Int, identity: String, value: Int) -> Unit,
+    onConfirmTraffic: (slot: Int, identity: String, value: Float) -> Unit,
 ) {
     data?.let {
         key(it) {
@@ -165,9 +165,9 @@ private fun AdjustDialog(
                 onDismiss = onDismiss,
                 onConfirm = { value ->
                     if (it.isMinutes) {
-                        onConfirmMinutes(it.slot, value.toInt())
+                        onConfirmMinutes(it.slot, it.identity, value.toInt())
                     } else {
-                        onConfirmTraffic(it.slot, value)
+                        onConfirmTraffic(it.slot, it.identity, value)
                     }
                 },
             )

@@ -977,5 +977,23 @@ class InitialSetupWorkerTest {
         ) {
             // No-op
         }
+
+        override suspend fun adjustMinutesForIdentity(
+            identity: String,
+            remainingMinutes: Int,
+        ) {
+            // No-op
+        }
+
+        override suspend fun adjustTrafficForIdentity(
+            identity: String,
+            remainingGb: Float,
+        ) {
+            // No-op
+        }
+
+        override suspend fun resetCountersForIdentity(identity: String) {
+            // No-op
+        }
     }
 }

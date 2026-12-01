@@ -25,6 +25,7 @@ data class LimitDialogData(
     val minutes: Int,
     val traffic: Int,
     val rolloverEnabled: Boolean = false,
+    val identity: String = "",
 ) : Parcelable
 
 /**
@@ -41,6 +42,7 @@ data class LimitDialogData(
 data class DayDialogData(
     val slot: Int,
     val day: Int,
+    val identity: String = "",
 ) : Parcelable
 
 /**
@@ -59,6 +61,7 @@ data class AdjustDialogData(
     val slot: Int,
     val currentValue: Float,
     val isMinutes: Boolean,
+    val identity: String = "",
 ) : Parcelable
 
 /**

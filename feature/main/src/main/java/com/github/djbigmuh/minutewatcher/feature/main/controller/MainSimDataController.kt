@@ -196,11 +196,12 @@ internal class MainSimDataController
         private suspend fun executeSimOperation(
             slot: Int,
             operationName: String,
+            retryOnFailure: Boolean = true,
             block: suspend () -> Unit,
         ): OperationError? {
             @Suppress("TooGenericExceptionCaught")
             return try {
-                performBlockWithRetry(slot, operationName, block)
+                performBlockWithRetry(slot, operationName, retryOnFailure, block)
                 @Suppress("TooGenericExceptionCaught")
                 try {
                     val widgetSuccess = notifyDataChanged(updateWidget = true, force = true)
@@ -230,11 +231,12 @@ internal class MainSimDataController
             minutesLimit: Int,
             trafficLimitMb: Int,
             rolloverEnabled: Boolean = false,
+            expectedIdentity: String? = null,
         ) {
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "updateLimits") {
-                        val identity = simIdentityRepository.getIdentity(slot)
+                        val identity = resolveTargetIdentity(slot, expectedIdentity)
                         simLimitsRepository.updateSimLimits(identity, minutesLimit, trafficLimitMb, rolloverEnabled)
                     }
                 _lastOperationError.value = error
@@ -244,11 +246,15 @@ internal class MainSimDataController
         /**
          * Resets usage statistics for the SIM in the specified slot.
          */
-        fun resetUsage(slot: Int) {
+        fun resetUsage(
+            slot: Int,
+            expectedIdentity: String? = null,
+        ) {
             scope.launch(ioDispatcher) {
                 val error =
-                    executeSimOperation(slot, "resetUsage") {
-                        usageUseCase.resetCounters(slot)
+                    executeSimOperation(slot, "resetUsage", retryOnFailure = false) {
+                        val identity = resolveTargetIdentity(slot, expectedIdentity)
+                        usageUseCase.resetCountersForIdentity(identity)
                     }
                 _lastOperationError.value = error
             }
@@ -260,11 +266,12 @@ internal class MainSimDataController
         fun toggleAutoReset(
             slot: Int,
             enabled: Boolean,
+            expectedIdentity: String? = null,
         ) {
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "toggleAutoReset") {
-                        val identity = simIdentityRepository.getIdentity(slot)
+                        val identity = resolveTargetIdentity(slot, expectedIdentity)
                         val currentDay =
                             simLimitsRepository.getAutoResetDay(identity).firstWithTimeout()
                                 ?: throw IOException("Timeout reading auto-reset day for $identity")
@@ -280,11 +287,12 @@ internal class MainSimDataController
         fun updateAutoResetDay(
             slot: Int,
             day: Int,
+            expectedIdentity: String? = null,
         ) {
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "updateAutoResetDay") {
-                        val identity = simIdentityRepository.getIdentity(slot)
+                        val identity = resolveTargetIdentity(slot, expectedIdentity)
                         val enabled =
                             simLimitsRepository.getAutoReset(identity).firstWithTimeout()
                                 ?: throw IOException("Timeout reading auto-reset status for $identity")
@@ -300,11 +308,13 @@ internal class MainSimDataController
         fun adjustRemainingMinutes(
             slot: Int,
             remainingMinutes: Int,
+            expectedIdentity: String? = null,
         ) {
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "adjustRemainingMinutes") {
-                        usageUseCase.adjustMinutes(slot, remainingMinutes)
+                        val identity = resolveTargetIdentity(slot, expectedIdentity)
+                        usageUseCase.adjustMinutesForIdentity(identity, remainingMinutes)
                     }
                 _lastOperationError.value = error
             }
@@ -316,11 +326,13 @@ internal class MainSimDataController
         fun adjustRemainingTraffic(
             slot: Int,
             remainingGb: Float,
+            expectedIdentity: String? = null,
         ) {
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "adjustRemainingTraffic") {
-                        usageUseCase.adjustTraffic(slot, remainingGb)
+                        val identity = resolveTargetIdentity(slot, expectedIdentity)
+                        usageUseCase.adjustTrafficForIdentity(identity, remainingGb)
                     }
                 _lastOperationError.value = error
             }
@@ -382,9 +394,23 @@ internal class MainSimDataController
             }
         }
 
+        private fun rethrowOperationFailure(exception: Exception): Nothing = throw exception
+
+        private suspend fun resolveTargetIdentity(
+            slot: Int,
+            expectedIdentity: String?,
+        ): String {
+            val currentIdentity = simIdentityRepository.getIdentity(slot)
+            if (!expectedIdentity.isNullOrBlank() && expectedIdentity != currentIdentity) {
+                throw IllegalStateException("SIM identity changed while an action was pending for slot $slot")
+            }
+            return currentIdentity
+        }
+
         private suspend fun performBlockWithRetry(
             slot: Int,
             operationName: String,
+            retryOnFailure: Boolean,
             block: suspend () -> Unit,
         ) {
             @Suppress("TooGenericExceptionCaught")
@@ -403,6 +429,7 @@ internal class MainSimDataController
                 }
 
             if (firstTryException != null) {
+                if (!retryOnFailure) rethrowOperationFailure(firstTryException)
                 AppLogger.w(
                     "IOException during $operationName for slot $slot, retrying once after ${RETRY_BASE_DELAY_MS}ms...",
                     firstTryException,
