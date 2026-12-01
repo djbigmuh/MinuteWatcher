@@ -98,8 +98,12 @@ class UsageUseCaseImpl
         override suspend fun adjustMinutes(
             slot: Int,
             remainingMinutes: Int,
+        ) = adjustMinutesForIdentity(simIdentityRepository.getIdentity(slot), remainingMinutes)
+
+        override suspend fun adjustMinutesForIdentity(
+            identity: String,
+            remainingMinutes: Int,
         ) {
-            val identity = simIdentityRepository.getIdentity(slot)
             adjustmentMutex.withLock {
                 val limit =
                     simLimitsRepository.getMonthlyLimit(identity).firstWithTimeout()
@@ -137,8 +141,12 @@ class UsageUseCaseImpl
         override suspend fun adjustTraffic(
             slot: Int,
             remainingGb: Float,
+        ) = adjustTrafficForIdentity(simIdentityRepository.getIdentity(slot), remainingGb)
+
+        override suspend fun adjustTrafficForIdentity(
+            identity: String,
+            remainingGb: Float,
         ) {
-            val identity = simIdentityRepository.getIdentity(slot)
             adjustmentMutex.withLock {
                 val limitMb =
                     simLimitsRepository.getTrafficLimit(identity).firstWithTimeout()
@@ -175,8 +183,10 @@ class UsageUseCaseImpl
          * @throws com.github.djbigmuh.minutewatcher.core.domain.InvalidSlotException if slot is invalid.
          * @throws kotlinx.coroutines.CancellationException if canceled.
          */
-        override suspend fun resetCounters(slot: Int) {
-            val identity = simIdentityRepository.getIdentity(slot)
+        override suspend fun resetCounters(slot: Int) =
+            resetCountersForIdentity(simIdentityRepository.getIdentity(slot))
+
+        override suspend fun resetCountersForIdentity(identity: String) {
             simUsageResetRepository.resetSimUsageManual(identity)
             trafficTracker.resetBaseline(identity, incrementRetryOnFailure = true)
         }
