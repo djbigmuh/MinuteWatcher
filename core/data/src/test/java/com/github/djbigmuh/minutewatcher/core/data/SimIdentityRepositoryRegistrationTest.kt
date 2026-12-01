@@ -8,6 +8,7 @@ import com.github.djbigmuh.minutewatcher.core.common.testing.MainDispatcherRule
 import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
 import com.github.djbigmuh.minutewatcher.core.common.util.TimeProvider
 import com.github.djbigmuh.minutewatcher.core.domain.AppSettingsRepository
+import com.github.djbigmuh.minutewatcher.core.domain.MigrationFlagsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.PermissionStateNotifier
 import com.github.djbigmuh.minutewatcher.core.domain.SeedResolutionResult
 import com.github.djbigmuh.minutewatcher.core.domain.SimIdentitySeedRepository
@@ -58,6 +59,8 @@ class SimIdentityRepositoryRegistrationTest {
     private val seedRepository: SimIdentitySeedRepository = mock()
     private val appSettingsRepository: AppSettingsRepository = mock()
     private val migrationService: IdentityMigrationService = mock()
+    private val migrationFlagsRepository: MigrationFlagsRepository = mock()
+    private val workScheduler: WorkScheduler = mock()
     private val mockSimProvider: MockSimProvider = mock()
     private val timeProvider: TimeProvider = mock()
 
@@ -166,6 +169,8 @@ class SimIdentityRepositoryRegistrationTest {
                     migrationService = migrationService,
                     scope = backgroundScope,
                     cache = cache,
+                    migrationFlagsRepository = migrationFlagsRepository,
+                    workScheduler = workScheduler,
                 )
             val resolver =
                 SimIdentityResolver(
