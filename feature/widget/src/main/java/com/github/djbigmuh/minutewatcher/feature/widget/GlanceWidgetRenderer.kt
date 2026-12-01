@@ -25,6 +25,7 @@ class GlanceWidgetRenderer
     constructor(
         private val glanceWidgetIdProvider: GlanceWidgetIdProvider,
     ) : WidgetRenderer {
+        @Suppress("TooGenericExceptionCaught")
         override suspend fun renderAll(context: Context) {
             val glanceIds =
                 try {
