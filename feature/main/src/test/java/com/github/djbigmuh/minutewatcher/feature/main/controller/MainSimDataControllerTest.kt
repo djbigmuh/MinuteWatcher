@@ -91,8 +91,6 @@ class MainSimDataControllerTest {
         runTest {
             controller = createController()
             val slot = 0
-            
-
             whenever(usageUseCase.resetCounters(slot)).thenAnswer {
                 throw IOException("Reset write outcome is uncertain")
             }
