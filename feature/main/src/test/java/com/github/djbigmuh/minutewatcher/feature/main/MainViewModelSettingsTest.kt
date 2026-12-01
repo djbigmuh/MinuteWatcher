@@ -3,10 +3,11 @@
 import com.github.djbigmuh.minutewatcher.core.model.AppSettings
 import com.github.djbigmuh.minutewatcher.core.model.AppTheme
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -52,7 +53,6 @@ class MainViewModelSettingsTest : MainViewModelTestFixtures() {
 
             val viewModel = createViewModel(backgroundScope)
 
-            org.junit.Assert.assertTrue(viewModel.isSwipeHintDismissed.value)
+            assertTrue(viewModel.isSwipeHintDismissed.value)
         }
-
 }
