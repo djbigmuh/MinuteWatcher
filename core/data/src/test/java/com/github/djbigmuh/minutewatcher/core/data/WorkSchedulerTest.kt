@@ -1,4 +1,4 @@
-﻿package com.github.djbigmuh.minutewatcher.core.data
+package com.github.djbigmuh.minutewatcher.core.data
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -69,7 +69,7 @@ class WorkSchedulerTest {
     }
 
     @Test
-    fun `scheduleInitialSetup appendIfRunning/ queues retry behind current work`() {
+    fun `scheduleInitialSetup appendIfRunning queues retry behind current work`() {
         workScheduler.scheduleInitialSetup(force = false).result.get()
 
         workScheduler.scheduleInitialSetup(appendIfRunning = true).result.get()
