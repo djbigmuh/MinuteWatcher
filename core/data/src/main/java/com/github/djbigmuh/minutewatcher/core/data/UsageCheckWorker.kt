@@ -369,16 +369,22 @@ class UsageCheckWorker
          * so that re-enabling notifications or setting limits is not suppressed by stale flags.
          */
         private suspend fun resetStaleMinutesFlags(identity: String) {
-            val low = deps.simNotificationFlagsRepository.getNotifiedLowMinutes(identity).firstWithTimeout()
-            if (low == true) {
+            val low =
+                deps.simNotificationFlagsRepository.getNotifiedLowMinutes(identity).firstWithTimeout()
+                    ?: throw IOException("Timeout reading low minutes notification flag for $identity")
+            if (low) {
                 deps.simNotificationFlagsRepository.setNotifiedLowMinutes(identity, false)
             }
-            val critical = deps.simNotificationFlagsRepository.getNotifiedCriticalMinutes(identity).firstWithTimeout()
-            if (critical == true) {
+            val critical =
+                deps.simNotificationFlagsRepository.getNotifiedCriticalMinutes(identity).firstWithTimeout()
+                    ?: throw IOException("Timeout reading critical minutes notification flag for $identity")
+            if (critical) {
                 deps.simNotificationFlagsRepository.setNotifiedCriticalMinutes(identity, false)
             }
-            val exhausted = deps.simNotificationFlagsRepository.getNotifiedExhaustedMinutes(identity).firstWithTimeout()
-            if (exhausted == true) {
+            val exhausted =
+                deps.simNotificationFlagsRepository.getNotifiedExhaustedMinutes(identity).firstWithTimeout()
+                    ?: throw IOException("Timeout reading exhausted minutes notification flag for $identity")
+            if (exhausted) {
                 deps.simNotificationFlagsRepository.setNotifiedExhaustedMinutes(identity, false)
             }
         }
@@ -388,16 +394,22 @@ class UsageCheckWorker
          * so that re-enabling notifications or setting limits is not suppressed by stale flags.
          */
         private suspend fun resetStaleTrafficFlags(identity: String) {
-            val low = deps.simNotificationFlagsRepository.getNotifiedLowTraffic(identity).firstWithTimeout()
-            if (low == true) {
+            val low =
+                deps.simNotificationFlagsRepository.getNotifiedLowTraffic(identity).firstWithTimeout()
+                    ?: throw IOException("Timeout reading low traffic notification flag for $identity")
+            if (low) {
                 deps.simNotificationFlagsRepository.setNotifiedLowTraffic(identity, false)
             }
-            val critical = deps.simNotificationFlagsRepository.getNotifiedCriticalTraffic(identity).firstWithTimeout()
-            if (critical == true) {
+            val critical =
+                deps.simNotificationFlagsRepository.getNotifiedCriticalTraffic(identity).firstWithTimeout()
+                    ?: throw IOException("Timeout reading critical traffic notification flag for $identity")
+            if (critical) {
                 deps.simNotificationFlagsRepository.setNotifiedCriticalTraffic(identity, false)
             }
-            val exhausted = deps.simNotificationFlagsRepository.getNotifiedExhaustedTraffic(identity).firstWithTimeout()
-            if (exhausted == true) {
+            val exhausted =
+                deps.simNotificationFlagsRepository.getNotifiedExhaustedTraffic(identity).firstWithTimeout()
+                    ?: throw IOException("Timeout reading exhausted traffic notification flag for $identity")
+            if (exhausted) {
                 deps.simNotificationFlagsRepository.setNotifiedExhaustedTraffic(identity, false)
             }
         }
