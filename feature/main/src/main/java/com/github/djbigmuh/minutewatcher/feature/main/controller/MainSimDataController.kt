@@ -405,7 +405,7 @@ internal class MainSimDataController
                 }
 
             if (firstTryException != null) {
-                if (!retryOnFailure) throw firstTryException
+                if (!retryOnFailure) rethrowOperationFailure(firstTryException)
                 AppLogger.w(
                     "IOException during $operationName for slot $slot, retrying once after ${RETRY_BASE_DELAY_MS}ms...",
                     firstTryException,
@@ -421,6 +421,8 @@ internal class MainSimDataController
                 }
             }
         }
+
+        private fun rethrowOperationFailure(exception: Exception): Nothing = throw exception
 
         private fun handleOperationException(
             e: Exception,
