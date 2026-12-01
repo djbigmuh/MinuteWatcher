@@ -1,6 +1,7 @@
 ﻿package com.github.djbigmuh.minutewatcher.feature.widget
 
 import android.content.Context
+import androidx.glance.GlanceId
 import com.github.djbigmuh.minutewatcher.core.common.util.initTestLogger
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -22,7 +23,7 @@ class GlanceWidgetRendererTest {
             val renderer =
                 GlanceWidgetRenderer(
                     object : GlanceWidgetIdProvider {
-                        override suspend fun getGlanceIds(context: Context) =
+                        override suspend fun getGlanceIds(context: Context): List<GlanceId> =
                             throw IllegalStateException("Temporary Glance lookup failure")
                     },
                 )
@@ -39,7 +40,7 @@ class GlanceWidgetRendererTest {
             val renderer =
                 GlanceWidgetRenderer(
                     object : GlanceWidgetIdProvider {
-                        override suspend fun getGlanceIds(context: Context) = emptyList<androidx.glance.GlanceId>()
+                        override suspend fun getGlanceIds(context: Context): List<GlanceId> = emptyList()
                     },
                 )
 
