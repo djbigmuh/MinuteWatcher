@@ -192,7 +192,7 @@ class CallEventWorkerTest {
         }
 
     @Test
-    fun `doWork fails on unexpected exception when runAttemptCount reaches MAX_EVENT_RUN_ATTEMPTS`() =
+    fun `doWork skips exhausted unexpected exception so later call events can run`() =
         runTest {
             whenever(callTracker.onCallStarted(any(), any())).thenThrow(RuntimeException("Unexpected error"))
             val inputData =
@@ -219,7 +219,7 @@ class CallEventWorkerTest {
 
             val result = worker.doWork()
 
-            assertEquals(ListenableWorker.Result.failure(), result)
+            assertEquals(ListenableWorker.Result.success(), result)
         }
 
     @Test
@@ -254,7 +254,7 @@ class CallEventWorkerTest {
         }
 
     @Test
-    fun `doWork fails on SecurityException when runAttemptCount reaches MAX_EVENT_RUN_ATTEMPTS`() =
+    fun `doWork skips exhausted permission error so later call events can run`() =
         runTest {
             whenever(callTracker.onCallStarted(any(), any())).thenThrow(SecurityException("Permission denied"))
             val inputData =
@@ -281,7 +281,7 @@ class CallEventWorkerTest {
 
             val result = worker.doWork()
 
-            assertEquals(ListenableWorker.Result.failure(), result)
+            assertEquals(ListenableWorker.Result.success(), result)
         }
 
     @Test
@@ -316,7 +316,7 @@ class CallEventWorkerTest {
         }
 
     @Test
-    fun `doWork fails on IOException when runAttemptCount reaches MAX_EVENT_RUN_ATTEMPTS`() =
+    fun `doWork skips exhausted storage error so later call events can run`() =
         runTest {
             whenever(callTracker.onCallStarted(any(), any())).thenAnswer { throw IOException("IO error") }
             val inputData =
@@ -343,7 +343,7 @@ class CallEventWorkerTest {
 
             val result = worker.doWork()
 
-            assertEquals(ListenableWorker.Result.failure(), result)
+            assertEquals(ListenableWorker.Result.success(), result)
         }
 
     @Test
@@ -456,7 +456,7 @@ class CallEventWorkerTest {
         }
 
     @Test
-    fun `doWork returns failure when total timeout persists beyond max attempts`() =
+    fun `doWork skips exhausted timeout so later call events can run`() =
         runTest {
             val inputData =
                 Data
@@ -489,7 +489,7 @@ class CallEventWorkerTest {
             }
 
             val result = worker.doWork()
-            assertEquals(ListenableWorker.Result.failure(), result)
+            assertEquals(ListenableWorker.Result.success(), result)
         }
 
     @Test
