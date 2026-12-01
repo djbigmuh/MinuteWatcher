@@ -3,6 +3,7 @@ package com.github.djbigmuh.minutewatcher.core.common.util
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retryWhen
@@ -32,38 +33,40 @@ fun <T> Flow<T>.observeWithRetry(
     onPersistentFailure: (cause: Throwable) -> Unit,
     onRecovered: () -> Unit,
     onSourceCompleted: () -> Unit,
-): Flow<T> {
-    var consecutiveErrors = 0
-    return retryWhen { cause, _ ->
-        if (cause is CancellationException) return@retryWhen false
+): Flow<T> =
+    flow {
+        var consecutiveErrors = 0
+        this@observeWithRetry
+            .retryWhen { cause, _ ->
+                if (cause is CancellationException) return@retryWhen false
 
-        consecutiveErrors++
-        val exponent = (consecutiveErrors - 1).coerceIn(0, MAX_BACKOFF_EXPONENT)
-        val delayMs = (INITIAL_RETRY_DELAY_MS * (1L shl exponent)).coerceAtMost(MAX_RETRY_DELAY_MS)
+                consecutiveErrors++
+                val exponent = (consecutiveErrors - 1).coerceIn(0, MAX_BACKOFF_EXPONENT)
+                val delayMs = (INITIAL_RETRY_DELAY_MS * (1L shl exponent)).coerceAtMost(MAX_RETRY_DELAY_MS)
 
-        val isTerminalLike = consecutiveErrors >= logThreshold
-        val logMessage = "$label (attempt $consecutiveErrors), restarting in ${delayMs}ms"
+                val isTerminalLike = consecutiveErrors >= logThreshold
+                val logMessage = "$label (attempt $consecutiveErrors), restarting in ${delayMs}ms"
 
-        if (isTerminalLike) {
-            if ((consecutiveErrors % logThreshold) == 0) {
-                AppLogger.e(logMessage, cause)
-            }
-            onPersistentFailure(cause)
-        } else {
-            AppLogger.w(logMessage)
-        }
-        delay(delayMs.milliseconds)
-        true
-    }.onEach {
-        if (consecutiveErrors > 0) {
-            AppLogger.d("$label recovered after $consecutiveErrors errors")
-            consecutiveErrors = 0
-            onRecovered()
-        }
-    }.onCompletion { cause ->
-        if (cause == null) {
-            AppLogger.w("$label completed normally (unexpected)")
-            onSourceCompleted()
-        }
+                if (isTerminalLike) {
+                    if ((consecutiveErrors % logThreshold) == 0) {
+                        AppLogger.e(logMessage, cause)
+                    }
+                    onPersistentFailure(cause)
+                } else {
+                    AppLogger.w(logMessage)
+                }
+                delay(delayMs.milliseconds)
+                true
+            }.onEach {
+                if (consecutiveErrors > 0) {
+                    AppLogger.d("$label recovered after $consecutiveErrors errors")
+                    consecutiveErrors = 0
+                    onRecovered()
+                }
+            }.onCompletion { cause ->
+                if (cause == null) {
+                    AppLogger.w("$label completed normally (unexpected)")
+                    onSourceCompleted()
+                }
+            }.collect { emit(it) }
     }
-}
