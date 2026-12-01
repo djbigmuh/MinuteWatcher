@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
@@ -105,6 +106,50 @@ class ResetManagerCancellationTest {
             resetManager.performAutoReset(false)
             runCurrent()
             assertEquals("Should have fetched usage again after cooldown", 2, usageFetchCount)
+        }
+
+    @Test
+    fun `performAutoReset timeout clears cooldown so failed check can retry immediately`() =
+        runTest(testDispatcher) {
+            val identity = TEST_IDENTITY
+            val simInfo = createSimInfo()
+            val usage = createSimUsage()
+
+            whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(listOf(simInfo)))
+
+            val reachedCheck = CompletableDeferred<Unit>()
+            var usageFetchCount = 0
+            whenever(simUsageRepository.getSimUsage(identity)).thenAnswer {
+                usageFetchCount++
+                if (usageFetchCount == 1) {
+                    flow {
+                        reachedCheck.complete(Unit)
+                        awaitCancellation()
+                    }
+                } else {
+                    flowOf(usage)
+                }
+            }
+
+            val job = launch {
+                resetManager.performAutoReset(false)
+            }
+
+            withTimeoutOrNull(30.seconds) { reachedCheck.await() }
+                ?: throw AssertionError("Timed out waiting for reachedCheck")
+            runCurrent()
+
+            // The coordinator's 30-second timeout is an incomplete check, not caller cancellation.
+            advanceTimeBy(31.seconds)
+            runCurrent()
+            job.join()
+
+            assertEquals("Timed-out check should fetch usage once", 1, usageFetchCount)
+
+            // The timeout must release the cooldown, allowing an immediate retry.
+            resetManager.performAutoReset(false)
+            runCurrent()
+            assertEquals("Should retry usage fetch immediately after timeout", 2, usageFetchCount)
         }
 
     private fun createSimInfo() =
