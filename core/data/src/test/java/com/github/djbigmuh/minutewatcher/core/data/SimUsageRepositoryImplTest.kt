@@ -412,6 +412,42 @@ class SimUsageRepositoryImplTest {
         }
 
     @Test
+    fun `auto reset opens a new window without clearing usage after legacy invalid reset date`() =
+        runTest {
+            val identity = "legacy_invalid_reset_date"
+            dataStore.edit { prefs ->
+                prefs[DataStoreKeys.lastResetDateKey(identity)] =
+                    Constants.Data.MIN_VALID_TIMESTAMP - 1000L
+                prefs[DataStoreKeys.lastTotalBytesKey(identity)] = 12345L
+                prefs[DataStoreKeys.minutesUsedKey(identity)] = 5
+                prefs[DataStoreKeys.trafficUsedKey(identity)] = 10f
+            }
+
+            val validNow = 1704067200000L
+            val validRepository =
+                SimUsageRepositoryImpl(
+                    dataStore = dataStore,
+                    timeProvider = FixedTimeProvider(currentTime = validNow),
+                    mapper = SimUsageMapper(),
+                    resetLogic = SimUsageResetLogic(),
+                )
+
+            val resetPerformed =
+                validRepository.resetSimUsageIfDue(
+                    identity = identity,
+                    autoResetDay = 1,
+                    nowMillis = validNow,
+                )
+
+            assertFalse(resetPerformed)
+            val usage = validRepository.getSimUsage(identity).first()
+            assertEquals(5, usage.minutesUsed)
+            assertEquals(10f, usage.trafficUsedMb, 0.001f)
+            assertEquals(validNow, usage.lastResetDate)
+            assertEquals(-1L, validRepository.getLastTotalBytes(identity).first())
+        }
+
+    @Test
     fun `incrementTrafficAndSetBaseline clamps traffic to MAX_TRAFFIC_LIMIT_MB and updates baseline`() =
         runTest {
             val identity = "test_sim"
