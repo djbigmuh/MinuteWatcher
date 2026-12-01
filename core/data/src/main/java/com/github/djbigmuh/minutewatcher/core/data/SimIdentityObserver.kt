@@ -511,6 +511,13 @@ internal class SimIdentityObserver
         ) {
             val lastSeed = lastSeedRef.getAndSet(currentSeed)
             if (currentSeed is SeedResult.Real) {
+                // Do not consume the one-shot migration trigger until discovery has a SIM snapshot.
+                // An empty Available result can be transient (e.g. telephony is still initializing);
+                // a later non-empty discovery must retry the ephemeral-to-persistent migration.
+                if (sims.isEmpty()) {
+                    migrationTriggered.set(false)
+                    return
+                }
                 // Trigger migration on Fallback -> Real transition, or retry if previously failed.
                 val shouldTrigger = (lastSeed is SeedResult.Fallback) || !migrationTriggered.get()
                 if (shouldTrigger && migrationTriggered.compareAndSet(false, true)) {
