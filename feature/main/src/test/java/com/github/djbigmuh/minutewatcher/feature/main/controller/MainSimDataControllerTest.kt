@@ -115,6 +115,19 @@ class MainSimDataControllerTest {
         }
 
     @Test
+    fun `updateLimits falls back to current identity for legacy dialog state`() =
+        runTest {
+            controller = createController()
+            val slot = 0
+            whenever(simIdentityRepository.getIdentity(slot)).thenReturn("current-sim")
+
+            controller.updateLimits(slot, 100, 1024, expectedIdentity = "")
+            testScheduler.runCurrent()
+
+            verify(simLimitsRepository).updateSimLimits("current-sim", 100, 1024, false)
+        }
+
+    @Test
     fun `toggleAutoReset failure on day read timeout sets lastOperationError`() =
         runTest {
             controller = createController()
