@@ -22,6 +22,7 @@ import com.github.djbigmuh.minutewatcher.core.domain.SimIdentityRepository
 import com.github.djbigmuh.minutewatcher.core.domain.UsageStateRepository
 import com.github.djbigmuh.minutewatcher.core.domain.UsageUseCase
 import com.github.djbigmuh.minutewatcher.core.model.ActiveSimInfo
+import com.github.djbigmuh.minutewatcher.core.model.Constants
 import com.github.djbigmuh.minutewatcher.core.model.GlobalSnapshot
 import com.github.djbigmuh.minutewatcher.core.model.IdentitySource
 import com.github.djbigmuh.minutewatcher.core.model.MigrationSkipReason
@@ -193,7 +194,16 @@ class InitialSetupWorkerTest {
     @Test
     fun `doWork retries when usage snapshot refresh times out`() =
         runTest {
-            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Timeout(mock()))
+            whenever(usageStateRepository.refresh()).thenReturn(
+                RefreshResult.Timeout(
+                    GlobalSnapshot(
+                        version = SchemaVersion(1, 0, 0),
+                        timestamp = Constants.Data.EMPTY_TIMESTAMP,
+                        simSnapshots = emptyList(),
+                        capabilities = emptyList(),
+                    ),
+                ),
+            )
 
             val result = createWorker().doWork()
 
@@ -201,6 +211,28 @@ class InitialSetupWorkerTest {
             verify(dataChangeNotifier, never()).notifyDataChanged(updateWidget = true, force = true)
             verify(workScheduler, never()).schedulePeriodicUsageCheck()
             verify(migrationFlagsRepository, never()).setInitialSetupCompleted(true)
+        }
+
+    @Test
+    fun `doWork continues with last known snapshot when refresh times out`() =
+        runTest {
+            whenever(usageStateRepository.refresh()).thenReturn(
+                RefreshResult.Timeout(
+                    GlobalSnapshot(
+                        version = SchemaVersion(1, 0, 0),
+                        timestamp = 1L,
+                        simSnapshots = emptyList(),
+                        capabilities = emptyList(),
+                    ),
+                ),
+            )
+
+            val result = createWorker().doWork()
+
+            assertEquals(ListenableWorker.Result.success(), result)
+            verify(dataChangeNotifier).notifyDataChanged(updateWidget = true, force = true)
+            verify(workScheduler).schedulePeriodicUsageCheck()
+            verify(migrationFlagsRepository).setInitialSetupCompleted(true)
         }
 
     @Test
