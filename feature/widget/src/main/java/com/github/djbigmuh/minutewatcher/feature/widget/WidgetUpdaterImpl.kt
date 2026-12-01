@@ -156,42 +156,29 @@ class WidgetUpdaterImpl
         }
 
         private suspend fun scheduleNextTailPass(owner: CompletableDeferred<WidgetUpdateResult>) {
-            val startTime = System.currentTimeMillis()
+            // Callers invoke this from NonCancellable cleanup. The mutex protects a tiny
+            // state transition, so waiting for it is safer than treating an acquisition
+            // timeout as "no tail pass" and potentially clearing a newer request.
             val nextTail =
-                withTimeoutOrNull(Constants.Flow.MUTEX_ACQUIRE_TIMEOUT_MS.milliseconds) {
-                    coalescingMutex.withLock {
-                        if (rerunRequested.compareAndSet(true, false)) {
-                            val d = pendingPass.getAndSet(null)
-                            if (d != null) {
-                                activeUpdate.set(d)
-                            } else {
-                                activeUpdate.compareAndSet(owner, null)
-                            }
-                            d
+                coalescingMutex.withLock {
+                    if (rerunRequested.compareAndSet(true, false)) {
+                        val d = pendingPass.getAndSet(null)
+                        if (d != null) {
+                            activeUpdate.set(d)
                         } else {
                             activeUpdate.compareAndSet(owner, null)
-                            null
                         }
+                        d
+                    } else {
+                        activeUpdate.compareAndSet(owner, null)
+                        null
                     }
                 }
-            if (nextTail == null) {
-                val duration = System.currentTimeMillis() - startTime
-                AppLogger.e("WidgetUpdater: scheduleNextTailPass timed out after ${duration}ms while acquiring mutex")
-                handleTailScheduleTimeout(owner)
-            } else {
+            if (nextTail != null) {
                 scope.launch(start = CoroutineStart.ATOMIC) {
                     runTailPass(nextTail)
                 }
             }
-        }
-
-        @VisibleForTesting
-        internal fun handleTailScheduleTimeout(owner: CompletableDeferred<WidgetUpdateResult>) {
-            val pending = pendingPass.getAndSet(null)
-            if (pending != null && !pending.isCompleted) {
-                pending.complete(transientFailure(wasCoalesced = true))
-            }
-            activeUpdate.compareAndSet(owner, null)
         }
 
         private fun transientFailure(wasCoalesced: Boolean): WidgetUpdateResult.Failure =
