@@ -77,7 +77,7 @@ class MainSimDataControllerTest {
             }
 
             controller.adjustRemainingMinutes(slot, 100)
-            testScheduler.advanceTimeBy(1000.milliseconds)
+            testScheduler.advanceTimeBy(1000L)
             testScheduler.runCurrent()
             testScheduler.advanceUntilIdle()
 
