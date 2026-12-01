@@ -41,6 +41,35 @@ class SnapshotAssemblerTest {
     }
 
     @Test
+    fun `assemble preserves event flags until snapshot data is loaded`() {
+        val event = DataRefreshNotifier.RefreshEvent(isManual = true, suppressWidgetUpdate = true, eventId = 7L)
+
+        val emptySnapshot =
+            assembler.assemble(
+                emptyList(),
+                event,
+                Constants.Data.EMPTY_TIMESTAMP,
+                semanticVersion,
+                semanticCapabilities,
+            ) { _, _ -> mock() }
+
+        assertFalse(emptySnapshot.isManualUpdate)
+        assertFalse(emptySnapshot.suppressWidgetUpdate)
+
+        val loadedSnapshot =
+            assembler.assemble(
+                emptyList(),
+                event,
+                1000L,
+                semanticVersion,
+                semanticCapabilities,
+            ) { _, _ -> mock() }
+
+        assertTrue(loadedSnapshot.isManualUpdate)
+        assertTrue(loadedSnapshot.suppressWidgetUpdate)
+    }
+
+    @Test
     fun `assemble clears flags for same eventId`() {
         val event = DataRefreshNotifier.RefreshEvent(isManual = true, suppressWidgetUpdate = true, eventId = 1L)
 
