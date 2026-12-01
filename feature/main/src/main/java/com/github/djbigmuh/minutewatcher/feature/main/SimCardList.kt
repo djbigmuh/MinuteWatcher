@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -30,12 +31,12 @@ fun SimCardList(
     highlightedSlot: Int? = null,
     onSetLimitDialog: (LimitDialogData) -> Unit,
     onResetUsage: (slot: Int) -> Unit,
-    onToggleAutoReset: (slot: Int, enabled: Boolean) -> Unit,
+    onToggleAutoReset: (slot: Int, identity: String, enabled: Boolean) -> Unit,
     onSetDayDialog: (DayDialogData) -> Unit,
     onSetAdjustDialog: (AdjustDialogData) -> Unit,
     onShowTrafficInfo: () -> Unit,
 ) {
-    var showResetConfirmSlot by remember { mutableStateOf<Int?>(null) }
+    var showResetConfirm by remember { mutableStateOf<ResetConfirmData?>(null) }
 
     LazyColumn(
         state = listState,
@@ -52,7 +53,7 @@ fun SimCardList(
             SimCardListRow(
                 model = model,
                 highlighted = highlightedSlot != null && highlightedSlot == model.slot,
-                onReset = { showResetConfirmSlot = model.slot },
+                onReset = { showResetConfirm = ResetConfirmData(model.slot, model.identity) },
                 onSetLimitDialog = onSetLimitDialog,
                 onToggleAutoReset = onToggleAutoReset,
                 onSetDayDialog = onSetDayDialog,
@@ -62,13 +63,13 @@ fun SimCardList(
         }
     }
 
-    showResetConfirmSlot?.let { slot ->
-        key(slot) {
+    showResetConfirm?.let { confirmData ->
+        key(confirmData) {
             ResetConfirmationDialog(
-                onDismiss = { showResetConfirmSlot = null },
+                onDismiss = { showResetConfirm = null },
                 onConfirm = {
-                    onResetUsage(slot)
-                    showResetConfirmSlot = null
+                    onResetUsage(confirmData.slot, confirmData.identity)
+                    showResetConfirm = null
                 },
             )
         }
@@ -78,6 +79,9 @@ fun SimCardList(
 /**
  * Renders a single SIM card item in the list.
  */
+@Composable
+private data class ResetConfirmData(val slot: Int, val identity: String)
+
 @Composable
 private fun SimCardListRow(
     model: SimCardUiModel,
@@ -100,22 +104,23 @@ private fun SimCardListRow(
                     model.minutesLimit,
                     model.trafficLimitMb,
                     model.rolloverEnabled,
+                    model.identity,
                 ),
             )
         },
         onResetCounters = onReset,
-        onToggleAutoReset = { enabled -> onToggleAutoReset(model.slot, enabled) },
+        onToggleAutoReset = { enabled -> onToggleAutoReset(model.slot, model.identity, enabled) },
         onEditAutoResetDay = {
-            onSetDayDialog(DayDialogData(model.slot, model.autoResetDay))
+            onSetDayDialog(DayDialogData(model.slot, model.autoResetDay, model.identity))
         },
         onAdjustMinutes = {
             onSetAdjustDialog(
-                AdjustDialogData(model.slot, model.minutesRemaining.toFloat(), true),
+                AdjustDialogData(model.slot, model.minutesRemaining.toFloat(), true, model.identity),
             )
         },
         onAdjustTraffic = {
             onSetAdjustDialog(
-                AdjustDialogData(model.slot, model.trafficRemainingGb ?: 0f, false),
+                AdjustDialogData(model.slot, model.trafficRemainingGb ?: 0f, false, model.identity),
             )
         },
         onShowTrafficInfo = onShowTrafficInfo,
