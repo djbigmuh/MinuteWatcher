@@ -133,6 +133,31 @@ class SnapshotIndexerResilienceTest : SemanticSearchManagerTestFixtures() {
         }
 
     @Test
+    fun `assistant access disabled reports failure when index cannot be cleared`() =
+        runTest(testDispatcher) {
+            whenever(appSettingsRepository.getAppSettings())
+                .thenReturn(
+                    flowOf(
+                        AppSettings(
+                            assistantAccessEnabled = false,
+                            isLoaded = true,
+                        ),
+                    ),
+                )
+            fakeWrapper.failSessionCreationWith = IllegalStateException("AppSearch unavailable")
+
+            val manager = createManager(appScope)
+            val result = manager.indexSnapshot(createSnapshotWithOneSim())
+
+            assertTrue(
+                "Failed index cleanup must not be reported as success",
+                result is SemanticSearchManager.IndexResult.ActualFailure,
+            )
+            assertTrue("Cleanup failure should be visible in tracker status", manager.status.value is TrackingStatus.Error)
+            assertEquals("No session should be created", 0, fakeWrapper.createdSessions)
+        }
+
+    @Test
     fun `error to recovery scenario with final state check`() =
         runTest(testDispatcher) {
             val manager = createManager(appScope)
