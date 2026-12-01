@@ -1,7 +1,7 @@
-• Improved call tracking and SIM attribution, including call start, end, and failed sessions.
-• Improved mobile-data tracking across SIM changes, traffic baselines, and delayed updates.
-• Made SIM identity discovery and persistence more resilient, including retrying pending migrations when a SIM becomes available.
-• Improved first-run setup, permission handling, background-work scheduling, and recovery after interruptions.
-• Refined reset and cancellation handling, notifications, and widget configuration.
-• Improved semantic snapshot indexing and cleanup of obsolete data.
-• Expanded automated coverage for SIM discovery, migration recovery, call and traffic tracking, and concurrency.
+• Improved call tracking and SIM attribution, including failed sessions.
+• Improved mobile-data tracking across SIM changes and delayed updates.
+• Strengthened SIM identity persistence and retry of pending migrations.
+• Improved first-run setup, permissions, background work, and recovery.
+• Refined reset, cancellation, notifications, and widget configuration.
+• Improved semantic indexing and cleanup of obsolete data.
+• Expanded tests for SIM discovery, migration recovery, tracking, and concurrency.
