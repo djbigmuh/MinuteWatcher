@@ -235,7 +235,7 @@ internal class MainSimDataController
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "updateLimits") {
-                        val identity = expectedIdentity ?: simIdentityRepository.getIdentity(slot)
+                        val identity = expectedIdentity?.takeIf { it.isNotBlank() } ?: simIdentityRepository.getIdentity(slot)
                         simLimitsRepository.updateSimLimits(identity, minutesLimit, trafficLimitMb, rolloverEnabled)
                     }
                 _lastOperationError.value = error
@@ -252,7 +252,7 @@ internal class MainSimDataController
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "resetUsage") {
-                        if (expectedIdentity != null) {
+                        if (!expectedIdentity.isNullOrBlank()) {
                             usageUseCase.resetCountersForIdentity(expectedIdentity)
                         } else {
                             usageUseCase.resetCounters(slot)
