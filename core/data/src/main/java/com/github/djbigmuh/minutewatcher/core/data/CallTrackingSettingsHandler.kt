@@ -42,14 +42,16 @@ internal class CallTrackingSettingsHandler
             notify: Boolean,
             callSignature: String,
         ) {
-            val incremented = simUsageRepository.incrementMinutesUsedForCall(identity, durationMinutes, callSignature)
+            simUsageRepository.incrementMinutesUsedForCall(identity, durationMinutes, callSignature)
             // This write is independently idempotent. Run it even when the minutes update
             // reports a duplicate: the previous attempt may have committed minutes and then
             // failed before recording the fallback-attribution diagnostic.
             if (isFallbackUsed) {
                 appSettingsRepository.recordInaccurateCallAttribution(callSignature)
             }
-            if (!incremented) return
+            // Notification is a separate side effect from the idempotent usage increment.
+            // Retry it even when the call signature was already counted: a previous attempt
+            // may have committed usage and then failed before notifying observers.
             if (notify) {
                 dataChangeNotifier.notifyDataChanged()
             }

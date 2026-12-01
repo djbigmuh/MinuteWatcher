@@ -110,6 +110,7 @@ class CallTrackingSettingsHandlerTest {
 
             verify(simUsageRepository, times(2)).incrementMinutesUsedForCall("id_1", 5, "1000|2000")
             verify(appSettingsRepository, times(2)).recordInaccurateCallAttribution("1000|2000")
+            verify(dataChangeNotifier).notifyDataChanged()
             verify(appSettingsRepository, never()).updateAppSettings(any())
         }
 
@@ -146,7 +147,7 @@ class CallTrackingSettingsHandlerTest {
                 callSignature = "1000|2000",
             )
 
-            verify(dataChangeNotifier, never()).notifyDataChanged()
+            verify(dataChangeNotifier).notifyDataChanged()
             verify(appSettingsRepository).recordInaccurateCallAttribution("1000|2000")
             verify(appSettingsRepository, never()).updateAppSettings(any())
         }
