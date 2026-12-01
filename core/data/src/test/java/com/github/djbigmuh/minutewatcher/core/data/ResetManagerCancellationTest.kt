@@ -131,9 +131,10 @@ class ResetManagerCancellationTest {
                 }
             }
 
-            val job = launch {
-                resetManager.performAutoReset(false)
-            }
+            val job =
+                launch {
+                    resetManager.performAutoReset(false)
+                }
 
             withTimeoutOrNull(30.seconds) { reachedCheck.await() }
                 ?: throw AssertionError("Timed out waiting for reachedCheck")
