@@ -1,4 +1,4 @@
-﻿package com.github.djbigmuh.minutewatcher.core.data
+package com.github.djbigmuh.minutewatcher.core.data
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -66,6 +66,18 @@ class WorkSchedulerTest {
         val updatedWorkInfos = workManager.getWorkInfosForUniqueWork(WorkScheduler.INITIAL_SETUP_WORK_NAME).get()
         val activeWork = updatedWorkInfos.first { it.state != WorkInfo.State.CANCELLED }
         assertEquals(firstWorkId, activeWork.id)
+    }
+
+    @Test
+    fun `scheduleInitialSetup appendIfRunning queues retry behind current work`() {
+        workScheduler.scheduleInitialSetup(force = false).result.get()
+
+        workScheduler.scheduleInitialSetup(appendIfRunning = true).result.get()
+
+        val workInfos = workManager.getWorkInfosForUniqueWork(WorkScheduler.INITIAL_SETUP_WORK_NAME).get()
+        assertEquals(2, workInfos.size)
+        assertEquals(1, workInfos.count { it.state == WorkInfo.State.BLOCKED })
+        assertEquals(1, workInfos.count { it.state != WorkInfo.State.BLOCKED })
     }
 
     @Test

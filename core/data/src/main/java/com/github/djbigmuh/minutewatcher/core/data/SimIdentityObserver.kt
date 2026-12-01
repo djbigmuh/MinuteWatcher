@@ -4,6 +4,7 @@ import com.github.djbigmuh.minutewatcher.core.android.util.SimCardMapper
 import com.github.djbigmuh.minutewatcher.core.common.di.ApplicationScope
 import com.github.djbigmuh.minutewatcher.core.common.util.AppLogger
 import com.github.djbigmuh.minutewatcher.core.common.util.observeWithRetry
+import com.github.djbigmuh.minutewatcher.core.domain.MigrationFlagsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SeedResolutionResult
 import com.github.djbigmuh.minutewatcher.core.domain.SimIdentitySeedRepository
 import com.github.djbigmuh.minutewatcher.core.domain.TrackingStatusProvider
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -64,6 +66,8 @@ internal class SimIdentityObserver
         private val migrationService: IdentityMigrationService,
         @ApplicationScope private val scope: CoroutineScope,
         private val cache: SimIdentityCache,
+        private val migrationFlagsRepository: MigrationFlagsRepository,
+        private val workScheduler: WorkScheduler,
     ) : TrackingStatusProvider {
         override val key: TrackingKey = TrackingKey.SIM_DISCOVERY
 
@@ -88,6 +92,7 @@ internal class SimIdentityObserver
         private val lastSeedRef = AtomicReference<SeedResult?>(null)
         private val lastEphemeralSeed = AtomicReference<String?>(null)
         private val migrationTriggered = AtomicBoolean(false)
+        private val pendingMigrationSetupScheduled = AtomicBoolean(false)
 
         override suspend fun recover() {
             if (!isObservationInitialized.get()) {
@@ -228,6 +233,7 @@ internal class SimIdentityObserver
                                         if (result is SimDiscoveryResult.Available) {
                                             lastKnownGood.set(result.sims)
                                             checkAndTriggerMigration(seed, result.sims)
+                                            schedulePendingMigrationSetup(result.sims)
                                         }
                                         val shouldRetry = handleDiscoveryResult(result, lastKnownGood)
                                         shouldContinue = shouldRetry
@@ -314,6 +320,46 @@ internal class SimIdentityObserver
                             }
                         }
                 }.distinctUntilChanged()
+
+        /**
+         * Re-runs initial setup when SIM discovery recovers while legacy migration is pending.
+         *
+         * APPEND_OR_REPLACE is important here: discovery can recover while the original setup
+         * worker is still running with an empty SIM snapshot. In that case the retry must be
+         * queued behind the current worker rather than discarded by KEEP.
+         */
+        private fun schedulePendingMigrationSetup(sims: List<ActiveSimInfo>) {
+            if (sims.isEmpty() || !pendingMigrationSetupScheduled.compareAndSet(false, true)) return
+
+            scope.launch {
+                try {
+                    val migrationPending =
+                        withTimeoutOrNull(Constants.Flow.LONG_TIMEOUT_MS.milliseconds) {
+                            val v1Completed = migrationFlagsRepository.isMigrationV1Completed().first()
+                            val stabilityCompleted =
+                                migrationFlagsRepository.isMigrationIdentityStabilityCompleted().first()
+                            !v1Completed || !stabilityCompleted
+                        }
+
+                    if (migrationPending == true) {
+                        workScheduler.scheduleInitialSetup(appendIfRunning = true)
+                        AppLogger.d("SimIdentityObserver: queued setup retry after SIM discovery for pending migration")
+                    }
+                    // Allow a later SIM topology change to schedule another retry if this run
+                    // still cannot complete migration.
+                    pendingMigrationSetupScheduled.set(false)
+                } catch (e: CancellationException) {
+                    pendingMigrationSetupScheduled.set(false)
+                    throw e
+                } catch (e: IOException) {
+                    pendingMigrationSetupScheduled.set(false)
+                    AppLogger.e("SimIdentityObserver: failed to read migration flags after SIM discovery", e)
+                } catch (e: IllegalStateException) {
+                    pendingMigrationSetupScheduled.set(false)
+                    AppLogger.e("SimIdentityObserver: failed to enqueue setup retry after SIM discovery", e)
+                }
+            }
+        }
 
         private suspend fun FlowCollector<List<ActiveSimInfo>>.enterTerminalDiscoveryFailure(
             message: String,

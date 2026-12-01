@@ -38,6 +38,7 @@ class WorkScheduler
         fun scheduleInitialSetup(
             force: Boolean = false,
             triggeredByBoot: Boolean = false,
+            appendIfRunning: Boolean = false,
         ): Operation {
             val inputData =
                 Data
@@ -54,7 +55,12 @@ class WorkScheduler
                         TimeUnit.SECONDS,
                     ).build()
 
-            val policy = if (force) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
+            val policy =
+                when {
+                    force -> ExistingWorkPolicy.REPLACE
+                    appendIfRunning -> ExistingWorkPolicy.APPEND_OR_REPLACE
+                    else -> ExistingWorkPolicy.KEEP
+                }
 
             // By default, we use KEEP to avoid canceling and restarting migrations/setup
             // on every activity recreation (e.g., screen rotation).

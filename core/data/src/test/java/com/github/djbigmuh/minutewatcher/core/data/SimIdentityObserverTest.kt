@@ -1,10 +1,11 @@
-﻿package com.github.djbigmuh.minutewatcher.core.data
+package com.github.djbigmuh.minutewatcher.core.data
 
 import com.github.djbigmuh.minutewatcher.core.common.testing.MainDispatcherRule
 import com.github.djbigmuh.minutewatcher.core.common.util.AppLogger
 import com.github.djbigmuh.minutewatcher.core.common.util.Logger
 import com.github.djbigmuh.minutewatcher.core.common.util.resetAppLoggerForTest
 import com.github.djbigmuh.minutewatcher.core.domain.AppSettingsRepository
+import com.github.djbigmuh.minutewatcher.core.domain.MigrationFlagsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SeedResolutionResult
 import com.github.djbigmuh.minutewatcher.core.domain.SimIdentitySeedRepository
 import com.github.djbigmuh.minutewatcher.core.model.ActiveSimInfo
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -59,6 +61,8 @@ class SimIdentityObserverTest {
     private val mockSimProvider: MockSimProvider = mock()
     private val fetcher: ActiveSimsFetcher = mock()
     private val migrationService: IdentityMigrationService = mock()
+    private val migrationFlagsRepository: MigrationFlagsRepository = mock()
+    private val workScheduler: WorkScheduler = mock()
     private val cache: SimIdentityCache = SimIdentityCache(mock())
 
     private fun createObserver(scope: CoroutineScope) =
@@ -69,6 +73,8 @@ class SimIdentityObserverTest {
             migrationService = migrationService,
             scope = scope,
             cache = cache,
+            migrationFlagsRepository = migrationFlagsRepository,
+            workScheduler = workScheduler,
         )
 
     @Before
@@ -79,6 +85,8 @@ class SimIdentityObserverTest {
             whenever(seedRepository.seedFlow).thenReturn(MutableStateFlow("test_seed"))
             whenever(seedRepository.getOrCreateSeedOrEphemeralFallback(any()))
                 .thenReturn(SeedResolutionResult.Persistent("test_seed"))
+            whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(true))
+            whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(true))
             whenever(seedRepository.getOrCreateEphemeralSeed(any()))
                 .thenAnswer { (it.arguments[0] as () -> String).invoke() }
 
@@ -91,6 +99,39 @@ class SimIdentityObserverTest {
                     awaitCancellation()
                 },
             )
+        }
+
+    @Test
+    fun `active SIM discovery schedules setup when migration is pending`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(false))
+            whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(false))
+            val sims =
+                listOf(
+                    ActiveSimInfo(
+                        SimIdentity("pending-migration-id", 1, 0, IdentitySource.ICCID, isStable = true),
+                        0,
+                        1,
+                        "icc",
+                        "SIM",
+                        "Carrier",
+                        isDefaultData = true,
+                        isDefaultVoice = true,
+                    ),
+                )
+            whenever(fetcher.fetchActiveSimsWithRetry(any())).thenReturn(SimDiscoveryResult.Available(sims))
+
+            val observer = createObserver(backgroundScope)
+            val job = launch { observer.activeSimsCache.collect {} }
+            advanceTimeBy(2.seconds)
+            runCurrent()
+
+            verify(workScheduler).scheduleInitialSetup(
+                force = false,
+                triggeredByBoot = false,
+                appendIfRunning = true,
+            )
+            job.cancel()
         }
 
     @Test
@@ -206,6 +247,8 @@ class SimIdentityObserverTest {
                     migrationService,
                     backgroundScope,
                     cache,
+                    migrationFlagsRepository,
+                    workScheduler,
                 )
             val emissions = mutableListOf<SeedResult>()
             val job = launch { observer.seedFlow.collect { emissions.add(it) } }
@@ -248,7 +291,10 @@ class SimIdentityObserverTest {
                     migrationService,
                     backgroundScope,
                     cache,
+                    migrationFlagsRepository,
+                    workScheduler,
                 )
+
             val job = launch { observer.activeSimsCache.collect {} }
 
             // 1. Ensure Fallback
@@ -324,7 +370,10 @@ class SimIdentityObserverTest {
                     migrationService,
                     backgroundScope,
                     cache,
+                    migrationFlagsRepository,
+                    workScheduler,
                 )
+
             val emissions = mutableListOf<SeedResult>()
             val job = launch { observer.seedFlow.collect { emissions.add(it) } }
 
@@ -405,6 +454,8 @@ class SimIdentityObserverTest {
                         migrationService,
                         backgroundScope,
                         cache,
+                        migrationFlagsRepository,
+                        workScheduler,
                     )
 
                 val sims =

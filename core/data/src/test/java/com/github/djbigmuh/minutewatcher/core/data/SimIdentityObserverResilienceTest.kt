@@ -1,8 +1,9 @@
-﻿package com.github.djbigmuh.minutewatcher.core.data
+package com.github.djbigmuh.minutewatcher.core.data
 
 import com.github.djbigmuh.minutewatcher.core.common.testing.MainDispatcherRule
 import com.github.djbigmuh.minutewatcher.core.common.util.initTestLogger
 import com.github.djbigmuh.minutewatcher.core.domain.AppSettingsRepository
+import com.github.djbigmuh.minutewatcher.core.domain.MigrationFlagsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SeedResolutionResult
 import com.github.djbigmuh.minutewatcher.core.domain.SimIdentitySeedRepository
 import com.github.djbigmuh.minutewatcher.core.model.ActiveSimInfo
@@ -17,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -49,6 +51,8 @@ class SimIdentityObserverResilienceTest {
     private val fetcher: ActiveSimsFetcher = mock()
     private val cache: SimIdentityCache = mock()
     private val migrationService: IdentityMigrationService = mock()
+    private val migrationFlagsRepository: MigrationFlagsRepository = mock()
+    private val workScheduler: WorkScheduler = mock()
 
     private lateinit var observer: SimIdentityObserver
     private val triggerFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -61,6 +65,8 @@ class SimIdentityObserverResilienceTest {
             migrationService = migrationService,
             scope = scope,
             cache = cache,
+            migrationFlagsRepository = migrationFlagsRepository,
+            workScheduler = workScheduler,
         )
 
     @Before
@@ -69,6 +75,8 @@ class SimIdentityObserverResilienceTest {
         whenever(mockSimProvider.getMockSims(any())).thenReturn(null)
         whenever(appSettingsRepository.observeAppSettings()).thenReturn(MutableStateFlow(AppSettings()))
         whenever(seedRepository.seedFlow).thenReturn(MutableStateFlow("test_seed"))
+        whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(true))
+        whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(true))
         seedRepository.stub {
             on { getOrCreateSeedOrEphemeralFallback(any()) } doReturn SeedResolutionResult.Persistent("test_seed")
         }

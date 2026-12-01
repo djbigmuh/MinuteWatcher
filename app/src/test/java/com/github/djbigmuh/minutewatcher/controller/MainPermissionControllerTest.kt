@@ -49,7 +49,7 @@ class MainPermissionControllerTest {
                 set(Operation.SUCCESS)
             }
         whenever(enqueueOperation.result).thenReturn(enqueueFuture)
-        whenever(workScheduler.scheduleInitialSetup(any(), any())).thenReturn(enqueueOperation)
+        whenever(workScheduler.scheduleInitialSetup(any(), any(), any())).thenReturn(enqueueOperation)
     }
 
     @Test
@@ -97,7 +97,7 @@ class MainPermissionControllerTest {
             )
 
             advanceUntilIdle()
-            verify(workScheduler).scheduleInitialSetup(any(), any())
+            verify(workScheduler).scheduleInitialSetup(any(), any(), any())
             assertFalse("Startup must not automatically request notification permission", notificationAutoRequest)
         }
 
@@ -122,7 +122,7 @@ class MainPermissionControllerTest {
 
             advanceUntilIdle()
 
-            verify(workScheduler).scheduleInitialSetup(eq(false), eq(false))
+            verify(workScheduler).scheduleInitialSetup(eq(false), eq(false), eq(false))
         }
 
     @Test
@@ -138,7 +138,7 @@ class MainPermissionControllerTest {
                 }
             val failedOperation: Operation = mock()
             whenever(failedOperation.result).thenReturn(failedFuture)
-            whenever(workScheduler.scheduleInitialSetup(any(), any())).thenReturn(failedOperation)
+            whenever(workScheduler.scheduleInitialSetup(any(), any(), any())).thenReturn(failedOperation)
 
             controller.checkPermissionsAndInit(
                 scope = this,
@@ -151,7 +151,7 @@ class MainPermissionControllerTest {
             )
 
             advanceUntilIdle()
-            verify(workScheduler).scheduleInitialSetup(any(), any())
+            verify(workScheduler).scheduleInitialSetup(any(), any(), any())
         }
 
     @Test
@@ -196,7 +196,7 @@ class MainPermissionControllerTest {
             advanceUntilIdle()
 
             // Should schedule setup because check timed out (null result)
-            verify(workScheduler).scheduleInitialSetup(eq(false), eq(false))
+            verify(workScheduler).scheduleInitialSetup(eq(false), eq(false), eq(false))
         }
 
     @Test
