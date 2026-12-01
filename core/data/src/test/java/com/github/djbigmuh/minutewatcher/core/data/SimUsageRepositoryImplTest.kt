@@ -192,6 +192,8 @@ class SimUsageRepositoryImplTest {
 
             // 1. Initialize
             repository.resetSimUsageIfDue(identity, autoResetDay = 1, nowMillis = now)
+            val initialUsage = repository.getSimUsage(identity).first()
+            repository.setLastTotalBytes(identity, 12345L, initialUsage.lastResetDate)
 
             // 2. Next month
             val nextMonth = now + 32 * 24 * 3600 * 1000L
@@ -200,6 +202,7 @@ class SimUsageRepositoryImplTest {
             assertTrue("Should perform reset in next period", result)
             val usage = repository.getSimUsage(identity).first()
             assertEquals(0, usage.minutesUsed)
+            assertEquals(-1L, repository.getLastTotalBytes(identity).first())
 
             val lastReset = usage.lastResetDate
             assertEquals(nextMonth, lastReset)
@@ -317,12 +320,15 @@ class SimUsageRepositoryImplTest {
             // 1. Setup limit, usage and rollover
             limitsRepo.updateSimLimits(identity, 100, 1024, rolloverEnabled = true)
             repository.updateSimStats(identity, minutesUsed = 80, trafficUsedMb = 512f, manualAdjustment = 0)
+            val beforeReset = repository.getSimUsage(identity).first()
+            repository.setLastTotalBytes(identity, 98765L, beforeReset.lastResetDate)
 
             // 2. Perform MANUAL reset
             repository.resetSimUsageManual(identity)
 
-            // 3. Verify EVERYTHING is cleared
+            // 3. Verify EVERYTHING is cleared, including the previous window's byte baseline
             val usage = repository.getSimUsage(identity).first()
+            assertEquals(-1L, repository.getLastTotalBytes(identity).first())
             assertEquals(0, usage.minutesUsed)
             assertEquals(0f, usage.trafficUsedMb, 0.001f)
             assertEquals(0, usage.manualAdjustment)
