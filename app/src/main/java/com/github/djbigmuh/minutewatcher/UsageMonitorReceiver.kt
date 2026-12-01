@@ -23,6 +23,7 @@ open class UsageMonitorReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
+        eventElapsedRealtime: Long,
     ) {
         val action = intent.action
 
@@ -30,10 +31,11 @@ open class UsageMonitorReceiver : BroadcastReceiver() {
             return
         }
 
+        val eventElapsedRealtime = captureEventElapsedRealtime()
         goAsyncWithScope(context, acquirePendingResult(), dispatcher = asyncDispatcher()) { appContext ->
             @Suppress("TooGenericExceptionCaught")
             try {
-                processPhoneStateChange(appContext, intent)
+                processPhoneStateChange(appContext, intent, eventElapsedRealtime)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -49,13 +51,16 @@ open class UsageMonitorReceiver : BroadcastReceiver() {
     @VisibleForTesting
     protected open fun asyncDispatcher(): CoroutineDispatcher? = null
 
+    @VisibleForTesting
+    protected open fun captureEventElapsedRealtime(): Long = SystemClock.elapsedRealtime()
+
     /**
      * Processes the phone state change and enqueues a [CallEventWorker] to handle it.
      *
      * - All call events are processed in a single global unique chain [UNIQUE_WORK_NAME] using
      *   [ExistingWorkPolicy.APPEND_OR_REPLACE] to preserve reception order.
-     * - Event timestamp is captured in input data via [SystemClock.elapsedRealtime], ensuring
-     *   execution delay or retries do not distort call duration calculations.
+     * - Event timestamp is captured synchronously in [onReceive] before dispatching async work,
+     *   ensuring scheduling delay or retries do not distort call duration calculations.
      * - On [androidx.work.ListenableWorker.Result.retry], enqueued subsequent events wait for the
      *   current worker to complete, preserving processing order.
      * - If a worker finishes with [androidx.work.ListenableWorker.Result.failure], WorkManager cancels
@@ -90,7 +95,7 @@ open class UsageMonitorReceiver : BroadcastReceiver() {
                 .Builder()
                 .putString(CallEventWorker.EXTRA_STATE, state)
                 .putInt(CallEventWorker.EXTRA_SUB_ID, subId)
-                .putLong(CallEventWorker.EXTRA_EVENT_ELAPSED_REALTIME, SystemClock.elapsedRealtime())
+                .putLong(CallEventWorker.EXTRA_EVENT_ELAPSED_REALTIME, eventElapsedRealtime)
                 .build()
 
         val workRequest =
