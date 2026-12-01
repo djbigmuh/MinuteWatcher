@@ -49,7 +49,9 @@ internal class CallTrackingSettingsHandler
             if (isFallbackUsed) {
                 appSettingsRepository.recordInaccurateCallAttribution(callSignature)
             }
-            if (!incremented) return
+            // Notification is a separate side effect from the idempotent usage increment.
+            // Retry it even when the call signature was already counted: a previous attempt
+            // may have committed usage and then failed before notifying observers.
             if (notify) {
                 dataChangeNotifier.notifyDataChanged()
             }
