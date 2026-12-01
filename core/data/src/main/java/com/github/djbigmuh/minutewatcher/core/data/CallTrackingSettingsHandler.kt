@@ -31,8 +31,9 @@ internal class CallTrackingSettingsHandler
         /**
          * Writes call duration for the specified SIM identity.
          *
-         * The call signature ensures idempotency; if a call with the given signature was already recorded,
-         * no further updates or notifications are performed.
+         * The call signature prevents duplicate usage increments. The fallback-attribution diagnostic is
+         * independently idempotent and is still attempted for duplicate signatures to recover from a
+         * previous partial failure.
          */
         suspend fun writeCallDuration(
             identity: String,
