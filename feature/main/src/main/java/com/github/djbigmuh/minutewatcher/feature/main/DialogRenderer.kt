@@ -106,8 +106,8 @@ fun DialogRenderer(
 private fun LimitDialog(
     data: LimitDialogData?,
     onDismiss: () -> Unit,
-    onConfirm: (slot: Int, min: Int, traf: Int, rollover: Boolean) -> Unit,
-    onReset: (slot: Int) -> Unit,
+    onConfirm: (slot: Int, identity: String, min: Int, traf: Int, rollover: Boolean) -> Unit,
+    onReset: (slot: Int, identity: String) -> Unit,
 ) {
     data?.let {
         key(it) {
@@ -133,7 +133,7 @@ private fun LimitDialog(
 private fun DayDialog(
     data: DayDialogData?,
     onDismiss: () -> Unit,
-    onDaySelected: (slot: Int, day: Int) -> Unit,
+    onDaySelected: (slot: Int, identity: String, day: Int) -> Unit,
 ) {
     data?.let {
         key(it) {
@@ -154,8 +154,8 @@ private fun DayDialog(
 private fun AdjustDialog(
     data: AdjustDialogData?,
     onDismiss: () -> Unit,
-    onConfirmMinutes: (slot: Int, value: Int) -> Unit,
-    onConfirmTraffic: (slot: Int, value: Float) -> Unit,
+    onConfirmMinutes: (slot: Int, identity: String, value: Int) -> Unit,
+    onConfirmTraffic: (slot: Int, identity: String, value: Float) -> Unit,
 ) {
     data?.let {
         key(it) {
