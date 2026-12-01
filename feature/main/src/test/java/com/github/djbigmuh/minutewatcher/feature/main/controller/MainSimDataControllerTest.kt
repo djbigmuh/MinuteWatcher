@@ -91,17 +91,17 @@ class MainSimDataControllerTest {
         runTest {
             controller = createController()
             val slot = 0
-            val identity = "captured-sim"
+            
 
-            whenever(usageUseCase.resetCountersForIdentity(identity)).thenAnswer {
+            whenever(usageUseCase.resetCounters(slot)).thenAnswer {
                 throw IOException("Reset write outcome is uncertain")
             }
 
-            controller.resetUsage(slot, identity)
+            controller.resetUsage(slot)
             testScheduler.runCurrent()
             testScheduler.advanceUntilIdle()
 
-            verify(usageUseCase).resetCountersForIdentity(identity)
+            verify(usageUseCase).resetCounters(slot)
             assertEquals(R.string.error_operation_failed_retry, controller.lastOperationError.value?.messageRes)
         }
 
