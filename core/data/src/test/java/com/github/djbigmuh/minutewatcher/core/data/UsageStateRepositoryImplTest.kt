@@ -274,7 +274,10 @@ class UsageStateRepositoryImplTest {
 
             val result = repository.refresh()
 
-            assertTrue("Refresh must time out until a valid snapshot is loaded, was $result", result is RefreshResult.Timeout)
+            assertTrue(
+                "Refresh must time out until a valid snapshot is loaded, was $result",
+                result is RefreshResult.Timeout,
+            )
             assertEquals(
                 Constants.Data.EMPTY_TIMESTAMP,
                 (result as RefreshResult.Timeout).snapshot.timestamp,
