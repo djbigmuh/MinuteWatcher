@@ -22,6 +22,33 @@ class MainSimRefreshControllerTest {
     private val testDispatcher = StandardTestDispatcher()
 
     @Test
+    fun `duplicate manual refresh does not complete while first manual refresh is running`() =
+        runTest(testDispatcher) {
+            val snapshot = GlobalSnapshot(SchemaVersion(1, 0, 0), 1000L, emptyList(), emptyList())
+            val refreshDeferred = CompletableDeferred<RefreshResult>()
+            var completeCount = 0
+            val fakeRepository =
+                object : UsageStateRepository by mock() {
+                    override suspend fun refresh(): RefreshResult =
+                        withTimeoutOrNull(30.seconds) { refreshDeferred.await() }
+                            ?: throw AssertionError("Timed out waiting for refreshDeferred in fakeRepository")
+                }
+            val controller = MainSimRefreshController(usageUseCase, fakeRepository, testDispatcher)
+
+            controller.refreshSimCardsNow(this, onNotifyChanged = {}, onComplete = { completeCount++ })
+            testScheduler.runCurrent()
+            controller.refreshSimCardsNow(this, onNotifyChanged = {}, onComplete = { completeCount++ })
+            testScheduler.runCurrent()
+
+            assertTrue("Duplicate manual refresh must not complete the active request", completeCount == 0)
+
+            refreshDeferred.complete(RefreshResult.Success(snapshot))
+            testScheduler.runCurrent()
+
+            assertTrue("Only the owning manual refresh should complete", completeCount == 1)
+        }
+
+    @Test
     fun `refreshSimCardsInternal returns SkippedAlreadyInProgress on contention`() =
         runTest(testDispatcher) {
             val snapshot = GlobalSnapshot(SchemaVersion(1, 0, 0), 1000L, emptyList(), emptyList())
