@@ -228,7 +228,16 @@ class WidgetSettingsRepository
         ) {
             try {
                 val identity = simIdentityRepository.getIdentity(slot)
-                simSettingsMap[identity] = simSettings
+                val expectedIdentity = simSettings.lastKnownIdentity
+                if (!expectedIdentity.isNullOrBlank() && expectedIdentity != identity) {
+                    AppLogger.w(
+                        "saveSimSettings: SIM identity changed in slot $slot; skipping stale settings " +
+                            "for $expectedIdentity",
+                    )
+                    failedSlots.add(slot)
+                } else {
+                    simSettingsMap[identity] = simSettings
+                }
             } catch (e: SeedUnavailableException) {
                 AppLogger.w(
                     "saveSimSettings: seed unavailable for slot $slot. " +
