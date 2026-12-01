@@ -87,8 +87,11 @@ internal class ActiveSimsFetcher
                 persistence.saveSimIdentitiesInfo(identities)
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: IOException) {
+                // Storage failures must reach fetchActiveSimsWithRetry so identity metadata is retried.
+                throw e
             } catch (e: Exception) {
-                // Operation must complete without propagating exception for active SIMs fetcher stability.
+                // Non-storage metadata errors must not prevent discovery from returning active SIMs.
                 AppLogger.e("ActiveSimsFetcher: non-terminal error saving identities, continuing", e)
             }
 
