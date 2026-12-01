@@ -1,0 +1,2 @@
+• Improved recovery of pending data migrations when an active SIM becomes available.
+• Improved reliability of initial setup scheduling and retries.
