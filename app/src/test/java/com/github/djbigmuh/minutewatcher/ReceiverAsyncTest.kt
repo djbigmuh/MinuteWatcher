@@ -3,6 +3,7 @@
 import android.content.BroadcastReceiver
 import android.content.Context
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -25,8 +26,6 @@ import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.milliseconds
 
 @RunWith(RobolectricTestRunner::class)
@@ -107,19 +106,19 @@ class ReceiverAsyncTest {
     fun `goAsyncWithScope executes block when dispatcher is null and entry point unavailable`() =
         runTest(testDispatcher) {
             val mockPendingResult: BroadcastReceiver.PendingResult = mock()
-            val latch = CountDownLatch(1)
+            val blockCompleted = CompletableDeferred<Unit>()
 
-            withTimeout(5_000.milliseconds) {
+            val job =
                 goAsyncWithScope(context, mockPendingResult, dispatcher = null) {
-                    latch.countDown()
+                    blockCompleted.complete(Unit)
                 }
-                val executed = latch.await(2, TimeUnit.SECONDS)
-                assertTrue(
-                    "Async block should execute on fallback dispatcher when entry point is unavailable",
-                    executed,
-                )
-                verify(mockPendingResult, Mockito.timeout(2_000).times(1)).finish()
+
+            withTimeout(2_000.milliseconds) {
+                blockCompleted.await()
+                job.join()
             }
+
+            verify(mockPendingResult, Mockito.times(1)).finish()
         }
 
     @Test
@@ -146,14 +145,18 @@ class ReceiverAsyncTest {
             val mockAppContext: Context = mock()
             whenever(nonHiltContext.applicationContext).thenReturn(mockAppContext)
 
-            val latch = CountDownLatch(1)
-            goAsyncWithScope(nonHiltContext, mockPendingResult, dispatcher = null) {
-                latch.countDown()
+            val blockCompleted = CompletableDeferred<Unit>()
+            val job =
+                goAsyncWithScope(nonHiltContext, mockPendingResult, dispatcher = null) {
+                    blockCompleted.complete(Unit)
+                }
+
+            withTimeout(3_000.milliseconds) {
+                blockCompleted.await()
+                job.join()
             }
 
-            val executed = latch.await(3, TimeUnit.SECONDS)
-
-            assertTrue("Block should execute on fallback dispatcher", executed)
-            verify(mockPendingResult, Mockito.timeout(3_000).times(1)).finish()
+            assertTrue("Block should execute on fallback dispatcher", blockCompleted.isCompleted)
+            verify(mockPendingResult, times(1)).finish()
         }
 }
