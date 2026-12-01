@@ -512,6 +512,41 @@ class InitialSetupWorkerTest {
         }
 
     @Test
+    fun `doWork defers migration after max attempts when actual migration throws IOException`() =
+        runTest {
+            val worker =
+                TestListenableWorkerBuilder<InitialSetupWorker>(context)
+                    .setRunAttemptCount(2)
+                    .setWorkerFactory(
+                        object : WorkerFactory() {
+                            override fun createWorker(
+                                appContext: Context,
+                                workerClassName: String,
+                                workerParameters: WorkerParameters,
+                            ): ListenableWorker = InitialSetupWorker(appContext, workerParameters, deps)
+                        },
+                    ).build()
+
+            whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(value = false))
+            whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(value = false))
+            val identity = SimIdentity("icc_123", 1, 0, IdentitySource.ICCID, isStable = true)
+            val activeSim =
+                ActiveSimInfo(identity, 0, 1, "123", "MTS", "MTS", isDefaultData = true, isDefaultVoice = true)
+            whenever(simIdentityRepository.observeActiveSims()).thenReturn(MutableStateFlow(listOf(activeSim)))
+            whenever(permissionManager.hasPhoneStatePermission()).thenReturn(true)
+            Shadows.shadowOf(context as Application).grantPermissions(Manifest.permission.READ_PHONE_STATE)
+            whenever(migrationService.migrateLegacyData(any())).thenAnswer { throw IOException("Disk read error") }
+
+            val result = worker.doWork()
+
+            assertEquals(ListenableWorker.Result.success(), result)
+            verify(migrationFlagsRepository).setMigrationV1Skipped(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
+            verify(migrationService, never()).markSchemaCurrent()
+            verify(migrationFlagsRepository, never()).setMigrationV1Completed(completed = true)
+            verify(migrationFlagsRepository).setInitialSetupCompleted(true)
+        }
+
+    @Test
     fun `doWork defers migration flags after max attempts with partial failure`() =
         runTest {
             val worker =
