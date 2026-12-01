@@ -187,12 +187,13 @@ class ResetManager
                     lastResetCheck.remove(identity, nowElapsed)
                 }
                 return result
-            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-                // A timeout means this check did not finish; do not suppress the retry for 45 minutes.
-                lastResetCheck.remove(identity, nowElapsed)
-                throw e
             } catch (e: CancellationException) {
-                // Preserve cooldown for caller-driven cancellation to prevent duplicate partial work.
+                if (e is kotlinx.coroutines.TimeoutCancellationException) {
+                    // A timeout means this check did not finish; do not suppress the retry for 45 minutes.
+                    lastResetCheck.remove(identity, nowElapsed)
+                } else {
+                    // Preserve cooldown for caller-driven cancellation to prevent duplicate partial work.
+                }
                 throw e
             } catch (e: Exception) {
                 // Failed checks (including IO errors) must remain eligible for immediate retry.
