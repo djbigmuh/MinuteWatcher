@@ -24,6 +24,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
@@ -360,20 +361,29 @@ class UsageCheckWorker
          */
         private suspend fun resetStaleMinutesFlags(identity: String) {
             val low =
-                deps.simNotificationFlagsRepository.getNotifiedLowMinutes(identity).firstWithTimeout()
-                    ?: throw IOException("Timeout reading low minutes notification flag for $identity")
+                deps.simNotificationFlagsRepository.readNotificationFlag(
+                    deps.simNotificationFlagsRepository.getNotifiedLowMinutes(identity),
+                    "$label",
+                    identity,
+                )
             if (low) {
                 deps.simNotificationFlagsRepository.setNotifiedLowMinutes(identity, false)
             }
             val critical =
-                deps.simNotificationFlagsRepository.getNotifiedCriticalMinutes(identity).firstWithTimeout()
-                    ?: throw IOException("Timeout reading critical minutes notification flag for $identity")
+                deps.simNotificationFlagsRepository.readNotificationFlag(
+                    deps.simNotificationFlagsRepository.getNotifiedCriticalMinutes(identity),
+                    "$label",
+                    identity,
+                )
             if (critical) {
                 deps.simNotificationFlagsRepository.setNotifiedCriticalMinutes(identity, false)
             }
             val exhausted =
-                deps.simNotificationFlagsRepository.getNotifiedExhaustedMinutes(identity).firstWithTimeout()
-                    ?: throw IOException("Timeout reading exhausted minutes notification flag for $identity")
+                deps.simNotificationFlagsRepository.readNotificationFlag(
+                    deps.simNotificationFlagsRepository.getNotifiedExhaustedMinutes(identity),
+                    "$label",
+                    identity,
+                )
             if (exhausted) {
                 deps.simNotificationFlagsRepository.setNotifiedExhaustedMinutes(identity, false)
             }
@@ -385,24 +395,41 @@ class UsageCheckWorker
          */
         private suspend fun resetStaleTrafficFlags(identity: String) {
             val low =
-                deps.simNotificationFlagsRepository.getNotifiedLowTraffic(identity).firstWithTimeout()
-                    ?: throw IOException("Timeout reading low traffic notification flag for $identity")
+                deps.simNotificationFlagsRepository.readNotificationFlag(
+                    deps.simNotificationFlagsRepository.getNotifiedLowTraffic(identity),
+                    "$label",
+                    identity,
+                )
             if (low) {
                 deps.simNotificationFlagsRepository.setNotifiedLowTraffic(identity, false)
             }
             val critical =
-                deps.simNotificationFlagsRepository.getNotifiedCriticalTraffic(identity).firstWithTimeout()
-                    ?: throw IOException("Timeout reading critical traffic notification flag for $identity")
+                deps.simNotificationFlagsRepository.readNotificationFlag(
+                    deps.simNotificationFlagsRepository.getNotifiedCriticalTraffic(identity),
+                    "$label",
+                    identity,
+                )
             if (critical) {
                 deps.simNotificationFlagsRepository.setNotifiedCriticalTraffic(identity, false)
             }
             val exhausted =
-                deps.simNotificationFlagsRepository.getNotifiedExhaustedTraffic(identity).firstWithTimeout()
-                    ?: throw IOException("Timeout reading exhausted traffic notification flag for $identity")
+                deps.simNotificationFlagsRepository.readNotificationFlag(
+                    deps.simNotificationFlagsRepository.getNotifiedExhaustedTraffic(identity),
+                    "$label",
+                    identity,
+                )
             if (exhausted) {
                 deps.simNotificationFlagsRepository.setNotifiedExhaustedTraffic(identity, false)
             }
         }
+
+        private suspend fun readNotificationFlag(
+            flagFlow: Flow<Boolean>,
+            flagName: String,
+            identity: String,
+        ): Boolean =
+            flagFlow.firstWithTimeout()
+                ?: throw IOException("Timeout reading $flagName notification flag for $identity")
 
         /**
          * Handles usage level check and notification escalation for minutes and traffic.
