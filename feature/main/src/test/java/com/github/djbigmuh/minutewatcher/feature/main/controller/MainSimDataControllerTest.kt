@@ -72,7 +72,8 @@ class MainSimDataControllerTest {
         runTest {
             controller = createController()
             val slot = 0
-            whenever(usageUseCase.adjustMinutes(eq(slot), any())).thenAnswer {
+            whenever(simIdentityRepository.getIdentity(slot)).thenReturn("sim_0")
+            whenever(usageUseCase.adjustMinutesForIdentity("sim_0", 100)).thenAnswer {
                 throw IOException("Storage error")
             }
 
