@@ -44,6 +44,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
@@ -92,6 +93,8 @@ internal class SimIdentityObserver
         private val lastSeedRef = AtomicReference<SeedResult?>(null)
         private val lastEphemeralSeed = AtomicReference<String?>(null)
         private val migrationTriggered = AtomicBoolean(false)
+        private val latestMigrationSims = AtomicReference<List<ActiveSimInfo>>(emptyList())
+        private val migratedEphemeralIdentities = ConcurrentHashMap.newKeySet<String>()
         private val pendingMigrationSetupScheduled = AtomicBoolean(false)
 
         override suspend fun recover() {
@@ -510,56 +513,67 @@ internal class SimIdentityObserver
             sims: List<ActiveSimInfo>,
         ) {
             val lastSeed = lastSeedRef.getAndSet(currentSeed)
-            if (currentSeed is SeedResult.Real) {
-                // Do not consume the one-shot migration trigger until discovery has a SIM snapshot.
-                // An empty Available result can be transient (e.g. telephony is still initializing);
-                // a later non-empty discovery must retry the ephemeral-to-persistent migration.
-                if (sims.isEmpty()) {
-                    migrationTriggered.set(false)
-                    return
-                }
-                // Trigger migration on Fallback -> Real transition, or retry if previously failed.
-                val shouldTrigger = (lastSeed is SeedResult.Fallback) || !migrationTriggered.get()
-                if (shouldTrigger && migrationTriggered.compareAndSet(false, true)) {
-                    val fallbackSeedValue = (lastSeed as? SeedResult.Fallback)?.seed ?: lastEphemeralSeed.get()
+            if (currentSeed is SeedResult.Fallback) {
+                // A different ephemeral seed represents a different set of legacy identities.
+                val previousSeed = lastEphemeralSeed.getAndSet(currentSeed.seed)
+                if (previousSeed != currentSeed.seed) migratedEphemeralIdentities.clear()
+                migrationTriggered.set(false)
+                return
+            }
 
-                    if (fallbackSeedValue == null) {
-                        // If there is no record of an ephemeral seed being used, there is nothing to migrate.
-                        // The trigger flag remains set so no further migration checks are run
-                        // until returning to Fallback state.
-                        return
-                    }
+            currentSeed as SeedResult.Real
+            latestMigrationSims.set(sims)
 
-                    AppLogger.d("SimIdentityObserver: triggering migration from ephemeral seed to persistent seed")
-                    scope.launch {
-                        @Suppress("TooGenericExceptionCaught")
-                        try {
-                            val outcome = migrationService.migrateFromEphemeralSeed(fallbackSeedValue, sims)
-                            AppLogger.d(
-                                "SimIdentityObserver: migration from ephemeral seed finished. " +
-                                    "Outcome: migrated=${outcome.migrated}, conflicts=${outcome.conflicts}, " +
-                                    "failures=${outcome.failures}",
-                            )
-                            if (outcome.failures > 0) {
-                                AppLogger.e(
-                                    "SimIdentityObserver: migration had ${outcome.failures} failures, will retry",
-                                )
-                                // Reset trigger on failure to allow retry upon next discovery emission
-                                migrationTriggered.set(false)
-                            }
-                        } catch (e: Exception) {
-                            if (e is CancellationException) throw e
-                            // Operation must complete without propagating exception for ephemeral seed migration retry.
-                            AppLogger.e("SimIdentityObserver: migration failed with unexpected error, will retry", e)
-                            // Reset trigger on exception to allow retry
-                            migrationTriggered.set(false)
+            // Do not consume the one-shot trigger until discovery has a SIM snapshot.
+            // An empty Available result can be transient while telephony initializes.
+            if (sims.isEmpty()) {
+                migrationTriggered.set(false)
+                return
+            }
+
+            // The SIM topology can change after the first migration has succeeded. Keep track
+            // of identities already migrated for this ephemeral seed and migrate newly seen SIMs.
+            val pendingSims = sims.filter { it.identity.stableId !in migratedEphemeralIdentities }
+            if (pendingSims.isEmpty() || !migrationTriggered.compareAndSet(false, true)) return
+
+            val fallbackSeedValue = (lastSeed as? SeedResult.Fallback)?.seed ?: lastEphemeralSeed.get()
+            if (fallbackSeedValue == null) {
+                // There is no record of an ephemeral seed, so there is nothing to migrate.
+                migrationTriggered.set(false)
+                return
+            }
+
+            AppLogger.d("SimIdentityObserver: triggering migration from ephemeral seed to persistent seed")
+            scope.launch {
+                @Suppress("TooGenericExceptionCaught")
+                try {
+                    val outcome = migrationService.migrateFromEphemeralSeed(fallbackSeedValue, pendingSims)
+                    AppLogger.d(
+                        "SimIdentityObserver: migration from ephemeral seed finished. " +
+                            "Outcome: migrated=${outcome.migrated}, conflicts=${outcome.conflicts}, " +
+                            "failures=${outcome.failures}",
+                    )
+                    if (outcome.failures > 0 || outcome.partialFailure) {
+                        AppLogger.e(
+                            "SimIdentityObserver: migration had ${outcome.failures} failures, will retry",
+                        )
+                        migrationTriggered.set(false)
+                    } else {
+                        migratedEphemeralIdentities.addAll(pendingSims.map { it.identity.stableId })
+                        migrationTriggered.set(false)
+
+                        // A topology update may have arrived while migration was running and
+                        // therefore could not acquire the trigger. Re-check the latest snapshot.
+                        val latestSeed = lastSeedRef.get()
+                        if (latestSeed is SeedResult.Real && latestSeed.value == currentSeed.value) {
+                            checkAndTriggerMigration(latestSeed, latestMigrationSims.get())
                         }
                     }
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    AppLogger.e("SimIdentityObserver: migration failed with unexpected error, will retry", e)
+                    migrationTriggered.set(false)
                 }
-            } else if (currentSeed is SeedResult.Fallback) {
-                // Track ephemeral seed and reset trigger for future migration
-                lastEphemeralSeed.set(currentSeed.seed)
-                migrationTriggered.set(false)
             }
         }
 
