@@ -32,6 +32,8 @@ object SimIdentityRepositoryTestHelper {
                 migrationService = migrationService,
                 scope = scope,
                 cache = cache,
+                migrationFlagsRepository = MigrationFlagsRepositoryImpl(dataStore),
+                workScheduler = WorkScheduler(discoveryDeps.context),
             )
         val resolver =
             SimIdentityResolver(
