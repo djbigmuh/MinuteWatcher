@@ -244,7 +244,10 @@ class MainViewModel
             controllers.simData.updateLimits(slot, min, trafMb, roll, identity)
         }
 
-        fun resetUsage(slot: Int, identity: String? = null) = controllers.simData.resetUsage(slot, identity)
+        fun resetUsage(
+            slot: Int,
+            identity: String? = null,
+        ) = controllers.simData.resetUsage(slot, identity)
 
         fun toggleAutoReset(
             slot: Int,
