@@ -120,7 +120,6 @@ class UsageMonitorReceiverTest {
             verify(mockPendingResult, Mockito.times(1)).finish()
         }
 
-
     @Test
     fun `onReceive captures event timestamp before async dispatch`() =
         runTest {
