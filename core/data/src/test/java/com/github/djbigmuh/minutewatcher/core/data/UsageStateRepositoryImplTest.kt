@@ -243,6 +243,45 @@ class UsageStateRepositoryImplTest {
             uiJob.cancel()
         }
 
+
+    @Test
+    fun `refresh waits for a valid snapshot while SIM discovery is unresolved`() =
+        runTest {
+            resolvedSimsFlow.value = null
+            val refreshEvents =
+                MutableSharedFlow<DataRefreshNotifier.RefreshEvent>(replay = 1).apply {
+                    tryEmit(DataRefreshNotifier.RefreshEvent(eventId = 1L))
+                }
+            whenever(dataRefreshNotifier.refreshFlow).thenReturn(refreshEvents)
+            whenever(dataRefreshNotifier.notifyRefresh(any(), any())).thenAnswer {
+                refreshEvents.tryEmit(DataRefreshNotifier.RefreshEvent(isManual = true, eventId = 2L))
+                Unit
+            }
+
+            val repository =
+                UsageStateRepositoryImpl(
+                    context = context,
+                    deps =
+                        UsageRepositoryDependencies(
+                            simIdentityRepository = simIdentityRepository,
+                            simUsageRepository = simUsageRepository,
+                            semanticCapabilities = semanticCapabilities,
+                            semanticVersion = semanticVersion,
+                            dataRefreshNotifier = dataRefreshNotifier,
+                            timeProvider = timeProvider,
+                        ),
+                    scope = backgroundScope,
+                )
+
+            val result = repository.refresh()
+
+            assertTrue("Refresh must time out until a valid snapshot is loaded, was $result", result is RefreshResult.Timeout)
+            assertEquals(
+                Constants.Data.EMPTY_TIMESTAMP,
+                (result as RefreshResult.Timeout).snapshot.timestamp,
+            )
+        }
+
     @Test
     fun `refresh finishes within timeout when snapshot does not update`() =
         runTest {
