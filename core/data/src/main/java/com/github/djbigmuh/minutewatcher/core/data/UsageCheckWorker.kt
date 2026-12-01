@@ -493,10 +493,12 @@ class UsageCheckWorker
         ) {
             val targetCritical = level == UsageStatus.CRITICAL
             if (notifiedCritical && !targetCritical) {
-                setCriticalFlag(identity, isMinutes, false)
+                // Set the LOW flag first. If the second write fails, retry must still know
+                // that this is a recovery transition and must not emit a fresh LOW alert.
                 if (level == UsageStatus.LOW) {
                     setLowFlag(identity, isMinutes, true)
                 }
+                setCriticalFlag(identity, isMinutes, false)
             }
 
             if (notifiedLow && level == UsageStatus.NORMAL) {
