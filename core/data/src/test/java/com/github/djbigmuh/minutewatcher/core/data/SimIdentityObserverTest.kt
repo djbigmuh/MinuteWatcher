@@ -361,7 +361,6 @@ class SimIdentityObserverTest {
         }
 
     @Test
-    @Test
     fun `ephemeral migration retries after transient failure without topology change`() =
         runTest(mainDispatcherRule.testDispatcher) {
             val seedFlowSource = MutableStateFlow("")
@@ -428,6 +427,7 @@ class SimIdentityObserverTest {
             job.cancel()
         }
 
+    @Test
     fun `recover triggers immediate seed resolution retry`() =
         runTest {
             val seedFlowSource = MutableStateFlow("")
