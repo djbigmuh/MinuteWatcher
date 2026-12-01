@@ -361,27 +361,27 @@ class UsageCheckWorker
          */
         private suspend fun resetStaleMinutesFlags(identity: String) {
             val low =
-                deps.simNotificationFlagsRepository.readNotificationFlag(
+                readNotificationFlag(
                     deps.simNotificationFlagsRepository.getNotifiedLowMinutes(identity),
-                    "$label",
+                    "low minutes",
                     identity,
                 )
             if (low) {
                 deps.simNotificationFlagsRepository.setNotifiedLowMinutes(identity, false)
             }
             val critical =
-                deps.simNotificationFlagsRepository.readNotificationFlag(
+                readNotificationFlag(
                     deps.simNotificationFlagsRepository.getNotifiedCriticalMinutes(identity),
-                    "$label",
+                    "critical minutes",
                     identity,
                 )
             if (critical) {
                 deps.simNotificationFlagsRepository.setNotifiedCriticalMinutes(identity, false)
             }
             val exhausted =
-                deps.simNotificationFlagsRepository.readNotificationFlag(
+                readNotificationFlag(
                     deps.simNotificationFlagsRepository.getNotifiedExhaustedMinutes(identity),
-                    "$label",
+                    "exhausted minutes",
                     identity,
                 )
             if (exhausted) {
@@ -395,27 +395,27 @@ class UsageCheckWorker
          */
         private suspend fun resetStaleTrafficFlags(identity: String) {
             val low =
-                deps.simNotificationFlagsRepository.readNotificationFlag(
+                readNotificationFlag(
                     deps.simNotificationFlagsRepository.getNotifiedLowTraffic(identity),
-                    "$label",
+                    "low traffic",
                     identity,
                 )
             if (low) {
                 deps.simNotificationFlagsRepository.setNotifiedLowTraffic(identity, false)
             }
             val critical =
-                deps.simNotificationFlagsRepository.readNotificationFlag(
+                readNotificationFlag(
                     deps.simNotificationFlagsRepository.getNotifiedCriticalTraffic(identity),
-                    "$label",
+                    "critical traffic",
                     identity,
                 )
             if (critical) {
                 deps.simNotificationFlagsRepository.setNotifiedCriticalTraffic(identity, false)
             }
             val exhausted =
-                deps.simNotificationFlagsRepository.readNotificationFlag(
+                readNotificationFlag(
                     deps.simNotificationFlagsRepository.getNotifiedExhaustedTraffic(identity),
-                    "$label",
+                    "exhausted traffic",
                     identity,
                 )
             if (exhausted) {
