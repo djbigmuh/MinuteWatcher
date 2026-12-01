@@ -87,7 +87,21 @@ class InitialSetupWorker
                     AppLogger.w("InitialSetupWorker: Auto-reset partially failed")
                 }
             }
-            performCleanupSafe { deps.trafficTracker.updateTrafficUsage() }
+            when (deps.trafficTracker.updateTrafficUsage()) {
+                TrafficUpdateOutcome.Completed,
+                TrafficUpdateOutcome.Skipped,
+                -> Unit
+
+                is TrafficUpdateOutcome.TimedOut -> {
+                    AppLogger.w("InitialSetupWorker: traffic update timed out, retrying setup")
+                    return Result.retry()
+                }
+
+                is TrafficUpdateOutcome.Failed -> {
+                    AppLogger.w("InitialSetupWorker: traffic update failed, retrying setup")
+                    return Result.retry()
+                }
+            }
 
             deps.usageStateRepository.refresh()
             deps.dataChangeNotifier.notifyDataChanged(updateWidget = true, force = true)

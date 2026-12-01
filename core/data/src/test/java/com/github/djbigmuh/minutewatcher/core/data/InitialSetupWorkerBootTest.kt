@@ -76,6 +76,7 @@ class InitialSetupWorkerBootTest {
                 delay(1.seconds)
                 bootCompleted.set(true)
             }
+            whenever(trafficTracker.updateTrafficUsage()).thenReturn(TrafficUpdateOutcome.Completed)
             whenever(usageStateRepository.refresh()).thenReturn(
                 RefreshResult.Success(
                     GlobalSnapshot(SchemaVersion(1, 0, 0), 0L, emptyList(), emptyList()),
