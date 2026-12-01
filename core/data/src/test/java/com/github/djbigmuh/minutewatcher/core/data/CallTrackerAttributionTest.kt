@@ -249,12 +249,10 @@ class CallTrackerAttributionTest : CallTrackerTestFixtures() {
         }
 
     @Test
-    fun `attributes call end to single idle sub when other sub call state query throws`() =
+    fun `does not attribute call end when another subscription call state query throws`() =
         runTest(testDispatcher) {
             setupCommonMocks()
             val callTracker = createTracker()
-            val now = timeProvider.now()
-            val realtime = timeProvider.elapsedRealtime()
 
             whenever(callSessionRepository.getActiveCallSubIds()).thenReturn(listOf(1, 2))
 
@@ -263,24 +261,19 @@ class CallTrackerAttributionTest : CallTrackerTestFixtures() {
             whenever(telephonyManager.createForSubscriptionId(1)).thenReturn(sub1Manager)
             whenever(sub1Manager.callStateForSubscription).thenThrow(IllegalStateException("Telecom error"))
 
-            // Sub 2: returns CALL_STATE_IDLE
+            // Sub 2: returns CALL_STATE_IDLE, but the other state is unknown
             val sub2Manager: TelephonyManager = mock()
             whenever(telephonyManager.createForSubscriptionId(2)).thenReturn(sub2Manager)
             whenever(sub2Manager.callStateForSubscription).thenReturn(TelephonyManager.CALL_STATE_IDLE)
 
-            // Setup active call data for sub 2
-            whenever(callSessionRepository.getCallStartTime(2)).thenReturn(flowOf(now - 10000L))
-            whenever(callSessionRepository.getElapsedRealtime(2)).thenReturn(flowOf(realtime - 10000L))
-            whenever(callSessionRepository.getUptime(2)).thenReturn(flowOf(timeProvider.uptimeMillis() - 10000L))
-            whenever(callSessionRepository.getCallIdentity(2)).thenReturn(flowOf("id_sub2"))
-
             callTracker.onCallEnded(-1)
             advanceUntilIdle()
 
-            // Verify call ended for sub 2 and minutes recorded for id_sub2
-            verify(callSessionRepository, atLeastOnce()).clearCallSession(eq(2))
-            verify(simUsageRepository).incrementMinutesUsedForCall(eq("id_sub2"), any(), any())
-            verify(callSessionRepository, never()).clearCallSession(eq(1))
+            // A partial telephony result must not close a possibly unrelated session.
+            verify(callSessionRepository, never()).clearCallSession(any())
+            verify(simUsageRepository, never()).incrementMinutesUsedForCall(any(), any(), any())
+            val status = callTracker.status.value as TrackingStatus.Error
+            assertEquals(TrackingStatus.ErrorType.INACCURATE_ATTRIBUTION, status.type)
         }
 
     @Test
@@ -332,16 +325,14 @@ class CallTrackerAttributionTest : CallTrackerTestFixtures() {
         }
 
     @Test
-    fun `does not treat device as idle when call state query throws exception for any subscription`() =
+    fun `does not treat a partial telephony result as sufficient to end a call`() =
         runTest(testDispatcher) {
             setupCommonMocks()
             val callTracker = createTracker()
-            val now = timeProvider.now()
-            val realtime = timeProvider.elapsedRealtime()
 
             whenever(callSessionRepository.getActiveCallSubIds()).thenReturn(listOf(1, 2))
 
-            // Sub 1 returns IDLE, Sub 2 throws exception
+            // Sub 1 returns IDLE, but Sub 2 state is unavailable.
             val sub1Manager: TelephonyManager = mock()
             whenever(telephonyManager.createForSubscriptionId(1)).thenReturn(sub1Manager)
             whenever(sub1Manager.callStateForSubscription).thenReturn(TelephonyManager.CALL_STATE_IDLE)
@@ -350,17 +341,14 @@ class CallTrackerAttributionTest : CallTrackerTestFixtures() {
             whenever(telephonyManager.createForSubscriptionId(2)).thenReturn(sub2Manager)
             whenever(sub2Manager.callStateForSubscription).thenThrow(RuntimeException("Service unavailable"))
 
-            whenever(callSessionRepository.getCallStartTime(1)).thenReturn(flowOf(now - 10000L))
-            whenever(callSessionRepository.getElapsedRealtime(1)).thenReturn(flowOf(realtime - 10000L))
-            whenever(callSessionRepository.getUptime(1)).thenReturn(flowOf(timeProvider.uptimeMillis() - 10000L))
-            whenever(callSessionRepository.getCallIdentity(1)).thenReturn(flowOf("id_sub1"))
-
             callTracker.onCallEnded(-1)
             advanceUntilIdle()
 
-            // isDeviceIdle returns false, and Sub 1 is chosen as single IDLE target
-            verify(callSessionRepository, atLeastOnce()).clearCallSession(eq(1))
-            verify(callSessionRepository, never()).clearCallSession(eq(2))
+            // Unknown state for any subscription makes attribution ambiguous.
+            verify(callSessionRepository, never()).clearCallSession(any())
+            verify(simUsageRepository, never()).incrementMinutesUsedForCall(any(), any(), any())
+            val status = callTracker.status.value as TrackingStatus.Error
+            assertEquals(TrackingStatus.ErrorType.INACCURATE_ATTRIBUTION, status.type)
         }
 
     @Test
