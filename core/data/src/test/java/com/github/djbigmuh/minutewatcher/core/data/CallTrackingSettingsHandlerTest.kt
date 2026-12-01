@@ -133,7 +133,7 @@ class CallTrackingSettingsHandlerTest {
         }
 
     @Test
-    fun `writeCallDuration for duplicate signature returns early without notifying or updating settings`() =
+    fun `duplicate signature retries fallback counter but skips data notification`() =
         runTest {
             whenever(simUsageRepository.incrementMinutesUsedForCall("id_1", 5, "1000|2000"))
                 .thenReturn(false)
