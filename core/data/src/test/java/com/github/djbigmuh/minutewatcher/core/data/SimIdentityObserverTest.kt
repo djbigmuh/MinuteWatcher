@@ -315,30 +315,26 @@ class SimIdentityObserverTest {
                         isDefaultVoice = true,
                     ),
                 )
-            whenever(fetcher.fetchActiveSimsWithRetry(any())).thenReturn(SimDiscoveryResult.Available(sims))
+            // First discovery after seed recovery can legitimately be empty while telephony initializes.
+            whenever(fetcher.fetchActiveSimsWithRetry(any()))
+                .thenReturn(SimDiscoveryResult.Available(emptyList()))
 
-            // 2. Mock migration FAILURE
-            whenever(migrationService.migrateFromEphemeralSeed(any(), any()))
-                .thenThrow(IllegalStateException("FAIL"))
-
-            // 3. Transition to Real
             seedFlowSource.value = "real_seed"
             advanceTimeBy(1.seconds)
             runCurrent()
 
-            // Verify first attempt happened
-            verify(migrationService, times(1)).migrateFromEphemeralSeed(eq("ephemeral"), eq(sims))
+            // Empty discovery must not consume the pending migration trigger.
+            verify(migrationService, times(0)).migrateFromEphemeralSeed(any(), any())
 
-            // 4. Mock migration SUCCESS
+            // Once SIM discovery returns a real snapshot, migration must run.
             whenever(migrationService.migrateFromEphemeralSeed(any(), any()))
                 .thenReturn(IdentityMigrationService.MigrationOutcome(1, 0, 0))
-
-            // 5. Trigger discovery AGAIN via public recover API
+            whenever(fetcher.fetchActiveSimsWithRetry(any())).thenReturn(SimDiscoveryResult.Available(sims))
             observer.recover()
             advanceTimeBy(1.seconds)
             runCurrent()
 
-            verify(migrationService, times(2)).migrateFromEphemeralSeed(eq("ephemeral"), eq(sims))
+            verify(migrationService, times(1)).migrateFromEphemeralSeed(eq("ephemeral"), eq(sims))
 
             job.cancel()
         }
