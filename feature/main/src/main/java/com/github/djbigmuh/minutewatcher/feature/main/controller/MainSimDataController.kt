@@ -196,11 +196,12 @@ internal class MainSimDataController
         private suspend fun executeSimOperation(
             slot: Int,
             operationName: String,
+            retryOnFailure: Boolean = true,
             block: suspend () -> Unit,
         ): OperationError? {
             @Suppress("TooGenericExceptionCaught")
             return try {
-                performBlockWithRetry(slot, operationName, block)
+                performBlockWithRetry(slot, operationName, retryOnFailure, block)
                 @Suppress("TooGenericExceptionCaught")
                 try {
                     val widgetSuccess = notifyDataChanged(updateWidget = true, force = true)
@@ -247,7 +248,7 @@ internal class MainSimDataController
         fun resetUsage(slot: Int) {
             scope.launch(ioDispatcher) {
                 val error =
-                    executeSimOperation(slot, "resetUsage") {
+                    executeSimOperation(slot, "resetUsage", retryOnFailure = false) {
                         usageUseCase.resetCounters(slot)
                     }
                 _lastOperationError.value = error
@@ -385,6 +386,7 @@ internal class MainSimDataController
         private suspend fun performBlockWithRetry(
             slot: Int,
             operationName: String,
+            retryOnFailure: Boolean,
             block: suspend () -> Unit,
         ) {
             @Suppress("TooGenericExceptionCaught")
@@ -403,6 +405,7 @@ internal class MainSimDataController
                 }
 
             if (firstTryException != null) {
+                if (!retryOnFailure) throw firstTryException
                 AppLogger.w(
                     "IOException during $operationName for slot $slot, retrying once after ${RETRY_BASE_DELAY_MS}ms...",
                     firstTryException,
