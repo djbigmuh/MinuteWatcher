@@ -537,7 +537,7 @@ class UsageCheckWorkerTest {
             setupDefaultMocks()
             whenever(appSettingsRepository.getAppSettings())
                 .thenReturn(flowOf(AppSettings(notifyLowMinutes = true, notifyLowTraffic = false, isLoaded = true)))
-            val identity = "sim_stale_traffic_timeout"
+            val identity = "sim_0"
             whenever(simNotificationFlagsRepository.getNotifiedLowMinutes(identity)).thenReturn(flowOf(false))
             whenever(simNotificationFlagsRepository.getNotifiedCriticalMinutes(identity)).thenReturn(flowOf(false))
             whenever(simNotificationFlagsRepository.getNotifiedExhaustedMinutes(identity)).thenReturn(flowOf(false))
@@ -547,7 +547,6 @@ class UsageCheckWorkerTest {
                 createTrafficSnapshot(
                     used = 800L * 1024 * 1024,
                     remaining = 200L * 1024 * 1024,
-                    identity = identity,
                 )
             whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Success(snapshot))
 
