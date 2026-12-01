@@ -44,12 +44,12 @@ class MainViewModelSettingsTest : MainViewModelTestFixtures() {
         testScope.runTest {
             val settings =
                 MutableStateFlow(
-                AppSettings(
-                    onboardingCompleted = true,
-                    swipeHintDismissed = true,
-                    isLoaded = true,
-                ),
-            )
+                    AppSettings(
+                        onboardingCompleted = true,
+                        swipeHintDismissed = true,
+                        isLoaded = true,
+                    ),
+                )
             whenever(appSettingsRepository.observeAppSettings()).thenReturn(settings)
 
             val viewModel = createViewModel(backgroundScope)
