@@ -103,7 +103,17 @@ class InitialSetupWorker
                 }
             }
 
-            deps.usageStateRepository.refresh()
+            when (val refreshResult = deps.usageStateRepository.refresh()) {
+                is com.github.djbigmuh.minutewatcher.core.domain.RefreshResult.Success -> Unit
+                is com.github.djbigmuh.minutewatcher.core.domain.RefreshResult.Timeout -> {
+                    AppLogger.w("InitialSetupWorker: usage data refresh timed out, retrying setup")
+                    return Result.retry()
+                }
+                is com.github.djbigmuh.minutewatcher.core.domain.RefreshResult.Failure -> {
+                    AppLogger.w("InitialSetupWorker: usage data refresh failed, retrying setup", refreshResult.cause)
+                    return Result.retry()
+                }
+            }
             deps.dataChangeNotifier.notifyDataChanged(updateWidget = true, force = true)
 
             @Suppress("TooGenericExceptionCaught")
