@@ -163,7 +163,13 @@ class SimUsageRepositoryImpl
                     prefs[DataStoreKeys.trafficAdjustmentKey(identity)] = 0f
                     // Keep the baseline in the same accounting window as the reset date.
                     prefs[DataStoreKeys.lastTotalBytesKey(identity)] = -1L
-                    prefs[DataStoreKeys.lastResetDateKey(identity)] = timeProvider.now()
+                    val nowMillis = timeProvider.now()
+                    prefs[DataStoreKeys.lastResetDateKey(identity)] =
+                        if (nowMillis >= Constants.Data.MIN_VALID_TIMESTAMP) {
+                            nowMillis
+                        } else {
+                            Constants.Data.EMPTY_TIMESTAMP
+                        }
 
                     resetLogic.resetNotificationFlags(prefs, identity)
                 }
