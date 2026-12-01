@@ -204,10 +204,31 @@ class AutoResetSchedulerTest {
             scheduler.checkOnStart()
             assertEquals(1, fakeRepository.failCount)
 
-            // Attempt 2 can be retried because isCheckStarted was reset
+            // Retry is rate-limited by the persisted failed-attempt timestamp.
+            timeProvider.setTime(timeProvider.now() + 4_000_000L)
             scheduler.checkOnStart()
             verify(autoResetUseCase, times(2)).performAutoReset(shouldNotify = eq(false))
             assertEquals(0, fakeRepository.failCount)
+        }
+
+    @Test
+    fun `repeated exceptions respect max retries when no previous attempt timestamp exists`() =
+        runTest {
+            whenever(autoResetUseCase.performAutoReset(any()))
+                .thenThrow(RuntimeException("Failure"))
+
+            repeat(4) { attempt ->
+                timeProvider.setTime(10_000_000L + attempt * 4_000_000L)
+                scheduler.checkOnStart()
+                assertEquals(attempt + 1, fakeRepository.failCount)
+                assertEquals(timeProvider.now(), fakeRepository.lastCheckMillis)
+            }
+
+            // Once the failure count exceeds MAX_AUTO_RESET_RETRIES, further checks are skipped.
+            timeProvider.setTime(timeProvider.now() + 4_000_000L)
+            scheduler.checkOnStart()
+            verify(autoResetUseCase, times(4)).performAutoReset(shouldNotify = eq(false))
+            assertEquals(4, fakeRepository.failCount)
         }
 
     @Test
