@@ -327,6 +327,8 @@ class SimIdentityObserverTest {
             verify(migrationService, times(0)).migrateFromEphemeralSeed(any(), any())
 
             // Once SIM discovery returns a real snapshot, migration must run.
+            whenever(migrationService.migrateFromEphemeralSeed(any(), any()))
+                .thenReturn(IdentityMigrationService.MigrationOutcome(1, 0, 0))
             whenever(fetcher.fetchActiveSimsWithRetry(any())).thenReturn(SimDiscoveryResult.Available(sims))
             observer.recover()
             advanceTimeBy(1.seconds)
