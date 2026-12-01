@@ -232,4 +232,35 @@ class ResilientObservationTest {
             assertFalse("onPersistentFailure should not be called on CancellationException", failureCalled)
             assertFalse("onSourceCompleted should not be called on CancellationException", completedCalled)
         }
+
+    @Test
+    fun `downstream collector failure is propagated without retrying source`() =
+        runTest {
+            var sourceAttempts = 0
+            var failureCallbacks = 0
+            val source =
+                flow {
+                    sourceAttempts++
+                    emit("value")
+                }
+
+            try {
+                source
+                    .observeWithRetry(
+                        label = "test",
+                        logThreshold = 1,
+                        onPersistentFailure = { failureCallbacks++ },
+                        onRecovered = {},
+                        onSourceCompleted = {},
+                    ).collect {
+                        throw IOException("Downstream failure")
+                    }
+                throw AssertionError("Expected downstream failure to be propagated")
+            } catch (e: IOException) {
+                assertEquals("Downstream failure", e.message)
+            }
+
+            assertEquals("Source must not be retried for a downstream exception", 1, sourceAttempts)
+            assertEquals("Downstream exceptions must not trigger retry callbacks", 0, failureCallbacks)
+        }
 }
