@@ -116,7 +116,7 @@ fun SimCardScreen(
             },
             onSetLimitDialog = viewModel::setLimitDialog,
             onResetUsage = viewModel::resetUsage,
-            onToggleAutoReset = viewModel::toggleAutoReset,
+            onToggleAutoReset = { slot, identity, enabled -> viewModel.toggleAutoReset(slot, enabled, identity) },
             onSetDayDialog = viewModel::setDayDialog,
             onSetAdjustDialog = viewModel::setAdjustDialog,
             onShowTrafficInfo = { viewModel.setTrafficLimitationDialog(true) },
