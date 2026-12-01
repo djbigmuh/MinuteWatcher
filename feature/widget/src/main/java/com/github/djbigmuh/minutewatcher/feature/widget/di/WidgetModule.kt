@@ -1,7 +1,9 @@
 ﻿package com.github.djbigmuh.minutewatcher.feature.widget.di
 
 import com.github.djbigmuh.minutewatcher.core.domain.WidgetUpdater
+import com.github.djbigmuh.minutewatcher.feature.widget.GlanceWidgetIdProvider
 import com.github.djbigmuh.minutewatcher.feature.widget.GlanceWidgetRenderer
+import com.github.djbigmuh.minutewatcher.feature.widget.RealGlanceWidgetIdProvider
 import com.github.djbigmuh.minutewatcher.feature.widget.WidgetRenderer
 import com.github.djbigmuh.minutewatcher.feature.widget.WidgetUpdaterImpl
 import dagger.Binds
@@ -26,6 +28,10 @@ interface WidgetModule {
     @Binds
     @Singleton
     fun bindWidgetUpdater(impl: WidgetUpdaterImpl): WidgetUpdater
+
+    @Binds
+    @Singleton
+    fun bindGlanceWidgetIdProvider(impl: RealGlanceWidgetIdProvider): GlanceWidgetIdProvider
 
     @Binds
     @Singleton
