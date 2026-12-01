@@ -134,10 +134,14 @@ class InitialSetupWorker
                 is RefreshResult.Success -> null
                 is RefreshResult.Timeout -> {
                     if (refreshResult.snapshot.timestamp == Constants.Data.EMPTY_TIMESTAMP) {
-                        AppLogger.w("InitialSetupWorker: usage data refresh timed out before data was loaded, retrying setup")
+                        AppLogger.w(
+                            "InitialSetupWorker: usage data refresh timed out before data was loaded, retrying setup",
+                        )
                         Result.retry()
                     } else {
-                        AppLogger.w("InitialSetupWorker: usage data refresh timed out, continuing with last known snapshot")
+                        AppLogger.w(
+                            "InitialSetupWorker: usage data refresh timed out, continuing with last known snapshot",
+                        )
                         null
                     }
                 }
