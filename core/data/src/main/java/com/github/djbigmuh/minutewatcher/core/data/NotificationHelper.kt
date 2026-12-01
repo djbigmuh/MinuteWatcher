@@ -213,8 +213,16 @@ class NotificationHelper
                 val notification = buildUsageNotification(title, message, simSlot, type)
                 manager.notify(notificationId, notification)
 
-                val summaryNotification = buildGroupSummaryNotification()
-                manager.notify(GROUP_SUMMARY_NOTIFICATION_ID, summaryNotification)
+                // The child notification is the actual delivery. A failed group-summary update
+                // must not report delivery failure, otherwise callers retry and re-alert the child.
+                try {
+                    val summaryNotification = buildGroupSummaryNotification()
+                    manager.notify(GROUP_SUMMARY_NOTIFICATION_ID, summaryNotification)
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: RuntimeException,
+                ) {
+                    AppLogger.w("Usage notification delivered, but group summary update failed", e)
+                }
                 true
             } catch (e: SecurityException) {
                 AppLogger.w("Notification permission denied: ${e.message}")
