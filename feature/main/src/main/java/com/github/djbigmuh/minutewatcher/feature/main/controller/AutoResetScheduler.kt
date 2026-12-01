@@ -65,6 +65,9 @@ class AutoResetScheduler
                 @Suppress("TooGenericExceptionCaught")
                 try {
                     withTimeoutOrNull(Constants.Flow.SHORT_TIMEOUT_MS.milliseconds) {
+                        // Record the failed attempt as the retry-window anchor. Without this,
+                        // a missing timestamp makes every next launch reset failCount to zero.
+                        scheduleRepository.setLastCheckMillis(timeProvider.now())
                         val currentFailCount = scheduleRepository.getFailureCount()
                         scheduleRepository.setFailureCount(currentFailCount + 1)
                     }
