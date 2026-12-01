@@ -75,12 +75,11 @@ fun SimCardList(
     }
 }
 
+private data class ResetConfirmData(val slot: Int, val identity: String)
+
 /**
  * Renders a single SIM card item in the list.
  */
-@Composable
-private data class ResetConfirmData(val slot: Int, val identity: String)
-
 @Composable
 private fun SimCardListRow(
     model: SimCardUiModel,
