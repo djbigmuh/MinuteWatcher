@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.github.djbigmuh.minutewatcher.core.common.util.AppLogger
 import com.github.djbigmuh.minutewatcher.core.common.util.firstWithTimeout
+import com.github.djbigmuh.minutewatcher.core.domain.RefreshResult
 import com.github.djbigmuh.minutewatcher.core.model.ActiveSimInfo
 import com.github.djbigmuh.minutewatcher.core.model.MigrationSkipReason
 import dagger.assisted.Assisted
@@ -104,12 +105,12 @@ class InitialSetupWorker
             }
 
             when (val refreshResult = deps.usageStateRepository.refresh()) {
-                is com.github.djbigmuh.minutewatcher.core.domain.RefreshResult.Success -> Unit
-                is com.github.djbigmuh.minutewatcher.core.domain.RefreshResult.Timeout -> {
+                is RefreshResult.Success -> Unit
+                is RefreshResult.Timeout -> {
                     AppLogger.w("InitialSetupWorker: usage data refresh timed out, retrying setup")
                     return Result.retry()
                 }
-                is com.github.djbigmuh.minutewatcher.core.domain.RefreshResult.Failure -> {
+                is RefreshResult.Failure -> {
                     AppLogger.w("InitialSetupWorker: usage data refresh failed, retrying setup", refreshResult.cause)
                     return Result.retry()
                 }
