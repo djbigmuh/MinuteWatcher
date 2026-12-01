@@ -49,7 +49,7 @@ class MainPermissionControllerTest {
                 set(Operation.SUCCESS)
             }
         whenever(enqueueOperation.result).thenReturn(enqueueFuture)
-        whenever(workScheduler.scheduleInitialSetup(any(), any())).thenReturn(enqueueOperation)
+        whenever(workScheduler.scheduleInitialSetup(any(), any(), any())).thenReturn(enqueueOperation)
     }
 
     @Test
@@ -122,7 +122,7 @@ class MainPermissionControllerTest {
 
             advanceUntilIdle()
 
-            verify(workScheduler).scheduleInitialSetup(eq(false), eq(false))
+            verify(workScheduler).scheduleInitialSetup(eq(false), eq(false), eq(false))
         }
 
     @Test
