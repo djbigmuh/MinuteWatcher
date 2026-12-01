@@ -52,10 +52,10 @@ class CallEventWorker
                     Result.retry()
                 } else {
                     AppLogger.e(
-                        "CallEventWorker: Permission error, max attempts reached ($runAttemptCount)",
+                        "CallEventWorker: Permission error, max attempts reached ($runAttemptCount); event skipped so later events can run",
                         e,
                     )
-                    Result.failure()
+                    Result.success()
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -64,8 +64,8 @@ class CallEventWorker
                     AppLogger.w("CallEventWorker: IO error, retrying. Attempt: $runAttemptCount. Message: ${e.message}")
                     Result.retry()
                 } else {
-                    AppLogger.e("CallEventWorker: IO error, max attempts reached ($runAttemptCount)", e)
-                    Result.failure()
+                    AppLogger.e("CallEventWorker: IO error, max attempts reached ($runAttemptCount); event skipped so later events can run", e)
+                    Result.success()
                 }
             } catch (e: Exception) {
                 if (runAttemptCount < MAX_EVENT_RUN_ATTEMPTS) {
@@ -76,10 +76,10 @@ class CallEventWorker
                     Result.retry()
                 } else {
                     AppLogger.e(
-                        "CallEventWorker failed with unexpected error, max attempts reached ($runAttemptCount)",
+                        "CallEventWorker failed with unexpected error, max attempts reached ($runAttemptCount); event skipped so later events can run",
                         e,
                     )
-                    Result.failure()
+                    Result.success()
                 }
             }
 
@@ -88,7 +88,7 @@ class CallEventWorker
             return if (runAttemptCount < MAX_EVENT_RUN_ATTEMPTS) {
                 Result.retry()
             } else {
-                Result.failure()
+                Result.success()
             }
         }
 
@@ -99,13 +99,13 @@ class CallEventWorker
 
             /**
              * Overall worker execution timeout (upper bound: 120 seconds).
-             * Result on trigger: [Result.retry] if attempts remain, else [Result.failure].
+             * Result on trigger: [Result.retry] while attempts remain, then [Result.success] to avoid cancelling later phone-state events.
              */
             private const val WORKER_TIMEOUT_MS = 120_000L
 
             /**
              * Maximum number of retry attempts for recoverable errors (upper bound: 3 attempts).
-             * Result on trigger: [Result.failure].
+             * After exhaustion, the event is logged and skipped with [Result.success] so later events can run.
              */
             const val MAX_EVENT_RUN_ATTEMPTS = 3
         }
