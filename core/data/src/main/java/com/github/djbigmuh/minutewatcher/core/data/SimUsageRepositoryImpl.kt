@@ -161,6 +161,8 @@ class SimUsageRepositoryImpl
                     prefs[DataStoreKeys.trafficUsedKey(identity)] = 0f
                     prefs[DataStoreKeys.manualAdjustmentKey(identity)] = 0
                     prefs[DataStoreKeys.trafficAdjustmentKey(identity)] = 0f
+                    // Keep the baseline in the same accounting window as the reset date.
+                    prefs[DataStoreKeys.lastTotalBytesKey(identity)] = -1L
                     prefs[DataStoreKeys.lastResetDateKey(identity)] = timeProvider.now()
 
                     resetLogic.resetNotificationFlags(prefs, identity)
