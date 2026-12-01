@@ -92,26 +92,42 @@ class MainSimDataControllerTest {
             controller = createController()
             val slot = 0
             val capturedIdentity = "old-sim-identity"
+            whenever(simIdentityRepository.getIdentity(slot)).thenReturn(capturedIdentity)
 
             controller.adjustRemainingMinutes(slot, 100, capturedIdentity)
             testScheduler.runCurrent()
 
             verify(usageUseCase).adjustMinutesForIdentity(capturedIdentity, 100)
-            verify(simIdentityRepository, never()).getIdentity(slot)
+            verify(simIdentityRepository).getIdentity(slot)
         }
 
     @Test
-    fun `updateLimits uses captured identity after slot SIM changes`() =
+    fun `updateLimits uses captured identity while it still matches slot`() =
         runTest {
             controller = createController()
             val slot = 0
             val capturedIdentity = "old-sim-identity"
+            whenever(simIdentityRepository.getIdentity(slot)).thenReturn(capturedIdentity)
 
             controller.updateLimits(slot, 100, 1024, expectedIdentity = capturedIdentity)
             testScheduler.runCurrent()
 
             verify(simLimitsRepository).updateSimLimits(capturedIdentity, 100, 1024, false)
-            verify(simIdentityRepository, never()).getIdentity(slot)
+            verify(simIdentityRepository).getIdentity(slot)
+        }
+
+    @Test
+    fun `updateLimits rejects stale dialog identity after SIM replacement`() =
+        runTest {
+            controller = createController()
+            val slot = 0
+            whenever(simIdentityRepository.getIdentity(slot)).thenReturn("replacement-sim")
+
+            controller.updateLimits(slot, 100, 1024, expectedIdentity = "old-sim")
+            testScheduler.runCurrent()
+
+            verify(simLimitsRepository, never()).updateSimLimits(any(), any(), any(), any())
+            assertEquals(R.string.error_operation_failed_retry, controller.lastOperationError.value?.messageRes)
         }
 
     @Test
