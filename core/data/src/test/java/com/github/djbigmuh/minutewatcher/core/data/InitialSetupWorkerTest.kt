@@ -28,6 +28,7 @@ import com.github.djbigmuh.minutewatcher.core.model.MigrationSkipReason
 import com.github.djbigmuh.minutewatcher.core.model.SchemaVersion
 import com.github.djbigmuh.minutewatcher.core.model.SimCardUiModel
 import com.github.djbigmuh.minutewatcher.core.model.SimIdentity
+import com.github.djbigmuh.minutewatcher.core.model.TrackingStatus
 import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -123,6 +124,7 @@ class InitialSetupWorkerTest {
             whenever(dataChangeNotifier.notifyDataChanged(any(), any())).thenReturn(true)
             whenever(usageUseCase.refreshOperatorInfo()).thenReturn(Unit)
             whenever(autoResetUseCase.performAutoReset(any())).thenReturn(true)
+            whenever(trafficTracker.updateTrafficUsage()).thenReturn(TrafficUpdateOutcome.Completed)
 
             deps =
                 InitialSetupWorkerDependencies(
@@ -159,6 +161,33 @@ class InitialSetupWorkerTest {
 
             assertEquals(ListenableWorker.Result.success(), result)
             verify(autoResetUseCase).performAutoReset(shouldNotify = false)
+        }
+
+    @Test
+    fun `doWork retries and skips snapshot and widget update when traffic update fails`() =
+        runTest {
+            whenever(trafficTracker.updateTrafficUsage()).thenReturn(
+                TrafficUpdateOutcome.Failed(TrackingStatus.ErrorType.UNKNOWN, null),
+            )
+
+            val result = createWorker().doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(usageStateRepository, never()).refresh()
+            verify(dataChangeNotifier, never()).notifyDataChanged(updateWidget = true, force = true)
+            verify(migrationFlagsRepository, never()).setInitialSetupCompleted(true)
+        }
+
+    @Test
+    fun `doWork retries when traffic update times out`() =
+        runTest {
+            whenever(trafficTracker.updateTrafficUsage()).thenReturn(TrafficUpdateOutcome.TimedOut(100L))
+
+            val result = createWorker().doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(usageStateRepository, never()).refresh()
+            verify(dataChangeNotifier, never()).notifyDataChanged(updateWidget = true, force = true)
         }
 
     @Test
