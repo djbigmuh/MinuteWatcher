@@ -235,7 +235,9 @@ internal class MainSimDataController
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "updateLimits") {
-                        val identity = expectedIdentity?.takeIf { it.isNotBlank() } ?: simIdentityRepository.getIdentity(slot)
+                        val identity =
+                            expectedIdentity?.takeIf { it.isNotBlank() }
+                                ?: simIdentityRepository.getIdentity(slot)
                         simLimitsRepository.updateSimLimits(identity, minutesLimit, trafficLimitMb, rolloverEnabled)
                     }
                 _lastOperationError.value = error
@@ -296,7 +298,9 @@ internal class MainSimDataController
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "updateAutoResetDay") {
-                        val identity = expectedIdentity ?: simIdentityRepository.getIdentity(slot)
+                        val identity =
+                            expectedIdentity?.takeIf { it.isNotBlank() }
+                                ?: simIdentityRepository.getIdentity(slot)
                         val enabled =
                             simLimitsRepository.getAutoReset(identity).firstWithTimeout()
                                 ?: throw IOException("Timeout reading auto-reset status for $identity")
@@ -338,7 +342,7 @@ internal class MainSimDataController
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "adjustRemainingTraffic") {
-                        if (expectedIdentity != null) {
+                        if (!expectedIdentity.isNullOrBlank()) {
                             usageUseCase.adjustTrafficForIdentity(expectedIdentity, remainingGb)
                         } else {
                             usageUseCase.adjustTraffic(slot, remainingGb)
