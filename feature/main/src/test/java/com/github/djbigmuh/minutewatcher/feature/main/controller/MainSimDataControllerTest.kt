@@ -124,6 +124,7 @@ class MainSimDataControllerTest {
             whenever(simIdentityRepository.getIdentity(slot)).thenReturn("replacement-sim")
 
             controller.updateLimits(slot, 100, 1024, expectedIdentity = "old-sim")
+            testScheduler.advanceTimeBy(1000.milliseconds)
             testScheduler.runCurrent()
 
             verify(simLimitsRepository, never()).updateSimLimits(any(), any(), any(), any())
