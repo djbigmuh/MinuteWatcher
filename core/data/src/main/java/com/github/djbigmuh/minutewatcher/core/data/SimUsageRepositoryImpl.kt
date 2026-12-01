@@ -163,7 +163,13 @@ class SimUsageRepositoryImpl
                     prefs[DataStoreKeys.trafficAdjustmentKey(identity)] = 0f
                     // Keep the baseline in the same accounting window as the reset date.
                     prefs[DataStoreKeys.lastTotalBytesKey(identity)] = -1L
-                    prefs[DataStoreKeys.lastResetDateKey(identity)] = timeProvider.now()
+                    val nowMillis = timeProvider.now()
+                    prefs[DataStoreKeys.lastResetDateKey(identity)] =
+                        if (nowMillis >= Constants.Data.MIN_VALID_TIMESTAMP) {
+                            nowMillis
+                        } else {
+                            Constants.Data.EMPTY_TIMESTAMP
+                        }
 
                     resetLogic.resetNotificationFlags(prefs, identity)
                 }
@@ -228,9 +234,12 @@ class SimUsageRepositoryImpl
                         return@edit
                     }
 
-                    if (innerLastResetDate == Constants.Data.EMPTY_TIMESTAMP) {
+                    if (innerLastResetDate == Constants.Data.EMPTY_TIMESTAMP ||
+                        innerLastResetDate < Constants.Data.MIN_VALID_TIMESTAMP
+                    ) {
+                        // An empty or pre-validity timestamp cannot identify a trustworthy billing window.
+                        // Open a fresh window without clearing usage accumulated since the last known reset.
                         prefs[DataStoreKeys.lastResetDateKey(identity)] = nowMillis
-                        // A newly opened accounting window cannot reuse a baseline from an unknown window.
                         prefs[DataStoreKeys.lastTotalBytesKey(identity)] = -1L
                         actuallyReset = false
                     } else if (innerLastResetDate < periodStart) {
@@ -317,8 +326,15 @@ class SimUsageRepositoryImpl
                 var initialized = false
                 dataStore.edit { prefs ->
                     val lastResetDate = prefs[DataStoreKeys.lastResetDateKey(identity)] ?: 0L
-                    if (lastResetDate == 0L) {
+                    if (lastResetDate == Constants.Data.EMPTY_TIMESTAMP) {
                         val now = timeProvider.now()
+                        if (now < Constants.Data.MIN_VALID_TIMESTAMP) {
+                            AppLogger.w(
+                                "SimUsageRepositoryImpl: Skipping tracking-window initialization for $identity " +
+                                    "because device time is not synchronized ($now)",
+                            )
+                            return@edit
+                        }
                         prefs[DataStoreKeys.lastResetDateKey(identity)] = now
                         // Window starts now, so initial total bytes in [now, now] is 0.
                         prefs[DataStoreKeys.lastTotalBytesKey(identity)] = 0L
