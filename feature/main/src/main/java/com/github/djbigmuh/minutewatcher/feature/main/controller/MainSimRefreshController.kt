@@ -57,6 +57,10 @@ class MainSimRefreshController
 
         private val simCheckMutex = Mutex()
 
+        // A duplicate manual refresh must not run its completion callback while the
+        // first manual refresh still owns the screen's shared refreshing indicator.
+        private val manualRefreshMutex = Mutex()
+
         /**
          * Refreshes SIM card data internally.
          *
@@ -149,17 +153,23 @@ class MainSimRefreshController
             onComplete: () -> Unit = {},
         ) {
             scope.launch {
-                @Suppress("TooGenericExceptionCaught")
+                // Only the first manual request owns the shared completion callback.
+                // A duplicate must leave the active request responsible for onComplete().
+                if (!manualRefreshMutex.tryLock()) return@launch
                 try {
-                    if (refreshAndNotify(onNotifyChanged, force = false)) {
-                        onSuccess()
+                    @Suppress("TooGenericExceptionCaught")
+                    try {
+                        if (refreshAndNotify(onNotifyChanged, force = false)) {
+                            onSuccess()
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // Operation must complete without propagating exception for SIM cards manual refresh.
+                        AppLogger.e("refreshSimCardsNow failed", e)
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    // Operation must complete without propagating exception for SIM cards manual refresh.
-                    AppLogger.e("refreshSimCardsNow failed", e)
                 } finally {
+                    manualRefreshMutex.unlock()
                     onComplete()
                 }
             }
