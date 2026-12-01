@@ -87,6 +87,25 @@ class MainSimDataControllerTest {
         }
 
     @Test
+    fun `manual usage reset is not automatically repeated after IOException`() =
+        runTest {
+            controller = createController()
+            val slot = 0
+            val identity = "captured-sim"
+
+            whenever(usageUseCase.resetCountersForIdentity(identity)).thenAnswer {
+                throw IOException("Reset write outcome is uncertain")
+            }
+
+            controller.resetUsage(slot, identity)
+            testScheduler.runCurrent()
+            testScheduler.advanceUntilIdle()
+
+            verify(usageUseCase).resetCountersForIdentity(identity)
+            assertEquals(R.string.error_operation_failed_retry, controller.lastOperationError.value?.messageRes)
+        }
+
+    @Test
     fun `toggleAutoReset failure on day read timeout sets lastOperationError`() =
         runTest {
             controller = createController()
