@@ -1,6 +1,7 @@
 ﻿package com.github.djbigmuh.minutewatcher.core.data
 
 import com.github.djbigmuh.minutewatcher.core.domain.AppSettingsRepository
+import com.github.djbigmuh.minutewatcher.core.domain.MigrationFlagsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SeedResolutionResult
 import com.github.djbigmuh.minutewatcher.core.domain.SimIdentitySeedRepository
 import com.github.djbigmuh.minutewatcher.core.model.ActiveSimInfo
@@ -34,6 +35,8 @@ class SimIdentityObserverEdgeTest {
     private val fetcher: ActiveSimsFetcher = mock()
     private val cache: SimIdentityCache = mock()
     private val migrationService: IdentityMigrationService = mock()
+    private val migrationFlagsRepository: MigrationFlagsRepository = mock()
+    private val workScheduler: WorkScheduler = mock()
 
     @Before
     fun setup() {
@@ -50,6 +53,8 @@ class SimIdentityObserverEdgeTest {
             migrationService = migrationService,
             scope = scope,
             cache = cache,
+            migrationFlagsRepository = migrationFlagsRepository,
+            workScheduler = workScheduler,
         )
 
     @Test
