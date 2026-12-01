@@ -255,6 +255,31 @@ class UpdateCoordinatorTest : UpdateCoordinatorTestFixtures() {
     }
 
     @Test
+    fun `suppressed snapshot does not update widget or advance rendered hash`() {
+        runTest {
+            val coordinator = createCoordinator(backgroundScope).apply { start() }
+            testScheduler.runCurrent()
+
+            snapshotFlow.value = createSnapshot(timestamp = 1000L, content = "A")
+            testScheduler.advanceTimeBy(200.milliseconds)
+            testScheduler.runCurrent()
+            verify(widgetUpdater, times(1)).updateAll()
+
+            snapshotFlow.value = createSnapshot(timestamp = 2000L, content = "B", suppressUpdate = true)
+            testScheduler.advanceTimeBy(200.milliseconds)
+            testScheduler.runCurrent()
+            verify(widgetUpdater, times(1)).updateAll()
+
+            // The suppressed content was not rendered, so the next ordinary snapshot
+            // with the same content must still trigger a widget update.
+            snapshotFlow.value = createSnapshot(timestamp = 3000L, content = "B")
+            testScheduler.advanceTimeBy(200.milliseconds)
+            testScheduler.runCurrent()
+            verify(widgetUpdater, times(2)).updateAll()
+        }
+    }
+
+    @Test
     fun `update coordinator recovery resets all internal states and sticky error status`() {
         runTest {
             whenever(widgetUpdater.updateAll()).thenReturn(WidgetUpdateResult.Failure(wasCoalesced = false))
