@@ -221,8 +221,18 @@ internal class CallEndResolver
 
                 activeSubIds.size == 1 -> activeSubIds.first()
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-                    activeSubIds.singleOrNull { id ->
-                        getCallStateForSub(id) == TelephonyManager.CALL_STATE_IDLE
+                    val callStates = activeSubIds.map(::getCallStateForSub)
+                    if (callStates.any { it == null }) {
+                        AppLogger.w(
+                            "CallEndResolver: cannot safely resolve multiple active calls because " +
+                                "one or more subscription states are unavailable",
+                        )
+                        null
+                    } else {
+                        activeSubIds
+                            .zip(callStates)
+                            .singleOrNull { (_, state) -> state == TelephonyManager.CALL_STATE_IDLE }
+                            ?.first
                     }
                 }
 
