@@ -3,5 +3,5 @@
 • Strengthened SIM identity persistence and pending migration retries.
 • Improved first-run setup, permissions, background work, and recovery.
 • Refined reset, cancellation, notifications, and widget configuration.
-• Improved semantic indexing and cleanup of obsolete data.
+• Improved indexing and cleanup of obsolete data.
 • Expanded tests for SIM discovery, migration recovery, tracking, and concurrency.
