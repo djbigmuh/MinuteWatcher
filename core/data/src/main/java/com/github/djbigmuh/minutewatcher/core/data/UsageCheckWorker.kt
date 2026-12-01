@@ -282,10 +282,8 @@ class UsageCheckWorker
             val notifiedExhausted =
                 deps.simNotificationFlagsRepository
                     .getNotifiedExhaustedMinutes(identity)
-                    .firstWithTimeout() ?: run {
-                    AppLogger.w("UsageCheckWorker: timeout reading exhausted minutes flag for $identity, skipping")
-                    return
-                }
+                    .firstWithTimeout()
+                    ?: throw IOException("Timeout reading exhausted minutes notification flag for $identity")
             if (entity.remaining <= 0) {
                 if (!notifiedExhausted) {
                     val bodyResId = getMinutesExhaustedResId(autoReset)
@@ -329,10 +327,8 @@ class UsageCheckWorker
             val notifiedExhausted =
                 deps.simNotificationFlagsRepository
                     .getNotifiedExhaustedTraffic(identity)
-                    .firstWithTimeout() ?: run {
-                    AppLogger.w("UsageCheckWorker: timeout reading exhausted traffic flag for $identity, skipping")
-                    return
-                }
+                    .firstWithTimeout()
+                    ?: throw IOException("Timeout reading exhausted traffic notification flag for $identity")
             if (entity.remaining <= 0) {
                 if (!notifiedExhausted) {
                     val bodyResId = getTrafficExhaustedResId(autoReset)
@@ -427,8 +423,8 @@ class UsageCheckWorker
             val level = UsageLevelResolver.resolve(entity.remaining, entity.limit)
             val isMinutes = packageType == PackageType.MINUTES
 
-            val notifiedLow = fetchLowFlag(identity, isMinutes) ?: return
-            val notifiedCritical = fetchCriticalFlag(identity, isMinutes) ?: return
+            val notifiedLow = fetchLowFlag(identity, isMinutes)
+            val notifiedCritical = fetchCriticalFlag(identity, isMinutes)
 
             handleNotificationDispatch(
                 entity,
@@ -446,7 +442,7 @@ class UsageCheckWorker
         private suspend fun fetchLowFlag(
             identity: String,
             isMinutes: Boolean,
-        ): Boolean? =
+        ): Boolean =
             (
                 if (isMinutes) {
                     deps.simNotificationFlagsRepository.getNotifiedLowMinutes(identity)
@@ -454,11 +450,12 @@ class UsageCheckWorker
                     deps.simNotificationFlagsRepository.getNotifiedLowTraffic(identity)
                 }
             ).firstWithTimeout()
+                ?: throw IOException("Timeout reading low usage notification flag for $identity")
 
         private suspend fun fetchCriticalFlag(
             identity: String,
             isMinutes: Boolean,
-        ): Boolean? =
+        ): Boolean =
             (
                 if (isMinutes) {
                     deps.simNotificationFlagsRepository.getNotifiedCriticalMinutes(identity)
@@ -466,6 +463,7 @@ class UsageCheckWorker
                     deps.simNotificationFlagsRepository.getNotifiedCriticalTraffic(identity)
                 }
             ).firstWithTimeout()
+                ?: throw IOException("Timeout reading critical usage notification flag for $identity")
 
         private suspend fun handleNotificationDispatch(
             entity: SemanticEntity,
