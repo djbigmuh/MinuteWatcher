@@ -68,9 +68,8 @@ class WorkSchedulerTest {
         assertEquals(firstWorkId, activeWork.id)
     }
 
-
     @Test
-    fun `scheduleInitialSetup appendIfRunning queues retry behind current work`() {
+    fun `scheduleInitialSetup appendIfRunning/ queues retry behind current work`() {
         workScheduler.scheduleInitialSetup(force = false).result.get()
 
         workScheduler.scheduleInitialSetup(appendIfRunning = true).result.get()
