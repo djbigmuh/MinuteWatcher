@@ -71,9 +71,7 @@ class UsageUseCaseImpl
                     // Match both subscription ID and slot before assigning operator metadata.
                     val activeSim =
                         resolvedSims.firstOrNull { sim ->
-                            sim.slotIndex == slot &&
-                                sim.subscriptionId == info.subscriptionId &&
-                                (info.iccId.isNullOrBlank() || sim.iccId == info.iccId)
+                            sim.slotIndex == slot && sim.subscriptionId == info.subscriptionId
                         } ?: continue
                     val identity = activeSim.identity.stableId
                     val displayName = info.displayName?.toString().orEmpty()
