@@ -63,6 +63,10 @@ class SimUsageResetLogic
 
             prefs[DataStoreKeys.minutesUsedKey(identity)] = 0
             prefs[DataStoreKeys.trafficUsedKey(identity)] = 0f
+            // Invalidate the previous billing window's byte baseline atomically with the reset.
+            // If the follow-up NetworkStats query is interrupted (or the process dies), the next
+            // traffic update will establish a fresh baseline instead of charging across windows.
+            prefs[DataStoreKeys.lastTotalBytesKey(identity)] = -1L
             prefs[DataStoreKeys.lastResetDateKey(identity)] = nowMillis
 
             resetNotificationFlags(prefs, identity)
