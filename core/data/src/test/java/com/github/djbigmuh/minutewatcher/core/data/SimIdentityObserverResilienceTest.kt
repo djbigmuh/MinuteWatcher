@@ -39,6 +39,7 @@ import org.mockito.kotlin.whenever
 import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+
 class SimIdentityObserverResilienceTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
