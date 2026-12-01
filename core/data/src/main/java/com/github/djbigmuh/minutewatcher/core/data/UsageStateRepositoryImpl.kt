@@ -69,7 +69,9 @@ internal class SnapshotAssembler {
 
         // If this event has already been used for a snapshot, clear its flags.
         // This makes isManual/suppressWidgetUpdate one-shot.
-        val isNewEvent = lastProcessedEventId.getAndSet(event.eventId) != event.eventId
+        val isNewEvent =
+            timestamp > Constants.Data.EMPTY_TIMESTAMP &&
+                lastProcessedEventId.getAndSet(event.eventId) != event.eventId
         val isManual = isNewEvent && event.isManual
         val suppress = isNewEvent && event.suppressWidgetUpdate
 
@@ -317,7 +319,9 @@ class UsageStateRepositoryImpl
 
             val newSnapshot =
                 withTimeoutOrNull(timeout) {
-                    snapshotFlow.first { it.revision > startRevision }
+                    snapshotFlow.first {
+                        it.revision > startRevision && it.timestamp > Constants.Data.EMPTY_TIMESTAMP
+                    }
                 }
 
             return if (newSnapshot != null) {
