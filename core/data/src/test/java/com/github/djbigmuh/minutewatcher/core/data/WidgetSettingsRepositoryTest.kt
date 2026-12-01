@@ -205,6 +205,19 @@ class WidgetSettingsRepositoryTest {
         }
 
     @Test
+    fun `saveSimSettings rejects stale settings after SIM replacement in same slot`() =
+        runTest {
+            val simState = SimSettingsState(showSim = true, lastKnownIdentity = "old-sim")
+            val state = WidgetSettingsState(simStates = mapOf(0 to simState))
+            whenever(simIdentityRepository.getIdentity(0)).thenReturn("replacement-sim")
+
+            val failedSlots = repository.saveSimSettings(state)
+
+            assertEquals(listOf(0), failedSlots)
+            verify(simWidgetVisibilityRepository, never()).setSimSettingsBatch(any())
+        }
+
+    @Test
     fun `saveSimSettings saves with last known identity when seed is unavailable`() =
         runTest {
             val lastId = "last_known_id"
