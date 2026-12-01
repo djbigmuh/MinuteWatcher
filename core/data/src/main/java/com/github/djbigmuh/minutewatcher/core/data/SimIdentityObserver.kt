@@ -97,6 +97,7 @@ internal class SimIdentityObserver
         private val latestMigrationSims = AtomicReference<List<ActiveSimInfo>>(emptyList())
         private val migratedEphemeralIdentities = ConcurrentHashMap.newKeySet<String>()
         private val pendingMigrationSetupScheduled = AtomicBoolean(false)
+        private val migrationRetryJob = AtomicReference<Job?>(null)
 
         override suspend fun recover() {
             if (!isObservationInitialized.get()) {
@@ -530,7 +531,10 @@ internal class SimIdentityObserver
         ) {
             // A different ephemeral seed represents a different set of legacy identities.
             val previousSeed = lastEphemeralSeed.getAndSet(currentSeed.seed)
-            if (previousSeed != currentSeed.seed) migratedEphemeralIdentities.clear()
+            if (previousSeed != currentSeed.seed) {
+                migratedEphemeralIdentities.clear()
+                migrationRetryJob.getAndSet(null)?.cancel()
+            }
             if (lastSeed !is SeedResult.Fallback || previousSeed != currentSeed.seed) {
                 // Invalidate any in-flight migration from an older seed generation.
                 migrationGeneration.incrementAndGet()
@@ -552,6 +556,7 @@ internal class SimIdentityObserver
             // Migrate only identities not yet handled for this ephemeral seed.
             val pendingSims = sims.filter { it.identity.stableId !in migratedEphemeralIdentities }
             if (pendingSims.isEmpty() || !migrationTriggered.compareAndSet(false, true)) return
+            migrationRetryJob.getAndSet(null)?.cancel()
 
             val fallbackSeed = (lastSeed as? SeedResult.Fallback)?.seed ?: lastEphemeralSeed.get()
             if (fallbackSeed == null) {
@@ -582,9 +587,31 @@ internal class SimIdentityObserver
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     AppLogger.e("SimIdentityObserver: migration failed with unexpected error, will retry", e)
-                    if (migrationGeneration.get() == generation) migrationTriggered.set(false)
+                    if (migrationGeneration.get() == generation) {
+                        migrationTriggered.set(false)
+                        scheduleMigrationRetry(currentSeed, fallbackSeed, generation)
+                    }
                 }
             }
+        }
+
+        private fun scheduleMigrationRetry(
+            currentSeed: SeedResult.Real,
+            fallbackSeed: String,
+            generation: Long,
+        ) {
+            val retryJob =
+                scope.launch {
+                    delay(DISCOVERY_RECOVERY_COOLDOWN_MS.milliseconds)
+                    if (migrationGeneration.get() != generation || lastEphemeralSeed.get() != fallbackSeed) {
+                        return@launch
+                    }
+                    val latestSeed = lastSeedRef.get() as? SeedResult.Real ?: return@launch
+                    if (latestSeed.value == currentSeed.value) {
+                        checkAndTriggerMigration(latestSeed, latestMigrationSims.get())
+                    }
+                }
+            migrationRetryJob.getAndSet(retryJob)?.cancel()
         }
 
         private fun handleIdentityMigrationOutcome(
@@ -598,6 +625,7 @@ internal class SimIdentityObserver
             if (outcome.failures > 0 || outcome.partialFailure) {
                 AppLogger.e("SimIdentityObserver: migration had ${outcome.failures} failures, will retry")
                 migrationTriggered.set(false)
+                scheduleMigrationRetry(currentSeed, fallbackSeed, generation)
                 return
             }
 

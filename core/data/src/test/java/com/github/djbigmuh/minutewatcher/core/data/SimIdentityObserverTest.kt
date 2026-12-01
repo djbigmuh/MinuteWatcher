@@ -361,6 +361,73 @@ class SimIdentityObserverTest {
         }
 
     @Test
+    fun `ephemeral migration retries after transient failure without topology change`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val seedFlowSource = MutableStateFlow("")
+            whenever(seedRepository.seedFlow).thenReturn(seedFlowSource)
+
+            val fakeRepo =
+                object : SimIdentitySeedRepository by seedRepository {
+                    override suspend fun getOrCreateSeedOrEphemeralFallback(
+                        generator: () -> String,
+                    ): SeedResolutionResult =
+                        if (seedFlowSource.value.isEmpty()) {
+                            SeedResolutionResult.Ephemeral("ephemeral")
+                        } else {
+                            SeedResolutionResult.Persistent(seedFlowSource.value)
+                        }
+
+                    override suspend fun getOrCreateEphemeralSeed(generator: () -> String): String = "ephemeral"
+                }
+
+            val observer =
+                SimIdentityObserver(
+                    discovery,
+                    fakeRepo,
+                    fetcher,
+                    migrationService,
+                    backgroundScope,
+                    cache,
+                    migrationFlagsRepository,
+                    workScheduler,
+                )
+            val sims =
+                listOf(
+                    ActiveSimInfo(
+                        SimIdentity("id", 1, 0, IdentitySource.ICCID, isStable = true),
+                        0,
+                        1,
+                        "icc",
+                        "SIM",
+                        "Carrier",
+                        isDefaultData = true,
+                        isDefaultVoice = true,
+                    ),
+                )
+            whenever(fetcher.fetchActiveSimsWithRetry(any())).thenReturn(SimDiscoveryResult.Available(sims))
+            whenever(migrationService.migrateFromEphemeralSeed(any(), any())).thenReturn(
+                IdentityMigrationService.MigrationOutcome(failures = 1, partialFailure = true),
+                IdentityMigrationService.MigrationOutcome(migrated = 1),
+            )
+
+            val job = launch { observer.activeSimsCache.collect {} }
+            advanceTimeBy(15.seconds)
+            runCurrent()
+
+            seedFlowSource.value = "real_seed"
+            advanceTimeBy(1.seconds)
+            runCurrent()
+            verify(migrationService, times(1)).migrateFromEphemeralSeed(eq("ephemeral"), eq(sims))
+
+            // No subscription or SIM topology event occurs between the two attempts.
+            advanceTimeBy(15 * 60_000L)
+            runCurrent()
+
+            verify(migrationService, times(2)).migrateFromEphemeralSeed(eq("ephemeral"), eq(sims))
+            job.cancel()
+        }
+
+    @Test
     fun `recover triggers immediate seed resolution retry`() =
         runTest {
             val seedFlowSource = MutableStateFlow("")
