@@ -199,6 +199,7 @@ class NotificationHelperTest {
     fun `sendUsageNotification reports success when only group summary update fails`() {
         val mockManager: NotificationManager = mock()
         whenever(permissionManager.hasNotificationPermission()).thenReturn(true)
+        whenever(mockManager.areNotificationsEnabled()).thenReturn(true)
         doThrow(RuntimeException("summary unavailable"))
             .whenever(mockManager)
             .notify(eq(NotificationHelper.GROUP_SUMMARY_NOTIFICATION_ID), any<Notification>())
