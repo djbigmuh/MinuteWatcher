@@ -128,7 +128,7 @@ class MainSimDataControllerTest {
             testScheduler.runCurrent()
 
             verify(simLimitsRepository, never()).updateSimLimits(any(), any(), any(), any())
-            assertEquals(R.string.error_operation_failed_retry, controller.lastOperationError.value?.messageRes)
+            assertEquals(R.string.error_unexpected, controller.lastOperationError.value?.messageRes)
         }
 
     @Test
