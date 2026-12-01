@@ -42,7 +42,8 @@ class MainViewModelSettingsTest : MainViewModelTestFixtures() {
     @Test
     fun `isSwipeHintDismissed restores persisted setting`() =
         testScope.runTest {
-            val settings = MutableStateFlow(
+            val settings =
+                MutableStateFlow(
                 AppSettings(
                     onboardingCompleted = true,
                     swipeHintDismissed = true,
