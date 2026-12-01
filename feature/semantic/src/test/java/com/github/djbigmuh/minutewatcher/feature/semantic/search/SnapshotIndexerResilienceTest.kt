@@ -153,7 +153,10 @@ class SnapshotIndexerResilienceTest : SemanticSearchManagerTestFixtures() {
                 "Failed index cleanup must not be reported as success",
                 result is SemanticSearchManager.IndexResult.ActualFailure,
             )
-            assertTrue("Cleanup failure should be visible in tracker status", manager.status.value is TrackingStatus.Error)
+            assertTrue(
+                "Cleanup failure should be visible in tracker status",
+                manager.status.value is TrackingStatus.Error,
+            )
             assertEquals("No session should be created", 0, fakeWrapper.createdSessions)
         }
 
