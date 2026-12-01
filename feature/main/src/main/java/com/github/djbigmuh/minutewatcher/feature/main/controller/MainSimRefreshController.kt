@@ -56,6 +56,7 @@ class MainSimRefreshController
         }
 
         private val simCheckMutex = Mutex()
+
         // A duplicate manual refresh must not run its completion callback while the
         // first manual refresh still owns the screen's shared refreshing indicator.
         private val manualRefreshMutex = Mutex()
