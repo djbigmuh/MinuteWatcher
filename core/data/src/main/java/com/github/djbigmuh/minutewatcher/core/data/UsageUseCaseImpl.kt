@@ -59,25 +59,36 @@ class UsageUseCaseImpl
             withContext(ioDispatcher) {
                 OperatorResolver.preload(context)
                 val activeList = permissionManager.getActiveSubscriptions()
+                val resolvedSims =
+                    simIdentityRepository.observeActiveSims().firstWithTimeout()
+                        ?: throw IOException("Timeout reading active SIM identities")
 
                 for (info in activeList) {
                     val slot = info.simSlotIndex
-                    if (slot in SimConstants.SUPPORTED_SLOT_INDICES) {
-                        val identity = simIdentityRepository.getIdentity(slot)
-                        val displayName = info.displayName?.toString().orEmpty()
-                        val carrierName = info.carrierName?.toString().orEmpty()
+                    if (slot !in SimConstants.SUPPORTED_SLOT_INDICES) continue
 
-                        val candidates = SimIdentityUtils.mccMncCandidates(info)
+                    // SubscriptionInfo and the identity cache may be refreshed at different times.
+                    // Match both subscription ID and slot before assigning operator metadata.
+                    val activeSim =
+                        resolvedSims.firstOrNull { sim ->
+                            sim.slotIndex == slot &&
+                                sim.subscriptionId == info.subscriptionId &&
+                                (info.iccId.isNullOrBlank() || sim.iccId == info.iccId)
+                        } ?: continue
+                    val identity = activeSim.identity.stableId
+                    val displayName = info.displayName?.toString().orEmpty()
+                    val carrierName = info.carrierName?.toString().orEmpty()
 
-                        val resolution =
-                            OperatorResolver.resolve(
-                                context,
-                                displayName.ifEmpty { carrierName },
-                                candidates,
-                                slot,
-                            )
-                        simIdentityRepository.setSimOperator(identity, resolution.displayName, resolution.brandKey)
-                    }
+                    val candidates = SimIdentityUtils.mccMncCandidates(info)
+
+                    val resolution =
+                        OperatorResolver.resolve(
+                            context,
+                            displayName.ifEmpty { carrierName },
+                            candidates,
+                            slot,
+                        )
+                    simIdentityRepository.setSimOperator(identity, resolution.displayName, resolution.brandKey)
                 }
             }
 
