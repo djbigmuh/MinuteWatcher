@@ -191,6 +191,34 @@ class InitialSetupWorkerTest {
         }
 
     @Test
+    fun `doWork retries when usage snapshot refresh times out`() =
+        runTest {
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Timeout(mock()))
+
+            val result = createWorker().doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(dataChangeNotifier, never()).notifyDataChanged(updateWidget = true, force = true)
+            verify(workScheduler, never()).schedulePeriodicUsageCheck()
+            verify(migrationFlagsRepository, never()).setInitialSetupCompleted(true)
+        }
+
+    @Test
+    fun `doWork retries when usage snapshot refresh fails`() =
+        runTest {
+            whenever(usageStateRepository.refresh()).thenReturn(
+                RefreshResult.Failure(mock(), IOException("Snapshot refresh failed")),
+            )
+
+            val result = createWorker().doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(dataChangeNotifier, never()).notifyDataChanged(updateWidget = true, force = true)
+            verify(workScheduler, never()).schedulePeriodicUsageCheck()
+            verify(migrationFlagsRepository, never()).setInitialSetupCompleted(true)
+        }
+
+    @Test
     fun `performSetupSteps calls onBootAwaited when boot flag is true`() =
         runTest {
             val inputData =
