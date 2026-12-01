@@ -88,33 +88,8 @@ class InitialSetupWorker
                     AppLogger.w("InitialSetupWorker: Auto-reset partially failed")
                 }
             }
-            when (deps.trafficTracker.updateTrafficUsage()) {
-                TrafficUpdateOutcome.Completed,
-                TrafficUpdateOutcome.Skipped,
-                -> Unit
-
-                is TrafficUpdateOutcome.TimedOut -> {
-                    AppLogger.w("InitialSetupWorker: traffic update timed out, retrying setup")
-                    return Result.retry()
-                }
-
-                is TrafficUpdateOutcome.Failed -> {
-                    AppLogger.w("InitialSetupWorker: traffic update failed, retrying setup")
-                    return Result.retry()
-                }
-            }
-
-            when (val refreshResult = deps.usageStateRepository.refresh()) {
-                is RefreshResult.Success -> Unit
-                is RefreshResult.Timeout -> {
-                    AppLogger.w("InitialSetupWorker: usage data refresh timed out, retrying setup")
-                    return Result.retry()
-                }
-                is RefreshResult.Failure -> {
-                    AppLogger.w("InitialSetupWorker: usage data refresh failed, retrying setup", refreshResult.cause)
-                    return Result.retry()
-                }
-            }
+            performTrafficUpdate()?.let { return it }
+            refreshUsageSnapshot()?.let { return it }
             deps.dataChangeNotifier.notifyDataChanged(updateWidget = true, force = true)
 
             @Suppress("TooGenericExceptionCaught")
@@ -135,6 +110,36 @@ class InitialSetupWorker
 
             return Result.success()
         }
+
+        private suspend fun performTrafficUpdate(): Result? =
+            when (deps.trafficTracker.updateTrafficUsage()) {
+                TrafficUpdateOutcome.Completed,
+                TrafficUpdateOutcome.Skipped,
+                -> null
+
+                is TrafficUpdateOutcome.TimedOut -> {
+                    AppLogger.w("InitialSetupWorker: traffic update timed out, retrying setup")
+                    Result.retry()
+                }
+
+                is TrafficUpdateOutcome.Failed -> {
+                    AppLogger.w("InitialSetupWorker: traffic update failed, retrying setup")
+                    Result.retry()
+                }
+            }
+
+        private suspend fun refreshUsageSnapshot(): Result? =
+            when (val refreshResult = deps.usageStateRepository.refresh()) {
+                is RefreshResult.Success -> null
+                is RefreshResult.Timeout -> {
+                    AppLogger.w("InitialSetupWorker: usage data refresh timed out, retrying setup")
+                    Result.retry()
+                }
+                is RefreshResult.Failure -> {
+                    AppLogger.w("InitialSetupWorker: usage data refresh failed, retrying setup", refreshResult.cause)
+                    Result.retry()
+                }
+            }
 
         private suspend fun performCleanupSafe(block: suspend () -> Unit) {
             @Suppress("TooGenericExceptionCaught")
