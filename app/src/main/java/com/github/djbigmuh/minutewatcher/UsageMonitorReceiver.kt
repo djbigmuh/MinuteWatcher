@@ -15,7 +15,6 @@ import androidx.work.WorkManager
 import com.github.djbigmuh.minutewatcher.UsageMonitorReceiver.Companion.UNIQUE_WORK_NAME
 import com.github.djbigmuh.minutewatcher.core.common.util.AppLogger
 import com.github.djbigmuh.minutewatcher.core.data.CallEventWorker
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.guava.await
 import java.util.concurrent.TimeUnit
@@ -32,19 +31,20 @@ open class UsageMonitorReceiver : BroadcastReceiver() {
         }
 
         val eventElapsedRealtime = captureEventElapsedRealtime()
-        @Suppress("TooGenericExceptionCaught")
-        val operation =
+        val enqueueResult: Result<Operation?> =
             try {
-                enqueuePhoneStateChange(context.applicationContext, intent, eventElapsedRealtime)
+                Result.success(enqueuePhoneStateChange(context.applicationContext, intent, eventElapsedRealtime))
             } catch (e: Exception) {
-                AppLogger.e("UsageMonitorReceiver: Failed to enqueue CallEventWorker", e)
-                return
+                Result.failure(e)
             }
 
-        if (operation != null) {
-            goAsyncWithScope(context, acquirePendingResult(), dispatcher = asyncDispatcher()) {
-                operation.result.await()
-            }
+        goAsyncWithScope(context, acquirePendingResult(), dispatcher = asyncDispatcher()) {
+            val operation =
+                enqueueResult.getOrElse { error ->
+                    AppLogger.e("UsageMonitorReceiver: Failed to enqueue CallEventWorker", error)
+                    throw error
+                }
+            operation?.result?.await()
         }
     }
 
