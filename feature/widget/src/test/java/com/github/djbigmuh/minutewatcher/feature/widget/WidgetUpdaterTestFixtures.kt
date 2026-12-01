@@ -33,6 +33,8 @@ class FakeAppSettingsRepository(
     override suspend fun updateAppSettings(transform: (AppSettings) -> AppSettings) {
         settingsFlow.value = transform(settingsFlow.value)
     }
+
+    override suspend fun recordInaccurateCallAttribution(callSignature: String) = Unit
 }
 
 abstract class BaseWidgetUpdaterFixture {
