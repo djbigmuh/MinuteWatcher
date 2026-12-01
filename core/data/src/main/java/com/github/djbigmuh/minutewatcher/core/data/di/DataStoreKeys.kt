@@ -101,6 +101,8 @@ internal object DataStoreKeys {
 
     val INACCURATE_CALL_ATTRIBUTIONS_COUNT = intPreferencesKey("inaccurate_call_attributions_count")
 
+    val LAST_INACCURATE_CALL_ATTRIBUTION_SIGNATURE = stringPreferencesKey("last_inaccurate_call_attribution_signature")
+
     val CALL_TRACKING_ENABLED = booleanPreferencesKey("call_tracking_enabled")
 
     val ASSISTANT_ACCESS_ENABLED = booleanPreferencesKey("assistant_access_enabled")
