@@ -87,7 +87,7 @@ class InitialSetupWorker
                     AppLogger.w("InitialSetupWorker: Auto-reset partially failed")
                 }
             }
-            when (val trafficOutcome = deps.trafficTracker.updateTrafficUsage()) {
+            when (deps.trafficTracker.updateTrafficUsage()) {
                 TrafficUpdateOutcome.Completed,
                 TrafficUpdateOutcome.Skipped,
                 -> Unit
