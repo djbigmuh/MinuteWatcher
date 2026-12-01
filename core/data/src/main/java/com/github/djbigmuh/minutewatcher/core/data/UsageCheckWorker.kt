@@ -110,9 +110,13 @@ class UsageCheckWorker
                     Result.retry()
                 }
 
+                is TrafficUpdateOutcome.Failed -> {
+                    AppLogger.w("UsageCheckWorker: Traffic update failed, retrying without processing stale usage.")
+                    Result.retry()
+                }
+
                 TrafficUpdateOutcome.Completed,
                 TrafficUpdateOutcome.Skipped,
-                is TrafficUpdateOutcome.Failed,
                 -> {
                     tryPerformAutoReset()
                     executeRefreshAndProcess()
