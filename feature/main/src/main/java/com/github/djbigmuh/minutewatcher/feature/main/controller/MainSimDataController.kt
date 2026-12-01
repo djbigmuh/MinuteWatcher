@@ -235,9 +235,7 @@ internal class MainSimDataController
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "updateLimits") {
-                        val identity =
-                            expectedIdentity?.takeIf { it.isNotBlank() }
-                                ?: simIdentityRepository.getIdentity(slot)
+                        val identity = resolveTargetIdentity(slot, expectedIdentity)
                         simLimitsRepository.updateSimLimits(identity, minutesLimit, trafficLimitMb, rolloverEnabled)
                     }
                 _lastOperationError.value = error
@@ -254,11 +252,8 @@ internal class MainSimDataController
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "resetUsage") {
-                        if (!expectedIdentity.isNullOrBlank()) {
-                            usageUseCase.resetCountersForIdentity(expectedIdentity)
-                        } else {
-                            usageUseCase.resetCounters(slot)
-                        }
+                        val identity = resolveTargetIdentity(slot, expectedIdentity)
+                        usageUseCase.resetCountersForIdentity(identity)
                     }
                 _lastOperationError.value = error
             }
@@ -321,11 +316,8 @@ internal class MainSimDataController
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "adjustRemainingMinutes") {
-                        if (!expectedIdentity.isNullOrBlank()) {
-                            usageUseCase.adjustMinutesForIdentity(expectedIdentity, remainingMinutes)
-                        } else {
-                            usageUseCase.adjustMinutes(slot, remainingMinutes)
-                        }
+                        val identity = resolveTargetIdentity(slot, expectedIdentity)
+                        usageUseCase.adjustMinutesForIdentity(identity, remainingMinutes)
                     }
                 _lastOperationError.value = error
             }
@@ -342,11 +334,8 @@ internal class MainSimDataController
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "adjustRemainingTraffic") {
-                        if (!expectedIdentity.isNullOrBlank()) {
-                            usageUseCase.adjustTrafficForIdentity(expectedIdentity, remainingGb)
-                        } else {
-                            usageUseCase.adjustTraffic(slot, remainingGb)
-                        }
+                        val identity = resolveTargetIdentity(slot, expectedIdentity)
+                        usageUseCase.adjustTrafficForIdentity(identity, remainingGb)
                     }
                 _lastOperationError.value = error
             }
@@ -406,6 +395,17 @@ internal class MainSimDataController
             launchSafely("retrySimDiscovery") {
                 trackingRecoveryController.retrySimDiscovery()
             }
+        }
+
+        private suspend fun resolveTargetIdentity(
+            slot: Int,
+            expectedIdentity: String?,
+        ): String {
+            val currentIdentity = simIdentityRepository.getIdentity(slot)
+            if (!expectedIdentity.isNullOrBlank() && expectedIdentity != currentIdentity) {
+                throw IllegalStateException("SIM identity changed while an action was pending for slot $slot")
+            }
+            return currentIdentity
         }
 
         private suspend fun performBlockWithRetry(
