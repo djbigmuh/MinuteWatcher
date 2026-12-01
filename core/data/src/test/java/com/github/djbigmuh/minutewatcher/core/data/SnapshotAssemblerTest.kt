@@ -3,6 +3,7 @@
 import com.github.djbigmuh.minutewatcher.core.data.semantic.SemanticCapabilities
 import com.github.djbigmuh.minutewatcher.core.data.semantic.SemanticVersion
 import com.github.djbigmuh.minutewatcher.core.domain.DataRefreshNotifier
+import com.github.djbigmuh.minutewatcher.core.model.Constants
 import com.github.djbigmuh.minutewatcher.core.model.SchemaVersion
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
