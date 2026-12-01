@@ -25,6 +25,8 @@ import com.github.djbigmuh.minutewatcher.core.resources.R
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
@@ -42,6 +44,7 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
+import java.io.IOException
 import java.util.Locale
 import kotlin.time.Duration.Companion.seconds
 
@@ -347,6 +350,32 @@ class AodSummaryControllerTest {
             testScheduler.advanceTimeBy(150L)
 
             verify(notificationHelper, times(1)).sendAodSummaryNotification(any(), any(), any())
+            withTimeout(5.seconds) {
+                controller.observationJob?.cancelAndJoin()
+            }
+        }
+
+    @Test
+    fun `upstream snapshot failure does not permanently stop AOD observation`() =
+        testScope.runTest {
+            appSettingsFlow.value = AppSettings(aodSummaryEnabled = true)
+            val sim0 = createSimSnapshot(0, "MTS", minutesLimit = 100, minutesRemaining = 50)
+            snapshotFlow.value = createGlobalSnapshot(timestamp = 1000L, sims = listOf(sim0))
+
+            var collectionAttempts = 0
+            val recoveringSnapshotFlow =
+                flow {
+                    if (collectionAttempts++ == 0) {
+                        throw IOException("temporary snapshot storage failure")
+                    }
+                    emitAll(snapshotFlow)
+                }
+            whenever(usageStateRepository.observeSnapshot()).thenReturn(recoveringSnapshotFlow)
+
+            controller.start()
+            testScheduler.advanceTimeBy(1200L)
+
+            verify(notificationHelper).sendAodSummaryNotification(any(), any(), any())
             withTimeout(5.seconds) {
                 controller.observationJob?.cancelAndJoin()
             }
