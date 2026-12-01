@@ -120,6 +120,49 @@ class UsageMonitorReceiverTest {
             verify(mockPendingResult, Mockito.times(1)).finish()
         }
 
+
+    @Test
+    fun `onReceive captures event timestamp before async dispatch`() =
+        runTest {
+            val mockPendingResult = mock(BroadcastReceiver.PendingResult::class.java)
+            val expectedElapsedRealtime = 1234L
+            var timestampCaptured = false
+            val receiver =
+                object : UsageMonitorReceiver() {
+                    override fun acquirePendingResult() = mockPendingResult
+
+                    override fun asyncDispatcher(): CoroutineDispatcher = mainDispatcherRule.testDispatcher
+
+                    override fun captureEventElapsedRealtime(): Long {
+                        timestampCaptured = true
+                        return expectedElapsedRealtime
+                    }
+                }
+            val intent =
+                Intent(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
+                    .apply {
+                        putExtra(TelephonyManager.EXTRA_STATE, TelephonyManager.EXTRA_STATE_OFFHOOK)
+                        putExtra(UsageMonitorReceiver.EXTRA_SUBSCRIPTION, 1)
+                    }
+
+            receiver.onReceive(context, intent)
+
+            Assert.assertTrue("Timestamp must be captured synchronously in onReceive", timestampCaptured)
+            advanceUntilIdle()
+            ShadowLooper.idleMainLooper()
+
+            val workInfo =
+                workManager
+                    .getWorkInfosForUniqueWork("CALL_EVENT_CHAIN")
+                    .get(WAIT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                    .single()
+            Assert.assertEquals(
+                expectedElapsedRealtime,
+                workInfo.inputData.getLong(CallEventWorker.EXTRA_EVENT_ELAPSED_REALTIME, -1L),
+            )
+            verify(mockPendingResult, Mockito.times(1)).finish()
+        }
+
     @Test
     fun `onReceive unknown subId enqueues work`() =
         runTest {
