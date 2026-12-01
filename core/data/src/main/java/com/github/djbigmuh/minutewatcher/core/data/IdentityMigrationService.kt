@@ -278,12 +278,17 @@ class IdentityMigrationService
         ): MigrationOutcome {
             var totalOutcome = MigrationOutcome()
 
-            // 1. Batch migrate App Settings
-            totalOutcome += migrateDataStoreBatch(appDataStore, mappings, "app_settings")
+            // 1. Batch migrate App Settings. Keep historical ICCID markers until both
+            // stores have migrated successfully so a retry can still discover the mappings.
+            val appOutcome = migrateDataStoreBatch(appDataStore, mappings, "app_settings")
+            totalOutcome += appOutcome
 
-            // 2. Batch migrate SIM Settings AND Cleanup mapping markers
+            // 2. Batch migrate SIM Settings. Marker cleanup is safe only after AppDataStore
+            // succeeded; migrateDataStoreBatch also defers cleanup if this batch has failures.
             val subIdForCleanup =
-                if (activeIdentity.source == IdentitySource.SUBSCRIPTION_ID) {
+                if (!appOutcome.partialFailure &&
+                    activeIdentity.source == IdentitySource.SUBSCRIPTION_ID
+                ) {
                     activeIdentity.subscriptionId
                 } else {
                     null
@@ -392,7 +397,7 @@ class IdentityMigrationService
                             conflictCount = conflicts
                             failureCount = failures
 
-                            if (subIdForCleanup != null) {
+                            if (subIdForCleanup != null && failures == 0) {
                                 performSimCleanup(prefs, subIdForCleanup)
                             }
                         }
