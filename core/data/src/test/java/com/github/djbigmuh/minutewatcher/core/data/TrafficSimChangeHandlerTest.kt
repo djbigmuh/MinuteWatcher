@@ -60,6 +60,23 @@ class TrafficSimChangeHandlerTest {
         }
 
     @Test
+    fun `trafficSimChangeHandler resets baseline when persisted previous subId is missing`() =
+        runTest {
+            // DataStore emits -1 when last_data_sub_id has never been persisted.
+            // Treat that sentinel as unknown, just like a read timeout.
+            whenever(callSessionRepository.getLastDataSubId()).thenReturn(flowOf(-1))
+            whenever(simIdentityRepository.getIdentity(0)).thenReturn("sim_new")
+            val target = TargetInfo(slot = 0, dataSubId = 2)
+
+            val result = handler.handleSimChangeIfNeeded(target) { }
+
+            assertNull("Should skip delta when previous subId is missing", result)
+
+            verify(baselineManager).resetBaseline(eq("sim_new"), any(), eq(true), any())
+            verify(callSessionRepository).setLastDataSubId(2)
+        }
+
+    @Test
     fun `trafficSimChangeHandler retries failed subId persistence without resetting baseline again`() =
         runTest {
             whenever(callSessionRepository.getLastDataSubId()).thenReturn(flowOf(1))

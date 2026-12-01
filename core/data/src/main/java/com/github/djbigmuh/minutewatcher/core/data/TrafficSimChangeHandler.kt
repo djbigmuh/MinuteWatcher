@@ -93,10 +93,12 @@ class TrafficSimChangeHandler
                 return null // Skip delta
             }
 
+            // A missing persisted value is also an unknown previous SIM, not evidence
+            // that the current subscription was already the data SIM. Reset conservatively
+            // before accepting deltas so an old baseline cannot be charged to this SIM.
             val isSimChanged =
-                (savedLastDataSubId != -1) &&
-                    (target.dataSubId != -1) &&
-                    (savedLastDataSubId != target.dataSubId)
+                (target.dataSubId != -1) &&
+                    (savedLastDataSubId == -1 || savedLastDataSubId != target.dataSubId)
 
             // We always call handleSimChange to ensure the retry map is cleaned up for other identities.
             // Logic for actual SIM change processing is contained within handleSimChange.
