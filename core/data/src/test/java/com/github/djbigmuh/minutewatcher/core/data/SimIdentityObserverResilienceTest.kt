@@ -1,4 +1,4 @@
-﻿package com.github.djbigmuh.minutewatcher.core.data
+package com.github.djbigmuh.minutewatcher.core.data
 
 import com.github.djbigmuh.minutewatcher.core.common.testing.MainDispatcherRule
 import com.github.djbigmuh.minutewatcher.core.common.util.initTestLogger
@@ -39,7 +39,6 @@ import org.mockito.kotlin.whenever
 import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-
 class SimIdentityObserverResilienceTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
