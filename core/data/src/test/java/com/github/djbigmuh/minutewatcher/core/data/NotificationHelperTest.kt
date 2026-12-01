@@ -24,6 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doThrow
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -192,6 +193,29 @@ class NotificationHelperTest {
                 .toString()
         assertEquals("Title", title)
         assertEquals("Message", text)
+    }
+
+    @Test
+    fun `sendUsageNotification reports success when only group summary update fails`() {
+        val mockManager: NotificationManager = mock()
+        whenever(permissionManager.hasNotificationPermission()).thenReturn(true)
+        doThrow(RuntimeException("summary unavailable"))
+            .whenever(mockManager)
+            .notify(eq(NotificationHelper.GROUP_SUMMARY_NOTIFICATION_ID), any<Notification>())
+        val wrappedContext = createContextWithMockManager(mockManager)
+        val testHelper = NotificationHelper(wrappedContext, navigationProvider, permissionManager)
+
+        val success = testHelper.sendUsageNotification("Title", "Message", 0, UsageNotificationType.MINUTES)
+
+        assertTrue(success)
+        verify(mockManager).notify(
+            eq(NotificationHelper.BASE_NOTIFICATION_ID),
+            any<Notification>(),
+        )
+        verify(mockManager).notify(
+            eq(NotificationHelper.GROUP_SUMMARY_NOTIFICATION_ID),
+            any<Notification>(),
+        )
     }
 
     @Test
