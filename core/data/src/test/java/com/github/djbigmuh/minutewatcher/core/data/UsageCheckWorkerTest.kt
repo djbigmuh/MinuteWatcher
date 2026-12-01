@@ -557,6 +557,25 @@ class UsageCheckWorkerTest {
         }
 
     @Test
+    fun `retry usage check when threshold notification flag cannot be read`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            whenever(appSettingsRepository.getAppSettings())
+                .thenReturn(flowOf(AppSettings(notifyLowMinutes = true, notifyLowTraffic = true, isLoaded = true)))
+            val identity = "sim_0"
+            whenever(simNotificationFlagsRepository.getNotifiedExhaustedMinutes(identity)).thenReturn(flowOf(false))
+            whenever(simNotificationFlagsRepository.getNotifiedLowMinutes(identity)).thenReturn(emptyFlow())
+
+            val snapshot = createUsageSnapshot(minutesUsed = 85, minutesLimit = 100, identity = identity)
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Success(snapshot))
+
+            val result = worker.doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(notificationHelper, never()).sendUsageNotification(any(), any(), any(), any())
+        }
+
+    @Test
     fun `reset stale minutes flags when limit is zero`() =
         runTest(testDispatcher) {
             setupDefaultMocks()
