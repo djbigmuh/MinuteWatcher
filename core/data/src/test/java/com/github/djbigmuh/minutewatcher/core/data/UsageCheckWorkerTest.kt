@@ -406,7 +406,7 @@ class UsageCheckWorkerTest {
     }
 
     @Test
-    fun `doWork skips notifications when settings load fails`() =
+    fun `doWork retries when settings cannot be loaded for notifications`() =
         runTest(testDispatcher) {
             setupDefaultMocks()
             val snapshot = createUsageSnapshot(minutesUsed = 81, minutesLimit = 100)
@@ -416,12 +416,12 @@ class UsageCheckWorkerTest {
 
             val result = worker.doWork()
 
-            assertEquals(ListenableWorker.Result.success(), result)
+            assertEquals(ListenableWorker.Result.retry(), result)
             verify(notificationHelper, never()).sendUsageNotification(any(), any(), any(), any())
         }
 
     @Test
-    fun `doWork returns retry when traffic update status is timeout`() =
+    fun `doWork returns retry when traffic update status is timeout` =
         runTest(testDispatcher) {
             setupDefaultMocks()
             whenever(trafficTracker.updateTrafficUsage()).thenReturn(TrafficUpdateOutcome.TimedOut(0L))
@@ -699,7 +699,7 @@ class UsageCheckWorkerTest {
         }
 
     @Test
-    fun `flag read timeout skips write without crashing`() =
+    fun `flag read timeout retries without writing stale notification flags`() =
         runTest(testDispatcher) {
             whenever(permissionManager.hasNotificationPermission()).thenReturn(true)
             whenever(appSettingsRepository.getAppSettings())
@@ -716,7 +716,7 @@ class UsageCheckWorkerTest {
 
             val result = worker.doWork()
 
-            assertEquals(ListenableWorker.Result.success(), result)
+            assertEquals(ListenableWorker.Result.retry(), result)
             verify(simNotificationFlagsRepository, never()).setNotifiedLowMinutes(eq(identity), any())
         }
 
