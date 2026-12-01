@@ -196,11 +196,12 @@ internal class MainSimDataController
         private suspend fun executeSimOperation(
             slot: Int,
             operationName: String,
+            retryOnFailure: Boolean = true,
             block: suspend () -> Unit,
         ): OperationError? {
             @Suppress("TooGenericExceptionCaught")
             return try {
-                performBlockWithRetry(slot, operationName, block)
+                performBlockWithRetry(slot, operationName, retryOnFailure, block)
                 @Suppress("TooGenericExceptionCaught")
                 try {
                     val widgetSuccess = notifyDataChanged(updateWidget = true, force = true)
@@ -251,7 +252,7 @@ internal class MainSimDataController
         ) {
             scope.launch(ioDispatcher) {
                 val error =
-                    executeSimOperation(slot, "resetUsage") {
+                    executeSimOperation(slot, "resetUsage", retryOnFailure = false) {
                         val identity = resolveTargetIdentity(slot, expectedIdentity)
                         usageUseCase.resetCountersForIdentity(identity)
                     }
@@ -291,9 +292,7 @@ internal class MainSimDataController
             scope.launch(ioDispatcher) {
                 val error =
                     executeSimOperation(slot, "updateAutoResetDay") {
-                        val identity =
-                            expectedIdentity?.takeIf { it.isNotBlank() }
-                                ?: simIdentityRepository.getIdentity(slot)
+                        val identity = resolveTargetIdentity(slot, expectedIdentity)
                         val enabled =
                             simLimitsRepository.getAutoReset(identity).firstWithTimeout()
                                 ?: throw IOException("Timeout reading auto-reset status for $identity")
@@ -395,6 +394,8 @@ internal class MainSimDataController
             }
         }
 
+        private fun rethrowOperationFailure(exception: Exception): Nothing = throw exception
+
         private suspend fun resolveTargetIdentity(
             slot: Int,
             expectedIdentity: String?,
@@ -409,6 +410,7 @@ internal class MainSimDataController
         private suspend fun performBlockWithRetry(
             slot: Int,
             operationName: String,
+            retryOnFailure: Boolean,
             block: suspend () -> Unit,
         ) {
             @Suppress("TooGenericExceptionCaught")
@@ -427,6 +429,7 @@ internal class MainSimDataController
                 }
 
             if (firstTryException != null) {
+                if (!retryOnFailure) rethrowOperationFailure(firstTryException)
                 AppLogger.w(
                     "IOException during $operationName for slot $slot, retrying once after ${RETRY_BASE_DELAY_MS}ms...",
                     firstTryException,
