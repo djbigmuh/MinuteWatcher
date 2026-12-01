@@ -446,6 +446,10 @@ class UpdateCoordinator
         @Suppress("ThrowsCount", "TooGenericExceptionCaught")
         private suspend fun processSnapshotChange(snapshot: GlobalSnapshot) {
             currentCoroutineContext().ensureActive()
+            if (snapshot.suppressWidgetUpdate) {
+                AppLogger.d("UpdateCoordinator: skipping widget update for suppressed snapshot")
+                return
+            }
             val newHash = SnapshotUtils.calculateContentHash(snapshot)
             val shouldUpdate = checkShouldUpdate(newHash)
             if (!shouldUpdate) return
