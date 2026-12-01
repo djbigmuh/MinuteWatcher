@@ -31,6 +31,7 @@ import com.github.djbigmuh.minutewatcher.core.resources.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -510,6 +511,50 @@ class UsageCheckWorkerTest {
             verify(simNotificationFlagsRepository, never()).setNotifiedLowTraffic(any(), any())
             verify(simNotificationFlagsRepository, never()).setNotifiedCriticalTraffic(any(), any())
             verify(simNotificationFlagsRepository, never()).setNotifiedExhaustedTraffic(any(), any())
+        }
+
+    @Test
+    fun `retry usage check when stale minutes notification flag cannot be read`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            whenever(appSettingsRepository.getAppSettings())
+                .thenReturn(flowOf(AppSettings(notifyLowMinutes = false, notifyLowTraffic = true, isLoaded = true)))
+            val identity = "sim_stale_min_timeout"
+            whenever(simNotificationFlagsRepository.getNotifiedLowMinutes(identity)).thenReturn(emptyFlow())
+
+            val snapshot = createUsageSnapshot(minutesUsed = 85, minutesLimit = 100, identity = identity)
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Success(snapshot))
+
+            val result = worker.doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(simNotificationFlagsRepository, never()).setNotifiedLowMinutes(identity, false)
+        }
+
+    @Test
+    fun `retry usage check when stale traffic notification flag cannot be read`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            whenever(appSettingsRepository.getAppSettings())
+                .thenReturn(flowOf(AppSettings(notifyLowMinutes = true, notifyLowTraffic = false, isLoaded = true)))
+            val identity = "sim_stale_traffic_timeout"
+            whenever(simNotificationFlagsRepository.getNotifiedLowMinutes(identity)).thenReturn(flowOf(false))
+            whenever(simNotificationFlagsRepository.getNotifiedCriticalMinutes(identity)).thenReturn(flowOf(false))
+            whenever(simNotificationFlagsRepository.getNotifiedExhaustedMinutes(identity)).thenReturn(flowOf(false))
+            whenever(simNotificationFlagsRepository.getNotifiedLowTraffic(identity)).thenReturn(emptyFlow())
+
+            val snapshot =
+                createTrafficSnapshot(
+                    used = 800L * 1024 * 1024,
+                    remaining = 200L * 1024 * 1024,
+                    identity = identity,
+                )
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Success(snapshot))
+
+            val result = worker.doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(simNotificationFlagsRepository, never()).setNotifiedLowTraffic(identity, false)
         }
 
     @Test
