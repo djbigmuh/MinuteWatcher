@@ -178,6 +178,8 @@ class MainSettingsControllerTest {
                                 throw e
                             }
                         }
+
+                        override suspend fun recordInaccurateCallAttribution(callSignature: String) = Unit
                     }
                 val localSettingsUseCase = SettingsUseCase(fakeRepository)
                 val appJob = Job()
