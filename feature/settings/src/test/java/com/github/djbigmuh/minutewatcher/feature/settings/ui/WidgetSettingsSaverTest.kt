@@ -19,6 +19,7 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -208,7 +209,7 @@ class WidgetSettingsSaverTest {
         }
 
     @Test
-    fun `save returns Success when skipSimSettings is true`() =
+    fun `save returns PartialSuccess when skipSimSettings is true`() =
         runTest {
             val saver =
                 WidgetSettingsSaver(
@@ -223,7 +224,8 @@ class WidgetSettingsSaverTest {
 
             val result = saver.save(state, skipSimSettings = true)
 
-            assertEquals(SaveResult.Success, result)
+            assertEquals(SaveResult.PartialSuccess(skippedSimSettings = true), result)
+            verify(loader, never()).saveSimSettings(any())
         }
 
     @Test

@@ -94,10 +94,14 @@ class WidgetSettingsSaver
         private suspend fun trySaveSimSettings(
             state: WidgetSettingsState,
             skipSimSettings: Boolean,
-        ): SaveResult =
+        ): SaveResult {
+            if (skipSimSettings) {
+                return SaveResult.PartialSuccess(skippedSimSettings = true)
+            }
+
             @Suppress("TooGenericExceptionCaught")
-            try {
-                val failedSlots = saveSimSettings(state, skipSimSettings)
+            return try {
+                val failedSlots = saveSimSettings(state)
 
                 if (failedSlots.isEmpty()) {
                     SaveResult.Success
@@ -111,16 +115,11 @@ class WidgetSettingsSaver
                 AppLogger.e("Failed to save SIM-specific widget settings", e)
                 SaveResult.PartialFailure(emptyList())
             }
+        }
 
         private suspend fun saveGeneralSettings(state: WidgetSettingsState) {
             loader.saveGeneralSettings(state)
         }
 
-        private suspend fun saveSimSettings(
-            state: WidgetSettingsState,
-            skipSimSettings: Boolean,
-        ): List<Int> {
-            if (skipSimSettings) return emptyList()
-            return loader.saveSimSettings(state)
-        }
+        private suspend fun saveSimSettings(state: WidgetSettingsState): List<Int> = loader.saveSimSettings(state)
     }
