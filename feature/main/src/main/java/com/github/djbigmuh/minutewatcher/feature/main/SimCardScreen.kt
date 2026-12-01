@@ -140,26 +140,26 @@ fun SimCardScreen(
             versionName = viewModel.versionName,
             versionCode = viewModel.versionCode,
             onDismissLimitDialog = { viewModel.setLimitDialog(null) },
-            onConfirmLimits = { slot, min, traf, rollover ->
-                viewModel.updateLimits(slot, min, traf, rollover)
+            onConfirmLimits = { slot, identity, min, traf, rollover ->
+                viewModel.updateLimits(slot, min, traf, rollover, identity)
                 viewModel.setLimitDialog(null)
             },
-            onResetLimits = { slot ->
-                viewModel.updateLimits(slot, 0, 0, false)
+            onResetLimits = { slot, identity ->
+                viewModel.updateLimits(slot, 0, 0, false, identity)
                 viewModel.setLimitDialog(null)
             },
             onDismissDayDialog = { viewModel.setDayDialog(null) },
-            onConfirmAutoResetDay = { slot, day ->
-                viewModel.updateAutoResetDay(slot, day)
+            onConfirmAutoResetDay = { slot, identity, day ->
+                viewModel.updateAutoResetDay(slot, day, identity)
                 viewModel.setDayDialog(null)
             },
             onDismissAdjustDialog = { viewModel.setAdjustDialog(null) },
-            onConfirmAdjustMinutes = { slot, value ->
-                viewModel.adjustRemainingMinutes(slot, value)
+            onConfirmAdjustMinutes = { slot, identity, value ->
+                viewModel.adjustRemainingMinutes(slot, value, identity)
                 viewModel.setAdjustDialog(null)
             },
-            onConfirmAdjustTraffic = { slot, value ->
-                viewModel.adjustRemainingTraffic(slot, value)
+            onConfirmAdjustTraffic = { slot, identity, value ->
+                viewModel.adjustRemainingTraffic(slot, value, identity)
                 viewModel.setAdjustDialog(null)
             },
             onDismissTrafficLimitationDialog = { viewModel.setTrafficLimitationDialog(false) },
