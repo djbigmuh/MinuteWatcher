@@ -323,8 +323,15 @@ class SimUsageRepositoryImpl
                 var initialized = false
                 dataStore.edit { prefs ->
                     val lastResetDate = prefs[DataStoreKeys.lastResetDateKey(identity)] ?: 0L
-                    if (lastResetDate == 0L) {
+                    if (lastResetDate == Constants.Data.EMPTY_TIMESTAMP) {
                         val now = timeProvider.now()
+                        if (now < Constants.Data.MIN_VALID_TIMESTAMP) {
+                            AppLogger.w(
+                                "SimUsageRepositoryImpl: Skipping tracking-window initialization for $identity " +
+                                    "because device time is not synchronized ($now)",
+                            )
+                            return@edit
+                        }
                         prefs[DataStoreKeys.lastResetDateKey(identity)] = now
                         // Window starts now, so initial total bytes in [now, now] is 0.
                         prefs[DataStoreKeys.lastTotalBytesKey(identity)] = 0L
