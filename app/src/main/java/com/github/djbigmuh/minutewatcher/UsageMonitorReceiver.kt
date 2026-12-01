@@ -20,6 +20,7 @@ import kotlinx.coroutines.guava.await
 import java.util.concurrent.TimeUnit
 
 open class UsageMonitorReceiver : BroadcastReceiver() {
+    @Suppress("TooGenericExceptionCaught")
     override fun onReceive(
         context: Context,
         intent: Intent,
