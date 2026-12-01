@@ -239,31 +239,36 @@ class MainViewModel
             min: Int,
             trafMb: Int,
             roll: Boolean = false,
+            identity: String? = null,
         ) {
-            controllers.simData.updateLimits(slot, min, trafMb, roll)
+            controllers.simData.updateLimits(slot, min, trafMb, roll, identity)
         }
 
-        fun resetUsage(slot: Int) = controllers.simData.resetUsage(slot)
+        fun resetUsage(slot: Int, identity: String? = null) = controllers.simData.resetUsage(slot, identity)
 
         fun toggleAutoReset(
             slot: Int,
             enabled: Boolean,
-        ) = controllers.simData.toggleAutoReset(slot, enabled)
+            identity: String? = null,
+        ) = controllers.simData.toggleAutoReset(slot, enabled, identity)
 
         fun updateAutoResetDay(
             slot: Int,
             day: Int,
-        ) = controllers.simData.updateAutoResetDay(slot, day)
+            identity: String? = null,
+        ) = controllers.simData.updateAutoResetDay(slot, day, identity)
 
         fun adjustRemainingMinutes(
             slot: Int,
             min: Int,
-        ) = controllers.simData.adjustRemainingMinutes(slot, min)
+            identity: String? = null,
+        ) = controllers.simData.adjustRemainingMinutes(slot, min, identity)
 
         fun adjustRemainingTraffic(
             slot: Int,
             gb: Float,
-        ) = controllers.simData.adjustRemainingTraffic(slot, gb)
+            identity: String? = null,
+        ) = controllers.simData.adjustRemainingTraffic(slot, gb, identity)
 
         fun highlightSlot(slot: Int) = controllers.simData.highlightSlot(slot)
 
