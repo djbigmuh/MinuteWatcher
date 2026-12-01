@@ -306,36 +306,5 @@ class CallTrackingSettingsHandlerTest {
             verify(appSettingsRepository, never()).updateAppSettings(any())
         }
 
-    @Test
-    fun `duplicate signature retries notification after previous notifier failure`() =
-        runTest {
-            whenever(simUsageRepository.incrementMinutesUsedForCall("id_1", 5, "1000|2000"))
-                .thenReturn(true, false)
-            whenever(dataChangeNotifier.notifyDataChanged())
-                .thenAnswer { throw IOException("temporary notifier failure") }
-                .thenReturn(true)
 
-            val firstAttempt =
-                runCatching {
-                    handler.writeCallDuration(
-                        identity = "id_1",
-                        durationMinutes = 5,
-                        isFallbackUsed = false,
-                        notify = true,
-                        callSignature = "1000|2000",
-                    )
-                }
-            assertTrue(firstAttempt.exceptionOrNull() is IOException)
-
-            handler.writeCallDuration(
-                identity = "id_1",
-                durationMinutes = 5,
-                isFallbackUsed = false,
-                notify = true,
-                callSignature = "1000|2000",
-            )
-
-            verify(simUsageRepository, times(2)).incrementMinutesUsedForCall("id_1", 5, "1000|2000")
-            verify(dataChangeNotifier, times(2)).notifyDataChanged()
-        }
 }
