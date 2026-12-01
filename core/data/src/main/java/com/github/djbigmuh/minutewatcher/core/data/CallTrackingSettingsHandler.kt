@@ -42,7 +42,7 @@ internal class CallTrackingSettingsHandler
             notify: Boolean,
             callSignature: String,
         ) {
-            val incremented = simUsageRepository.incrementMinutesUsedForCall(identity, durationMinutes, callSignature)
+            simUsageRepository.incrementMinutesUsedForCall(identity, durationMinutes, callSignature)
             // This write is independently idempotent. Run it even when the minutes update
             // reports a duplicate: the previous attempt may have committed minutes and then
             // failed before recording the fallback-attribution diagnostic.
