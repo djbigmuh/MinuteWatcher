@@ -230,6 +230,8 @@ class SimUsageRepositoryImpl
 
                     if (innerLastResetDate == Constants.Data.EMPTY_TIMESTAMP) {
                         prefs[DataStoreKeys.lastResetDateKey(identity)] = nowMillis
+                        // A newly opened accounting window cannot reuse a baseline from an unknown window.
+                        prefs[DataStoreKeys.lastTotalBytesKey(identity)] = -1L
                         actuallyReset = false
                     } else if (innerLastResetDate < periodStart) {
                         resetLogic.applyResetWithRollover(prefs, identity, nowMillis)
