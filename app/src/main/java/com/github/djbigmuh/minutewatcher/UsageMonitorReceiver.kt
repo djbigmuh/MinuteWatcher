@@ -23,7 +23,6 @@ open class UsageMonitorReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
         intent: Intent,
-        eventElapsedRealtime: Long,
     ) {
         val action = intent.action
 
@@ -72,6 +71,7 @@ open class UsageMonitorReceiver : BroadcastReceiver() {
     private suspend fun processPhoneStateChange(
         appContext: Context,
         intent: Intent,
+        eventElapsedRealtime: Long,
     ) {
         val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE)
 
