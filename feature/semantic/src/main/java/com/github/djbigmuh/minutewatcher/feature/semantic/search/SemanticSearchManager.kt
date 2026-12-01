@@ -317,9 +317,13 @@ class SemanticSearchManager
             val settings = appSettingsRepository.getAppSettings().firstWithTimeout(Constants.Flow.SHORT_TIMEOUT_MS)
             if (settings != null && settings.isLoaded && !settings.assistantAccessEnabled) {
                 AppLogger.d("SemanticSearchManager: assistant access disabled, skipping indexing and deleting index")
-                sessionManager.ensureSession({ transitionStatus(it) }, forceOverride = true)
+                val cleared = sessionManager.ensureSession({ transitionStatus(it) }, forceOverride = true)
                 resetLastSnapshotState()
-                return IndexResult.Success
+                return if (cleared) {
+                    IndexResult.Success
+                } else {
+                    IndexResult.ActualFailure("Failed to clear AppSearch index after assistant access was disabled")
+                }
             }
 
             val hasSims = snapshot.simSnapshots.isNotEmpty()
