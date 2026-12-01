@@ -421,7 +421,7 @@ class UsageCheckWorkerTest {
         }
 
     @Test
-    fun `doWork returns retry when traffic update status is timeout` =
+    fun `doWork returns retry when traffic update status is timeout`() =
         runTest(testDispatcher) {
             setupDefaultMocks()
             whenever(trafficTracker.updateTrafficUsage()).thenReturn(TrafficUpdateOutcome.TimedOut(0L))
