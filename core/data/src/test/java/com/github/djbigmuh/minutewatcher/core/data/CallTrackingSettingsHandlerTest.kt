@@ -76,7 +76,41 @@ class CallTrackingSettingsHandlerTest {
             )
 
             verify(dataChangeNotifier, times(1)).notifyDataChanged()
-            verify(appSettingsRepository, times(1)).updateAppSettings(any())
+            verify(appSettingsRepository, times(1)).recordInaccurateCallAttribution("1000|2000")
+        }
+
+    @Test
+    fun `writeCallDuration retries fallback counter after usage was already committed`() =
+        runTest {
+            whenever(simUsageRepository.incrementMinutesUsedForCall("id_1", 5, "1000|2000"))
+                .thenReturn(true, false)
+            whenever(appSettingsRepository.recordInaccurateCallAttribution("1000|2000"))
+                .thenAnswer { throw IOException("temporary settings failure") }
+                .thenAnswer { Unit }
+
+            val firstAttempt =
+                runCatching {
+                    handler.writeCallDuration(
+                        identity = "id_1",
+                        durationMinutes = 5,
+                        isFallbackUsed = true,
+                        notify = true,
+                        callSignature = "1000|2000",
+                    )
+                }
+            assertTrue(firstAttempt.exceptionOrNull() is IOException)
+
+            handler.writeCallDuration(
+                identity = "id_1",
+                durationMinutes = 5,
+                isFallbackUsed = true,
+                notify = true,
+                callSignature = "1000|2000",
+            )
+
+            verify(simUsageRepository, times(2)).incrementMinutesUsedForCall("id_1", 5, "1000|2000")
+            verify(appSettingsRepository, times(2)).recordInaccurateCallAttribution("1000|2000")
+            verify(appSettingsRepository, never()).updateAppSettings(any())
         }
 
     @Test
@@ -94,11 +128,12 @@ class CallTrackingSettingsHandlerTest {
             )
 
             verify(dataChangeNotifier, never()).notifyDataChanged()
+            verify(appSettingsRepository, never()).recordInaccurateCallAttribution(any())
             verify(appSettingsRepository, never()).updateAppSettings(any())
         }
 
     @Test
-    fun `writeCallDuration for duplicate signature returns early without notifying or updating settings`() =
+    fun `duplicate signature retries fallback counter but skips data notification`() =
         runTest {
             whenever(simUsageRepository.incrementMinutesUsedForCall("id_1", 5, "1000|2000"))
                 .thenReturn(false)
@@ -112,6 +147,7 @@ class CallTrackingSettingsHandlerTest {
             )
 
             verify(dataChangeNotifier, never()).notifyDataChanged()
+            verify(appSettingsRepository).recordInaccurateCallAttribution("1000|2000")
             verify(appSettingsRepository, never()).updateAppSettings(any())
         }
 }

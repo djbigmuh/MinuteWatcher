@@ -61,6 +61,20 @@ class AppSettingsRepositoryImplTest {
         }
 
     @Test
+    fun `fallback attribution count is idempotent for the same call signature`() =
+        runTest {
+            val repository = AppSettingsRepositoryImpl(dataStore, testScope)
+
+            repository.recordInaccurateCallAttribution("1000|2000")
+            repository.recordInaccurateCallAttribution("1000|2000")
+            repository.recordInaccurateCallAttribution("2000|3000")
+
+            val settings = repository.getAppSettings().first()
+            assertEquals(2, settings.inaccurateCallAttributionsCount)
+            assertEquals("2000|3000", dataStore.data.first()[DataStoreKeys.LAST_INACCURATE_CALL_ATTRIBUTION_SIGNATURE])
+        }
+
+    @Test
     fun `update app settings atomic update`() =
         runTest {
             val repository = AppSettingsRepositoryImpl(dataStore, testScope)

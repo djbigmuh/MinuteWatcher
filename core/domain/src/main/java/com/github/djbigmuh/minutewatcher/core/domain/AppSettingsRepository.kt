@@ -36,4 +36,7 @@ interface AppSettingsRepository {
      * @throws CancellationException if the coroutine is canceled.
      */
     suspend fun updateAppSettings(transform: (AppSettings) -> AppSettings)
+
+    /** Records one fallback call attribution exactly once, even when the call worker retries. */
+    suspend fun recordInaccurateCallAttribution(callSignature: String)
 }

@@ -57,6 +57,7 @@ class FakeAppSettingsRepository(
     initialSettings: AppSettings = AppSettings(),
 ) : AppSettingsRepository {
     private val appSettingsFlow = MutableStateFlow(initialSettings)
+    private val recordedAttributions = mutableSetOf<String>()
 
     override fun getAppSettings(): Flow<AppSettings> = appSettingsFlow.asStateFlow()
 
@@ -64,6 +65,19 @@ class FakeAppSettingsRepository(
 
     override suspend fun updateAppSettings(transform: (AppSettings) -> AppSettings) {
         appSettingsFlow.value = transform(appSettingsFlow.value)
+    }
+
+    override suspend fun recordInaccurateCallAttribution(callSignature: String) {
+        if (callSignature.isBlank() || !recordedAttributions.add(callSignature)) return
+        appSettingsFlow.value =
+            appSettingsFlow.value.copy(
+                inaccurateCallAttributionsCount =
+                    if (appSettingsFlow.value.inaccurateCallAttributionsCount == Int.MAX_VALUE) {
+                        Int.MAX_VALUE
+                    } else {
+                        appSettingsFlow.value.inaccurateCallAttributionsCount + 1
+                    },
+            )
     }
 }
 

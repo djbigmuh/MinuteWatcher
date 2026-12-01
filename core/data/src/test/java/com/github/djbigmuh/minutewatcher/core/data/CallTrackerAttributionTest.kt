@@ -384,15 +384,13 @@ class CallTrackerAttributionTest : CallTrackerTestFixtures() {
                 )
             val initialSettings = AppSettings(inaccurateCallAttributionsCount = 0)
             whenever(appSettingsRepository.getAppSettings()).thenReturn(flowOf(initialSettings))
-            var updatedSettings = initialSettings
-            whenever(appSettingsRepository.updateAppSettings(any())).thenAnswer { invocation ->
-                val block = invocation.getArgument<AppSettings.() -> AppSettings>(0)
-                updatedSettings = updatedSettings.block()
+            whenever(appSettingsRepository.recordInaccurateCallAttribution("sig_1")).thenAnswer {
+                Unit
             }
             whenever(simUsageRepository.incrementMinutesUsedForCall(any(), any(), any())).thenReturn(true)
 
             handler.writeCallDuration("sim_1", 10, isFallbackUsed = true, notify = true, callSignature = "sig_1")
-            assertEquals(1, updatedSettings.inaccurateCallAttributionsCount)
+            verify(appSettingsRepository).recordInaccurateCallAttribution("sig_1")
         }
 
     @Test
