@@ -379,6 +379,39 @@ class SimUsageRepositoryImplTest {
         }
 
     @Test
+    fun `tracking window initialization waits for synchronized device time`() =
+        runTest {
+            val identity = "invalid_clock_initialization"
+            val invalidRepository =
+                SimUsageRepositoryImpl(
+                    dataStore = dataStore,
+                    timeProvider = FixedTimeProvider(currentTime = Constants.Data.MIN_VALID_TIMESTAMP - 1000L),
+                    mapper = SimUsageMapper(),
+                    resetLogic = SimUsageResetLogic(),
+                )
+
+            assertFalse(invalidRepository.ensureTrackingWindowInitialized(identity))
+            assertEquals(
+                Constants.Data.EMPTY_TIMESTAMP,
+                invalidRepository.getSimUsage(identity).first().lastResetDate,
+            )
+            assertEquals(-1L, invalidRepository.getLastTotalBytes(identity).first())
+
+            val validNow = 1704067200000L
+            val validRepository =
+                SimUsageRepositoryImpl(
+                    dataStore = dataStore,
+                    timeProvider = FixedTimeProvider(currentTime = validNow),
+                    mapper = SimUsageMapper(),
+                    resetLogic = SimUsageResetLogic(),
+                )
+
+            assertTrue(validRepository.ensureTrackingWindowInitialized(identity))
+            assertEquals(validNow, validRepository.getSimUsage(identity).first().lastResetDate)
+            assertEquals(0L, validRepository.getLastTotalBytes(identity).first())
+        }
+
+    @Test
     fun `incrementTrafficAndSetBaseline clamps traffic to MAX_TRAFFIC_LIMIT_MB and updates baseline`() =
         runTest {
             val identity = "test_sim"
