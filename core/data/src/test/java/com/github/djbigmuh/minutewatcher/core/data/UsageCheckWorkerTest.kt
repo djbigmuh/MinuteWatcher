@@ -432,6 +432,22 @@ class UsageCheckWorkerTest {
         }
 
     @Test
+    fun `doWork retries and skips snapshot processing when traffic update fails`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            whenever(trafficTracker.updateTrafficUsage()).thenReturn(
+                TrafficUpdateOutcome.Failed(TrackingStatus.ErrorType.UNKNOWN, null),
+            )
+
+            val result = worker.doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(usageStateRepository, never()).refresh()
+            verify(notificationHelper, never()).sendUsageNotification(any(), any(), any(), any())
+            verify(dataChangeNotifier, never()).notifyDataChanged(updateWidget = true)
+        }
+
+    @Test
     fun `doWork continues when traffic update status is active`() =
         runTest(testDispatcher) {
             setupDefaultMocks()
