@@ -80,6 +80,40 @@ class CallTrackingSettingsHandlerTest {
         }
 
     @Test
+    fun `writeCallDuration retries fallback counter after usage was already committed`() =
+        runTest {
+            whenever(simUsageRepository.incrementMinutesUsedForCall("id_1", 5, "1000|2000"))
+                .thenReturn(true, false)
+            whenever(appSettingsRepository.recordInaccurateCallAttribution("1000|2000"))
+                .thenThrow(IOException("temporary settings failure"))
+                .thenReturn(Unit)
+
+            val firstAttempt =
+                runCatching {
+                    handler.writeCallDuration(
+                        identity = "id_1",
+                        durationMinutes = 5,
+                        isFallbackUsed = true,
+                        notify = true,
+                        callSignature = "1000|2000",
+                    )
+                }
+            assertTrue(firstAttempt.exceptionOrNull() is IOException)
+
+            handler.writeCallDuration(
+                identity = "id_1",
+                durationMinutes = 5,
+                isFallbackUsed = true,
+                notify = true,
+                callSignature = "1000|2000",
+            )
+
+            verify(simUsageRepository, times(2)).incrementMinutesUsedForCall("id_1", 5, "1000|2000")
+            verify(appSettingsRepository, times(2)).recordInaccurateCallAttribution("1000|2000")
+            verify(appSettingsRepository, never()).updateAppSettings(any())
+        }
+
+    @Test
     fun `writeCallDuration without notify and without fallback does not notify or update settings`() =
         runTest {
             whenever(simUsageRepository.incrementMinutesUsedForCall("id_1", 5, "1000|2000"))
