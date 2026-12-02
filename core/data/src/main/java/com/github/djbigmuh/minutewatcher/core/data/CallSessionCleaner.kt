@@ -52,7 +52,7 @@ internal class CallSessionCleaner
 
         @Suppress("TooGenericExceptionCaught", "ThrowsCount")
         suspend fun clearStaleSessions(context: CallTrackingContext): Int {
-            val activeSubIds =
+            val storedSubIds =
                 try {
                     callSessionRepository.getStoredCallSessionSubIds()
                 } catch (e: CancellationException) {
@@ -84,7 +84,7 @@ internal class CallSessionCleaner
             val now = timeProvider.now()
             val currentRealtime = timeProvider.elapsedRealtime()
 
-            for (subId in activeSubIds) {
+            for (subId in storedSubIds) {
                 when (processSubId(subId, context, now, currentRealtime)) {
                     SessionCleanupResult.CLEARED -> clearedCount++
                     SessionCleanupResult.FAILED -> cleanupFailed = true
