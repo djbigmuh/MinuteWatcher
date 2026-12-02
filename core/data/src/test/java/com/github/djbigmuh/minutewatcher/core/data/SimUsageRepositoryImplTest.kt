@@ -9,6 +9,7 @@ import com.github.djbigmuh.minutewatcher.core.common.util.FixedTimeProvider
 import com.github.djbigmuh.minutewatcher.core.common.util.initTestLogger
 import com.github.djbigmuh.minutewatcher.core.data.di.DataStoreKeys
 import com.github.djbigmuh.minutewatcher.core.model.Constants
+import com.github.djbigmuh.minutewatcher.core.model.util.BillingPeriodCalculator
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
