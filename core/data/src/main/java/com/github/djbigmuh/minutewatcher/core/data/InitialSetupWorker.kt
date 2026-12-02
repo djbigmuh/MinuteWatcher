@@ -295,6 +295,12 @@ class InitialSetupWorker
             deps.migrationFlagsRepository.setMigrationV1Skipped(MigrationSkipReason.LEGACY_DATA_CHECK_FAILED)
         }
 
+        private suspend fun leaveMigrationPending(reason: MigrationSkipReason) {
+            deps.migrationFlagsRepository.setMigrationV1Completed(completed = false)
+            deps.migrationFlagsRepository.setMigrationIdentityStabilityCompleted(completed = false)
+            deps.migrationFlagsRepository.setMigrationV1Skipped(reason)
+        }
+
         /**
          * Performs actual migration for active SIMs.
          * On partial failure, completion flags are intentionally not set so that
