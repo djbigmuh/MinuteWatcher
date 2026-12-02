@@ -171,16 +171,18 @@ internal class CallEndHandler
             if (!notifyEach) {
                 dataChangeNotifier.notifyDataChanged()
             }
-            firstFailure?.let { failure ->
-                if (failure is IOException || failure is SecurityException) {
-                    throw failure
-                }
-                // The outer handler rethrows IOException to WorkManager after refreshing status.
-                // Without this conversion, an unexpected runtime failure would be logged and
-                // swallowed, leaving that session active with no retry of the IDLE event.
-                throw IOException("Unexpected failure ending one or more resolved call sessions", failure)
-            }
+            firstFailure?.let { throw it.toRetryableCallEndFailure() }
         }
+
+        /**
+         * Preserves known retryable failures and converts unexpected exceptions to IOException
+         * so the outer handler can ask WorkManager to retry the unresolved call session.
+         */
+        private fun Exception.toRetryableCallEndFailure(): Exception =
+            when (this) {
+                is IOException, is SecurityException -> this
+                else -> IOException("Unexpected failure ending one or more resolved call sessions", this)
+            }
 
         private suspend fun handlePerformCallEndError(
             subId: Int,
