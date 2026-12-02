@@ -6,34 +6,34 @@ import android.telephony.SubscriptionInfo
 /**
  * Compatibility extension for [SubscriptionInfo.getMccString].
  *
- * NOTE: [Integer.MAX_VALUE] is the value used by the framework on API < 29
- * to represent unavailable MCC.
+ * On API 29+, some carrier implementations expose an empty MCC/MNC string while
+ * the deprecated integer accessor still contains a valid value. Prefer the
+ * string API, but retain the legacy value as a fallback when it is unavailable.
  */
 val SubscriptionInfo.mccStringCompat: String
-    get() =
+    get() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            mccString.orEmpty()
-        } else {
-            // @Suppress("DEPRECATION") is required for backward compatibility with API < 29
-            // where mcc/mnc fields are the only way to get these values.
-            // MCC is always 3 digits according to ITU E.212.
-            @Suppress("DEPRECATION")
-            if (mcc == Integer.MAX_VALUE) "" else mcc.toString().padStart(3, '0')
+            mccString?.takeIf { it.isNotBlank() }?.let { return it }
         }
+        // @Suppress("DEPRECATION") preserves compatibility when the string API is empty.
+        @Suppress("DEPRECATION")
+        val legacyMcc = mcc
+        return if (legacyMcc == Integer.MAX_VALUE) "" else legacyMcc.toString().padStart(3, '0')
+    }
 
 /**
  * Compatibility extension for [SubscriptionInfo.getMncString].
  *
- * NOTE: [Integer.MAX_VALUE] is the value used by the framework on API < 29
- * to represent unavailable MNC.
+ * Prefer the string API (which preserves leading zeroes), falling back to the
+ * legacy integer accessor only when the string is unavailable.
  */
 val SubscriptionInfo.mncStringCompat: String
-    get() =
+    get() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            mncString.orEmpty()
-        } else {
-            // @Suppress("DEPRECATION") is required for backward compatibility with API < 29
-            // where mcc/mnc fields are the only way to get these values.
-            @Suppress("DEPRECATION")
-            if (mnc == Integer.MAX_VALUE) "" else mnc.toString()
+            mncString?.takeIf { it.isNotBlank() }?.let { return it }
         }
+        // @Suppress("DEPRECATION") preserves compatibility when the string API is empty.
+        @Suppress("DEPRECATION")
+        val legacyMnc = mnc
+        return if (legacyMnc == Integer.MAX_VALUE) "" else legacyMnc.toString()
+    }

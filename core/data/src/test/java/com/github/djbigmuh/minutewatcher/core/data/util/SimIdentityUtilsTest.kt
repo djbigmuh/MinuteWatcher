@@ -78,24 +78,35 @@ class SimIdentityUtilsTest {
 
     @Test
     @Config(sdk = [34]) // behavior-specific SDK (API 29+)
-    fun `mccMncCandidates on API 29 plus returns empty when mnc is empty`() {
+    fun `mccMncCandidates on API 29 plus falls back to legacy MNC when string is empty`() {
         val info: SubscriptionInfo = mock()
         whenever(info.mccString).thenReturn("250")
         whenever(info.mncString).thenReturn("")
+        setLegacyMccMnc(info, 250, 1)
 
-        val candidates = SimIdentityUtils.mccMncCandidates(info)
-        assertEquals(emptyList<String>(), candidates)
+        assertEquals(listOf("2501"), SimIdentityUtils.mccMncCandidates(info))
     }
 
     @Test
     @Config(sdk = [34]) // behavior-specific SDK (API 29+)
-    fun `mccMncCandidates on API 29 plus returns empty when mnc is null`() {
+    fun `mccMncCandidates on API 29 plus returns empty when MNC is unavailable`() {
+        val info: SubscriptionInfo = mock()
+        whenever(info.mccString).thenReturn("250")
+        whenever(info.mncString).thenReturn("")
+        setLegacyMccMnc(info, 250, Integer.MAX_VALUE)
+
+        assertEquals(emptyList<String>(), SimIdentityUtils.mccMncCandidates(info))
+    }
+
+    @Test
+    @Config(sdk = [34]) // behavior-specific SDK (API 29+)
+    fun `mccMncCandidates on API 29 plus returns empty when MNC is null and unavailable`() {
         val info: SubscriptionInfo = mock()
         whenever(info.mccString).thenReturn("250")
         whenever(info.mncString).thenReturn(null)
+        setLegacyMccMnc(info, 250, Integer.MAX_VALUE)
 
-        val candidates = SimIdentityUtils.mccMncCandidates(info)
-        assertEquals(emptyList<String>(), candidates)
+        assertEquals(emptyList<String>(), SimIdentityUtils.mccMncCandidates(info))
     }
 
     @Test
