@@ -41,9 +41,9 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -52,8 +52,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.djbigmuh.minutewatcher.core.android.ui.HorizontalSwipeDirection
-import com.github.djbigmuh.minutewatcher.core.android.ui.onHorizontalSwipe
 import com.github.djbigmuh.minutewatcher.core.android.ui.SwipeHintSide
+import com.github.djbigmuh.minutewatcher.core.android.ui.onHorizontalSwipe
 import com.github.djbigmuh.minutewatcher.core.android.ui.resolveNavigationSwipeDirection
 import com.github.djbigmuh.minutewatcher.core.android.ui.resolveSwipeHintSide
 import com.github.djbigmuh.minutewatcher.core.android.util.WidgetStringsFactory
