@@ -301,44 +301,7 @@ class InitialSetupWorker
                     return MigrationDecision.PROCEED
                 }
 
-                // SubscriptionManager may temporarily report only a subset of the device's SIMs
-                // during startup. Do not mark the schema current while legacy keys for a SIM that
-                // has not appeared in this snapshot are still present.
-                when (deps.migrationService.hasLegacyData(activeIdentities)) {
-                    false -> {
-                        deps.migrationFlagsRepository.setMigrationV1Completed(completed = true)
-                        deps.migrationFlagsRepository.setMigrationIdentityStabilityCompleted(completed = true)
-                        deps.migrationService.markSchemaCurrent()
-                        MigrationDecision.PROCEED
-                    }
-
-                    true -> {
-                        if (hasMigrationAttemptsRemaining()) {
-                            AppLogger.w(
-                                "InitialSetupWorker: legacy data remains after migrating the discovered SIMs; retrying",
-                            )
-                            MigrationDecision.RETRY
-                        } else {
-                            AppLogger.e(
-                                "InitialSetupWorker: legacy data remains after maximum attempts; " +
-                                    "migration stays pending for a later complete SIM snapshot",
-                            )
-                            deps.migrationFlagsRepository.setMigrationV1Skipped(
-                                MigrationSkipReason.MIGRATION_PARTIAL_FAILURE,
-                            )
-                            MigrationDecision.PROCEED
-                        }
-                    }
-
-                    null -> {
-                        if (hasMigrationAttemptsRemaining()) {
-                            MigrationDecision.RETRY
-                        } else {
-                            markMigrationDeferredAfterProbeFailure()
-                            MigrationDecision.PROCEED
-                        }
-                    }
-                }
+                verifyNoLegacyDataRemains(activeIdentities)
             } catch (e: IOException) {
                 if (hasMigrationAttemptsRemaining()) {
                     AppLogger.w("InitialSetupWorker: Actual migration failed due to IO error, retrying", e)
@@ -351,6 +314,47 @@ class InitialSetupWorker
                     )
                     deps.migrationFlagsRepository.setMigrationV1Skipped(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
                     MigrationDecision.PROCEED
+                }
+            }
+
+        /**
+         * Marks migration complete only after a post-migration probe confirms no legacy keys remain.
+         * A partial SIM snapshot must not make data belonging to an undiscovered SIM unreachable.
+         */
+        private suspend fun verifyNoLegacyDataRemains(activeIdentities: Set<String>): MigrationDecision =
+            when (deps.migrationService.hasLegacyData(activeIdentities)) {
+                false -> {
+                    deps.migrationFlagsRepository.setMigrationV1Completed(completed = true)
+                    deps.migrationFlagsRepository.setMigrationIdentityStabilityCompleted(completed = true)
+                    deps.migrationService.markSchemaCurrent()
+                    MigrationDecision.PROCEED
+                }
+
+                true -> {
+                    if (hasMigrationAttemptsRemaining()) {
+                        AppLogger.w(
+                            "InitialSetupWorker: legacy data remains after migrating the discovered SIMs; retrying",
+                        )
+                        MigrationDecision.RETRY
+                    } else {
+                        AppLogger.e(
+                            "InitialSetupWorker: legacy data remains after maximum attempts; " +
+                                "migration stays pending for a later complete SIM snapshot",
+                        )
+                        deps.migrationFlagsRepository.setMigrationV1Skipped(
+                            MigrationSkipReason.MIGRATION_PARTIAL_FAILURE,
+                        )
+                        MigrationDecision.PROCEED
+                    }
+                }
+
+                null -> {
+                    if (hasMigrationAttemptsRemaining()) {
+                        MigrationDecision.RETRY
+                    } else {
+                        markMigrationDeferredAfterProbeFailure()
+                        MigrationDecision.PROCEED
+                    }
                 }
             }
 
