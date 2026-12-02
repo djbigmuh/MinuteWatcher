@@ -202,6 +202,65 @@ class OperatorResolverTest {
     }
 
     @Test
+    fun `selectOperatorNameCandidate prefers specific carrierName when displayName is generic`() {
+        assertEquals("MGTS", OperatorResolver.selectOperatorNameCandidate("SIM 1", "MGTS"))
+        assertEquals("MGTS", OperatorResolver.selectOperatorNameCandidate("SIM-1", "MGTS"))
+        assertEquals("MGTS", OperatorResolver.selectOperatorNameCandidate("SIM card 1", "MGTS"))
+        assertEquals("t2", OperatorResolver.selectOperatorNameCandidate("SIM 2", "t2"))
+        assertEquals("MTS", OperatorResolver.selectOperatorNameCandidate("Сим 1", "MTS"))
+        assertEquals("MTS", OperatorResolver.selectOperatorNameCandidate("Сим-карта 1", "MTS"))
+        assertEquals("MTS", OperatorResolver.selectOperatorNameCandidate("Сим карта 1", "MTS"))
+        assertEquals("Beeline", OperatorResolver.selectOperatorNameCandidate("Карта 2", "Beeline"))
+    }
+
+    @Test
+    fun `selectOperatorNameCandidate prefers specific displayName over carrierName`() {
+        assertEquals("Custom Tariff", OperatorResolver.selectOperatorNameCandidate("Custom Tariff", "MTS"))
+    }
+
+    @Test
+    fun `selectOperatorNameCandidate and resolve handling for placeholder and empty combinations`() {
+        // 1. displayName = "SIM 1", carrierName = "SIM 2" (both generic system placeholders)
+        val bothGenericCandidate = OperatorResolver.selectOperatorNameCandidate("SIM 1", "SIM 2")
+        val bothGenericResolved = OperatorResolver.resolve(context, bothGenericCandidate, emptyList(), 0)
+        assertEquals("Operator 1", bothGenericResolved.displayName)
+        org.junit.Assert.assertNotEquals("SIM 1", bothGenericResolved.displayName)
+        org.junit.Assert.assertNotEquals("SIM 2", bothGenericResolved.displayName)
+
+        // 2. Both names empty
+        val bothEmptyCandidate = OperatorResolver.selectOperatorNameCandidate("", "")
+        val bothEmptyResolved = OperatorResolver.resolve(context, bothEmptyCandidate, emptyList(), 0)
+        assertEquals("Operator 1", bothEmptyResolved.displayName)
+
+        // 3. displayName = "SIM 1", carrierName = "MGTS"
+        val mgtsCandidate = OperatorResolver.selectOperatorNameCandidate("SIM 1", "MGTS")
+        assertEquals("MGTS", mgtsCandidate)
+        val mgtsResolved = OperatorResolver.resolve(context, mgtsCandidate, emptyList(), 0)
+        assertEquals("MGTS", mgtsResolved.displayName)
+
+        // 4. displayName = "SIM 2", carrierName = "t2"
+        val t2Candidate = OperatorResolver.selectOperatorNameCandidate("SIM 2", "t2")
+        assertEquals("t2", t2Candidate)
+        val t2Resolved = OperatorResolver.resolve(context, t2Candidate, emptyList(), 1)
+        assertEquals("t2", t2Resolved.displayName)
+    }
+
+    @Test
+    fun `isValidSpecificName rejects cyrillic generic sim patterns`() {
+        val result1 = OperatorResolver.resolve(context, "Сим 1", listOf("25001"), 0)
+        assertEquals("MTS", result1.displayName)
+
+        val result2 = OperatorResolver.resolve(context, "Карта 2", listOf("25001"), 0)
+        assertEquals("MTS", result2.displayName)
+
+        val result3 = OperatorResolver.resolve(context, "Сим-карта 1", listOf("25001"), 0)
+        assertEquals("MTS", result3.displayName)
+
+        val result4 = OperatorResolver.resolve(context, "SIM-1", listOf("25001"), 0)
+        assertEquals("MTS", result4.displayName)
+    }
+
+    @Test
     fun `resolve success`() {
         val candidates = listOf("2501", "25001", "250001")
         val result = OperatorResolver.resolve(context, "", candidates, 0)

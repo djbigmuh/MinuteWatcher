@@ -76,6 +76,55 @@ class UsageUseCaseImplTest {
         }
 
     @Test
+    fun `refreshOperatorInfo selects carrierName for both slots when displayName is generic SIM label`() =
+        runTest {
+            val subInfo1 = mock<SubscriptionInfo>()
+            whenever(subInfo1.simSlotIndex).thenReturn(0)
+            whenever(subInfo1.subscriptionId).thenReturn(1)
+            whenever(subInfo1.displayName).thenReturn("SIM 1")
+            whenever(subInfo1.carrierName).thenReturn("MGTS")
+
+            val subInfo2 = mock<SubscriptionInfo>()
+            whenever(subInfo2.simSlotIndex).thenReturn(1)
+            whenever(subInfo2.subscriptionId).thenReturn(2)
+            whenever(subInfo2.displayName).thenReturn("SIM 2")
+            whenever(subInfo2.carrierName).thenReturn("t2")
+
+            whenever(permissionManager.getActiveSubscriptions()).thenReturn(listOf(subInfo1, subInfo2))
+            whenever(simIdentityRepository.observeActiveSims()).thenReturn(
+                flowOf(
+                    listOf(
+                        ActiveSimInfo(
+                            identity = SimIdentity("sim_0", 1, 0, IdentitySource.ICCID, isStable = true),
+                            slotIndex = 0,
+                            subscriptionId = 1,
+                            iccId = "icc-1",
+                            displayName = "SIM 1",
+                            carrierName = "MGTS",
+                            isDefaultData = true,
+                            isDefaultVoice = true,
+                        ),
+                        ActiveSimInfo(
+                            identity = SimIdentity("sim_1", 2, 1, IdentitySource.ICCID, isStable = true),
+                            slotIndex = 1,
+                            subscriptionId = 2,
+                            iccId = "icc-2",
+                            displayName = "SIM 2",
+                            carrierName = "t2",
+                            isDefaultData = false,
+                            isDefaultVoice = false,
+                        ),
+                    ),
+                ),
+            )
+
+            usageUseCase.refreshOperatorInfo()
+
+            verify(simIdentityRepository).setSimOperator(eq("sim_0"), eq("MGTS"), any())
+            verify(simIdentityRepository).setSimOperator(eq("sim_1"), eq("t2"), any())
+        }
+
+    @Test
     fun `refreshOperatorInfo skips subscription whose slot identity has changed`() =
         runTest {
             val subInfo = mock<SubscriptionInfo>()

@@ -3,8 +3,11 @@
 import android.content.Context
 import com.github.djbigmuh.minutewatcher.core.android.util.OperatorResolver
 import com.github.djbigmuh.minutewatcher.core.common.di.IoDispatcher
+import com.github.djbigmuh.minutewatcher.core.common.util.AppLogger
 import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
 import com.github.djbigmuh.minutewatcher.core.common.util.firstWithTimeout
+import com.github.djbigmuh.minutewatcher.core.common.util.mccStringCompat
+import com.github.djbigmuh.minutewatcher.core.common.util.mncStringCompat
 import com.github.djbigmuh.minutewatcher.core.data.util.SimIdentityUtils
 import com.github.djbigmuh.minutewatcher.core.domain.InvalidSlotException
 import com.github.djbigmuh.minutewatcher.core.domain.SimIdentityRepository
@@ -70,13 +73,25 @@ class UsageUseCaseImpl
                             val identity = activeSim.identity.stableId
                             val displayName = info.displayName?.toString().orEmpty()
                             val carrierName = info.carrierName?.toString().orEmpty()
+                            val mcc = info.mccStringCompat
+                            val mnc = info.mncStringCompat
+
+                            if (BuildConfig.DEBUG) {
+                                AppLogger.d(
+                                    "SubscriptionInfo diagnostic: subId=${info.subscriptionId}, " +
+                                        "slot=$slot, displayName='$displayName', " +
+                                        "carrierName='$carrierName', mcc='$mcc', mnc='$mnc'",
+                                )
+                            }
 
                             val candidates = SimIdentityUtils.mccMncCandidates(info)
+                            val rawOperatorName =
+                                OperatorResolver.selectOperatorNameCandidate(displayName, carrierName)
 
                             val resolution =
                                 OperatorResolver.resolve(
                                     context,
-                                    displayName.ifEmpty { carrierName },
+                                    rawOperatorName,
                                     candidates,
                                     slot,
                                 )
