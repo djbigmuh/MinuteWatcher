@@ -427,8 +427,8 @@ class NotificationHelper
          */
         fun isAodSummaryAvailable(): Boolean {
             val manager = notificationManager ?: return false
-            ensureChannels()
             return try {
+                ensureChannels()
                 val channel = manager.getNotificationChannel(Constants.Notifications.AOD_SUMMARY_CHANNEL_ID_V2)
                 channel != null && channel.importance != NotificationManager.IMPORTANCE_NONE
             } catch (e: SecurityException) {
