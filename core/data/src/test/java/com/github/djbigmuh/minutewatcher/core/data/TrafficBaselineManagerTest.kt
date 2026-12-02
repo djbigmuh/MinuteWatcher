@@ -1,6 +1,8 @@
 ﻿package com.github.djbigmuh.minutewatcher.core.data
 
 import com.github.djbigmuh.minutewatcher.core.common.util.TimeProvider
+import com.github.djbigmuh.minutewatcher.core.model.SimUsage
+import com.github.djbigmuh.minutewatcher.core.model.TrackingStatus
 import com.github.djbigmuh.minutewatcher.core.data.util.DataStoreRetryHelper
 import com.github.djbigmuh.minutewatcher.core.domain.SimIdentityRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SimUsageRepository
@@ -68,6 +70,45 @@ class TrafficBaselineManagerTest {
             val active = setOf("id1", "id2")
             manager.cleanupRetries(active)
             verify(simUsageResetRepository).cleanupBaselineRetries(active)
+        }
+
+    @Test
+    fun `resetBaseline persists retry marker when NetworkStats permission is revoked`() =
+        runTest {
+            whenever(simUsageRepository.getSimUsage("id1")).thenReturn(
+                flowOf(
+                    SimUsage(
+                        identity = "id1",
+                        slotIndex = 0,
+                        subscriptionId = 10,
+                        operator = "Test",
+                        minutesUsed = 0,
+                        minutesLimit = 100,
+                        trafficUsedMb = 0f,
+                        trafficLimitMb = 1000,
+                        manualAdjustment = 0,
+                        trafficAdjustmentGb = 0f,
+                        autoReset = false,
+                        autoResetDay = 1,
+                        lastResetDate = 200L,
+                    ),
+                ),
+            )
+            whenever(timeProvider.now()).thenReturn(300L)
+            whenever(simUsageResetRepository.getBaselineRetryCount("id1")).thenReturn(flowOf(null))
+            whenever(networkStatsProvider.queryMobileBytes(200L, 300L))
+                .thenThrow(SecurityException("Usage access revoked"))
+
+            val statuses = mutableListOf<TrackingStatus>()
+            manager.resetBaseline(
+                identity = "id1",
+                updateStatus = { statuses += it },
+                incrementRetryOnFailure = true,
+            )
+
+            verify(simUsageResetRepository).setBaselineRetryCount("id1", 1)
+            verify(simUsageResetRepository, never()).setLastTotalBytes(any(), any(), any())
+            assert(statuses.single() is TrackingStatus.Error)
         }
 
     @Test
