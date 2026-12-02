@@ -69,7 +69,7 @@ class CallTrackerRecoveryTest : CallTrackerTestFixtures() {
             assertEquals(
                 TrackingStatus.Error(
                     TrackingStatus.ErrorType.UNKNOWN,
-                    "Active call subIds read timed out or failed",
+                    "Stored call session subIds read timed out or failed",
                     TrackingStatus.ErrorCode.TIMEOUT,
                 ),
                 callTracker.status.value,
