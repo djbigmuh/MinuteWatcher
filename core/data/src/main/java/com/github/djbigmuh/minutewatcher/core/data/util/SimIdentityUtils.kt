@@ -35,7 +35,9 @@ object SimIdentityUtils {
         mcc: String,
         info: SubscriptionInfo,
     ): List<String> {
-        val mnc = info.mncString.orEmpty()
+        // Keep the modern string's leading zeroes, but use the legacy accessor if
+        // the platform/carrier returns an empty modern value.
+        val mnc = info.mncStringCompat
         return if (mnc.isNotEmpty()) listOf("$mcc$mnc") else emptyList()
     }
 
