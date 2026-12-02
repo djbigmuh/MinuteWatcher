@@ -210,9 +210,13 @@ class CallSessionRepositoryImpl
                     DataStoreKeys.UPTIME_PREFIX,
                     DataStoreKeys.CALL_IDENTITY_PREFIX,
                 )
-            return prefs.asMap().keys.mapNotNull { key ->
-                prefixes.firstOrNull { prefix -> key.name.startsWith(prefix) }
-                    ?.let { prefix -> key.name.removePrefix(prefix).toIntOrNull() }
-            }.distinct()
+            return prefs
+                .asMap()
+                .keys
+                .mapNotNull { key ->
+                    prefixes
+                        .firstOrNull { prefix -> key.name.startsWith(prefix) }
+                        ?.let { prefix -> key.name.removePrefix(prefix).toIntOrNull() }
+                }.distinct()
         }
     }
