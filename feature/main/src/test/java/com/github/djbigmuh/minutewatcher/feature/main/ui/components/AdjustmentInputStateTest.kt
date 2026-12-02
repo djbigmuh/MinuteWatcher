@@ -153,6 +153,19 @@ class AdjustmentInputStateTest {
     }
 
     @Test
+    fun `legacy saver state does not treat edited zero as pristine input`() {
+        val saver: Saver<AdjustmentInputState, Any> = AdjustmentInputState.saver(defaultLocale)
+        val restored = saver.restore(listOf("0.0", "", false))
+
+        assertNotNull(restored)
+        assertEquals("", restored!!.initialText)
+        restored.text = TextFieldValue("0.0", selection = TextRange(3))
+        restored.onTextChange(TextFieldValue("0.05", selection = TextRange(4)))
+
+        assertEquals("0.05", restored.text.text)
+    }
+
+    @Test
     fun `saver restores null errorText when saved errorText is empty`() {
         val original = AdjustmentInputState("100", isMinutes = false)
         original.text = TextFieldValue("2.5")
