@@ -125,18 +125,31 @@ class UsageUseCaseImpl
 
                 val safeUsed = usage.minutesUsed.coerceIn(0, Constants.MAX_MINUTES_LIMIT)
                 val safeRemaining =
-                    if (limit > 0) {
-                        remainingMinutes.coerceIn(0, limit)
-                    } else {
-                        remainingMinutes.coerceIn(0, Constants.MAX_MINUTES_LIMIT - safeUsed)
+                    remainingMinutes.coerceIn(0, Constants.MAX_MINUTES_LIMIT - safeUsed)
+                val hasAdjustmentOnlyLimit = limit <= 0 && usage.manualAdjustment != 0
+                val newUsed: Int
+                val newAdjustment: Int
+                when {
+                    limit > 0 && safeRemaining <= limit -> {
+                        newUsed = limit - safeRemaining
+                        newAdjustment = 0
                     }
-                val newUsed = if (limit > 0) (limit - safeRemaining).coerceIn(0, limit) else safeUsed
-                val newAdjustment =
-                    if (limit > 0 || usage.manualAdjustment == 0) {
-                        0
-                    } else {
-                        safeUsed + safeRemaining
+
+                    limit > 0 -> {
+                        newUsed = safeUsed
+                        newAdjustment = (safeUsed + safeRemaining - limit).coerceIn(0, Constants.MAX_MINUTES_LIMIT - limit)
                     }
+
+                    hasAdjustmentOnlyLimit -> {
+                        newUsed = safeUsed
+                        newAdjustment = safeUsed + safeRemaining
+                    }
+
+                    else -> {
+                        newUsed = safeUsed
+                        newAdjustment = 0
+                    }
+                }
 
                 simUsageAdjustmentRepository.updateSimStats(
                     identity = identity,
@@ -180,28 +193,35 @@ class UsageUseCaseImpl
 
                 val limitGb = UnitConversionUtils.mbToGb(limitMb.toFloat())
                 val usedGb = UnitConversionUtils.mbToGb(usage.trafficUsedMb)
+                val safeUsedGb = usedGb.coerceIn(0f, Constants.MAX_TRAFFIC_LIMIT_GB)
+                val safeRemainingGb =
+                    remainingGb.coerceIn(0f, (Constants.MAX_TRAFFIC_LIMIT_GB - safeUsedGb).coerceAtLeast(0f))
                 val hasAdjustmentOnlyLimit = limitGb <= 0f && usage.trafficAdjustmentGb != 0f
-                val maxRemainingGb =
-                    if (limitGb > 0f) {
-                        limitGb
-                    } else if (hasAdjustmentOnlyLimit) {
-                        (Constants.MAX_TRAFFIC_LIMIT_GB - usedGb).coerceAtLeast(0f)
-                    } else {
-                        Constants.MAX_TRAFFIC_LIMIT_GB
+                val newUsedMb: Float
+                val newTrafficAdjustmentGb: Float
+                when {
+                    limitGb > 0f && safeRemainingGb <= limitGb -> {
+                        newUsedMb = (limitGb - safeRemainingGb) * Constants.MB_PER_GB
+                        newTrafficAdjustmentGb = 0f
                     }
-                val safeRemainingGb = remainingGb.coerceIn(0f, maxRemainingGb)
-                val newUsedMb =
-                    if (limitGb > 0f) {
-                        ((limitGb - safeRemainingGb) * Constants.MB_PER_GB).coerceIn(0f, limitMb.toFloat())
-                    } else {
-                        usage.trafficUsedMb
+
+                    limitGb > 0f -> {
+                        newUsedMb = usage.trafficUsedMb
+                        newTrafficAdjustmentGb =
+                            (safeUsedGb + safeRemainingGb - limitGb)
+                                .coerceIn(0f, Constants.MAX_TRAFFIC_LIMIT_GB - limitGb)
                     }
-                val newTrafficAdjustmentGb =
-                    if (limitGb > 0f || !hasAdjustmentOnlyLimit) {
-                        0f
-                    } else {
-                        (usedGb + safeRemainingGb).coerceIn(0f, Constants.MAX_TRAFFIC_LIMIT_GB)
+
+                    hasAdjustmentOnlyLimit -> {
+                        newUsedMb = usage.trafficUsedMb
+                        newTrafficAdjustmentGb = safeUsedGb + safeRemainingGb
                     }
+
+                    else -> {
+                        newUsedMb = usage.trafficUsedMb
+                        newTrafficAdjustmentGb = 0f
+                    }
+                }
 
                 simUsageAdjustmentRepository.updateSimStats(
                     identity = identity,
