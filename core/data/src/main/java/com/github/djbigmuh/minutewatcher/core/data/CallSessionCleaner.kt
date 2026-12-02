@@ -54,7 +54,7 @@ internal class CallSessionCleaner
         suspend fun clearStaleSessions(context: CallTrackingContext): Int {
             val activeSubIds =
                 try {
-                    callSessionRepository.getActiveCallSubIds()
+                    callSessionRepository.getStoredCallSessionSubIds()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
