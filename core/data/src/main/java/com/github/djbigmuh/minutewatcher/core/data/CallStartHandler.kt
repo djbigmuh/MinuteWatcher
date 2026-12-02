@@ -210,6 +210,7 @@ internal class CallStartHandler
                 uptime = data.uptime,
                 identity = data.currentIdentity,
             )
+            attributionResolver.clearFailures(targetSubId)
             AppLogger.d("Call start recorded for subId $targetSubId at ${data.now} (identity=${data.currentIdentity})")
         }
 
