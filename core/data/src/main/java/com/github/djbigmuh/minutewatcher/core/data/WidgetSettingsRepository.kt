@@ -62,7 +62,7 @@ class WidgetSettingsRepository
                     return@coroutineScope getFallbackWidgetSettings(AppSettings())
                 }
 
-                if (!permissionManager.hasPhoneStatePermission()) {
+                if (permissionManager.isTelephonySupported() && !permissionManager.hasPhoneStatePermission()) {
                     AppLogger.w("WidgetSettingsRepository: READ_PHONE_STATE permission missing")
                     return@coroutineScope getFallbackWidgetSettings(
                         settings,
