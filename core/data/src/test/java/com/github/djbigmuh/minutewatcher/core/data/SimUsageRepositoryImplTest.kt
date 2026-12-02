@@ -120,7 +120,6 @@ class SimUsageRepositoryImplTest {
             assertEquals(35, usage.manualAdjustment)
         }
 
-
     @Test
     fun `adjustMinutesRemaining clamps negative and excessive balances`() =
         runTest {
