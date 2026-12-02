@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.github.djbigmuh.minutewatcher.core.common.testing.InMemoryPreferencesDataStore
 import com.github.djbigmuh.minutewatcher.core.common.testing.MainDispatcherRule
+import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
 import com.github.djbigmuh.minutewatcher.core.common.util.initTestLogger
 import com.github.djbigmuh.minutewatcher.core.data.di.DataStoreKeys
 import com.github.djbigmuh.minutewatcher.core.domain.AppFunctionAvailability
@@ -57,6 +58,7 @@ class WidgetSettingsAttributionTest {
                 simIdentityRepository = simIdentityRepository,
                 simWidgetVisibilityRepository = simWidgetVisibilityRepository,
                 appFunctionAvailability = appFunctionAvailability,
+                permissionManager = mock<PermissionManager>(),
             )
     }
 
