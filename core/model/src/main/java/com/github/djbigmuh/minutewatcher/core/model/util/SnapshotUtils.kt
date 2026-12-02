@@ -1,5 +1,6 @@
 ﻿package com.github.djbigmuh.minutewatcher.core.model.util
 
+import com.github.djbigmuh.minutewatcher.core.model.Constants
 import com.github.djbigmuh.minutewatcher.core.model.GlobalSnapshot
 
 /**
@@ -26,6 +27,8 @@ object SnapshotUtils {
     fun calculateContentHash(snapshot: GlobalSnapshot): Int {
         var result = snapshot.version.hashCode()
         result = HASH_MULTIPLIER * result + snapshot.capabilities.hashCode()
+        // WidgetUiMapper renders a different state for the EMPTY_TIMESTAMP sentinel.
+        result = HASH_MULTIPLIER * result + (snapshot.timestamp == Constants.Data.EMPTY_TIMESTAMP).hashCode()
 
         val content =
             snapshot.simSnapshots
