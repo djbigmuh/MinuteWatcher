@@ -308,10 +308,7 @@ class SimUsageRepositoryImpl
         private fun isWindowCompatible(
             currentResetDate: Long,
             expectedLastResetDate: Long,
-        ): Boolean =
-            currentResetDate == expectedLastResetDate ||
-                expectedLastResetDate == Constants.Data.EMPTY_TIMESTAMP ||
-                currentResetDate == Constants.Data.EMPTY_TIMESTAMP
+        ): Boolean = currentResetDate == expectedLastResetDate
 
         /**
          * Ensures tracking window is initialized.

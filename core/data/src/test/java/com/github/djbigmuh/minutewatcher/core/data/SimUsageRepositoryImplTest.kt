@@ -379,6 +379,41 @@ class SimUsageRepositoryImplTest {
         }
 
     @Test
+    fun `stale traffic write after manual reset with unsynchronized clock is rejected`() =
+        runTest {
+            val identity = "stale_window_sim"
+            val expectedResetDate = 1704067200000L
+            repository.updateSimStats(identity, minutesUsed = 0, trafficUsedMb = 20f, manualAdjustment = 0)
+            dataStore.edit { prefs ->
+                prefs[DataStoreKeys.lastResetDateKey(identity)] = expectedResetDate
+                prefs[DataStoreKeys.lastTotalBytesKey(identity)] = 1234L
+            }
+
+            val invalidClockRepository =
+                SimUsageRepositoryImpl(
+                    dataStore = dataStore,
+                    timeProvider = FixedTimeProvider(currentTime = Constants.Data.MIN_VALID_TIMESTAMP - 1000L),
+                    mapper = SimUsageMapper(),
+                    resetLogic = SimUsageResetLogic(),
+                )
+            invalidClockRepository.resetSimUsageManual(identity)
+
+            val staleWriteApplied =
+                repository.incrementTrafficAndSetBaseline(
+                    identity = identity,
+                    deltaMb = 10f,
+                    totalBytes = 5000L,
+                    expectedLastResetDate = expectedResetDate,
+                )
+
+            assertFalse("A pre-reset traffic update must not enter the new accounting window", staleWriteApplied)
+            val usage = repository.getSimUsage(identity).first()
+            assertEquals(0f, usage.trafficUsedMb, 0.001f)
+            assertEquals(Constants.Data.EMPTY_TIMESTAMP, usage.lastResetDate)
+            assertEquals(-1L, repository.getLastTotalBytes(identity).first())
+        }
+
+    @Test
     fun `tracking window initialization waits for synchronized device time`() =
         runTest {
             val identity = "invalid_clock_initialization"
@@ -519,16 +554,16 @@ class SimUsageRepositoryImplTest {
             val appliedMatching = repository.setLastTotalBytes(identity, 500L, expectedDate)
             assertTrue(appliedMatching)
 
-            // 2. expectedLastResetDate is EMPTY_TIMESTAMP -> should apply
+            // 2. An empty expected date must not act as a wildcard for a newer window.
             val appliedEmptyExpected = repository.setLastTotalBytes(identity, 600L, Constants.Data.EMPTY_TIMESTAMP)
-            assertTrue(appliedEmptyExpected)
+            assertFalse(appliedEmptyExpected)
 
-            // 3. currentResetDate is EMPTY_TIMESTAMP -> should apply
+            // 3. An empty current date must reject writes from an older window.
             dataStore.edit { prefs ->
                 prefs[DataStoreKeys.lastResetDateKey(identity)] = Constants.Data.EMPTY_TIMESTAMP
             }
             val appliedEmptyCurrent = repository.setLastTotalBytes(identity, 700L, expectedDate + 500L)
-            assertTrue(appliedEmptyCurrent)
+            assertFalse(appliedEmptyCurrent)
 
             // 4. Mismatched dates -> should NOT apply
             dataStore.edit { prefs ->
