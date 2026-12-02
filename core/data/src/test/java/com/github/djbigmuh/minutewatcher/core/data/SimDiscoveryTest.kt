@@ -5,6 +5,7 @@ import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
 import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
 import com.github.djbigmuh.minutewatcher.core.domain.PermissionStateNotifier
+import com.github.djbigmuh.minutewatcher.core.data.testing.createSimDiscoveryDependencies
 import com.github.djbigmuh.minutewatcher.core.model.SimDiscoveryResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -29,7 +30,7 @@ class SimDiscoveryTest {
     @Before
     fun setup() {
         val deps =
-            SimDiscoveryDependencies(
+            createSimDiscoveryDependencies(
                 context = context,
                 subscriptionManager = subscriptionManager,
                 permissionManager = permissionManager,
