@@ -1282,7 +1282,9 @@ class TrafficTracker
             }
             baselineManager.removeRetry(targetIdentity)
             lastSuccessElapsed.set(timeProvider.elapsedRealtime())
-            transitionStatus(TrackingStatus.Active, force = force)
+            // A successful retry is an explicit recovery from the sticky baseline error
+            // raised when earlier attempts were exhausted.
+            transitionStatus(TrackingStatus.Active, force = true)
             simChangeHandler.updateLastDataSubId(target.dataSubId)
             dataChangeNotifier.notifyDataChanged(updateWidget = true, force = false)
             AppLogger.d("Traffic baseline reset on retry for $targetIdentity to ${statsResult.bytes}")
