@@ -48,19 +48,24 @@ fun MinutesSection(
                 fontWeight = FontWeight.Medium,
             )
             Spacer(modifier = Modifier.width(MwSpacing.sm))
-            EditableValueBox(
-                value =
-                    FormatUtils.formatMinutesDisplay(
-                        LocalContext.current,
-                        model.minutesRemaining,
-                        model.minutesLimit,
-                        model.manualAdjustment,
-                        false,
-                    ),
-                color = statusColor,
-                onClick = onAdjustMinutes,
-                contentDescription = stringResource(id = R.string.adjust_minutes_content_desc),
-            )
+            val remainingText =
+                FormatUtils.formatMinutesDisplay(
+                    LocalContext.current,
+                    model.minutesRemaining,
+                    model.minutesLimit,
+                    model.manualAdjustment,
+                    false,
+                )
+            if (model.isMinutesLimitSet) {
+                EditableValueBox(
+                    value = remainingText,
+                    color = statusColor,
+                    onClick = onAdjustMinutes,
+                    contentDescription = stringResource(id = R.string.adjust_minutes_content_desc),
+                )
+            } else {
+                Text(text = remainingText, style = MaterialTheme.typography.bodyLarge)
+            }
         }
         if (model.manualAdjustment != 0) {
             AdjustmentLabel(

@@ -3,6 +3,7 @@
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
@@ -142,6 +143,48 @@ class SimCardItemTest {
         val placeholder = context.getString(coreR.string.value_placeholder)
         composeTestRule.onNodeWithText(placeholder).assertIsDisplayed()
         composeTestRule.onNodeWithText("-").assertDoesNotExist()
+    }
+
+    @Test
+    fun `minutes placeholder is not editable when no minutes limit is configured`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val model =
+            createMockSimCard(
+                minutesLimit = 0,
+                effectiveMinutesLimit = 0,
+                isMinutesLimitSet = false,
+                minutesRemaining = 0,
+            )
+
+        composeTestRule.setContent {
+            SimCardItem(model = model)
+        }
+
+        val placeholder = context.getString(coreR.string.value_placeholder)
+        composeTestRule.onNodeWithText(placeholder).assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(context.getString(coreR.string.adjust_minutes_content_desc))
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun `minutes adjustment remains editable when a limit or adjustment is configured`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val model =
+            createMockSimCard(
+                minutesLimit = 100,
+                effectiveMinutesLimit = 100,
+                isMinutesLimitSet = true,
+                minutesRemaining = 80,
+            )
+
+        composeTestRule.setContent {
+            SimCardItem(model = model)
+        }
+
+        composeTestRule
+            .onNodeWithContentDescription(context.getString(coreR.string.adjust_minutes_content_desc))
+            .assertIsDisplayed()
     }
 
     private fun createMockSimCard(
