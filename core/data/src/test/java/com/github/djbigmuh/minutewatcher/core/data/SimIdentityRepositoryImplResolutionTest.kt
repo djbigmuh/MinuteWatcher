@@ -1,4 +1,4 @@
-﻿package com.github.djbigmuh.minutewatcher.core.data
+package com.github.djbigmuh.minutewatcher.core.data
 
 import android.content.Context
 import android.telephony.SubscriptionInfo
@@ -8,7 +8,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import com.github.djbigmuh.minutewatcher.core.common.testing.InMemoryPreferencesDataStore
 import com.github.djbigmuh.minutewatcher.core.common.util.FixedTimeProvider
+import com.github.djbigmuh.minutewatcher.core.common.testing.MainDispatcherRule
 import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
+import com.github.djbigmuh.minutewatcher.core.data.testing.createSimDiscoveryDependencies
 import com.github.djbigmuh.minutewatcher.core.common.util.initTestLogger
 import com.github.djbigmuh.minutewatcher.core.domain.AppSettingsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.InvalidSlotException
@@ -38,6 +40,9 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class SimIdentityRepositoryImplResolutionTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
     private lateinit var context: Context
     private lateinit var subscriptionManager: SubscriptionManager
     private lateinit var dataStore: DataStore<Preferences>
@@ -84,11 +89,12 @@ class SimIdentityRepositoryImplResolutionTest {
         whenever(permissionStateNotifier.changes).thenReturn(flowOf(Unit))
 
         discoveryDeps =
-            SimDiscoveryDependencies(
+            createSimDiscoveryDependencies(
                 context = context,
                 subscriptionManager = subscriptionManager,
                 permissionManager = permissionManager,
                 permissionStateNotifier = permissionStateNotifier,
+            mainDispatcher = mainDispatcherRule.testDispatcher,
             )
 
         dataStore = InMemoryPreferencesDataStore()
