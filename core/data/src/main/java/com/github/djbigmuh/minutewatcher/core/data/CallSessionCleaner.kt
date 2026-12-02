@@ -7,11 +7,11 @@ import com.github.djbigmuh.minutewatcher.core.domain.CallSessionRepository
 import com.github.djbigmuh.minutewatcher.core.model.Constants
 import com.github.djbigmuh.minutewatcher.core.model.TrackingStatus
 import java.io.IOException
-import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CancellationException
 
 @Singleton
 internal class CallSessionCleaner
@@ -51,6 +51,7 @@ internal class CallSessionCleaner
             attributionResolver.clearAllFailures()
         }
 
+        @Suppress("TooGenericExceptionCaught", "ThrowsCount")
         suspend fun clearStaleSessions(context: CallTrackingContext): Int {
             val activeSubIds =
                 try {
