@@ -1121,7 +1121,6 @@ class TrafficTracker
                     currentRetryCount,
                     statsResult,
                     expectedLastResetDate,
-                    force,
                 )
             } else {
                 executeUpdateAndBaseline(
