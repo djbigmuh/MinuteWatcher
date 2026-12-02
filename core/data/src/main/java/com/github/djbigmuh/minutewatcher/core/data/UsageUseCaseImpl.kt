@@ -201,7 +201,8 @@ class UsageUseCaseImpl
                 val newTrafficAdjustmentGb: Float
                 when {
                     limitGb > 0f && safeRemainingGb <= limitGb -> {
-                        newUsedMb = (limitGb - safeRemainingGb) * Constants.MB_PER_GB
+                        newUsedMb =
+                            ((limitGb - safeRemainingGb) * Constants.MB_PER_GB).coerceIn(0f, limitMb.toFloat())
                         newTrafficAdjustmentGb = 0f
                     }
 
