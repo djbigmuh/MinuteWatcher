@@ -1,6 +1,7 @@
 ﻿package com.github.djbigmuh.minutewatcher.core.data
 
 import com.github.djbigmuh.minutewatcher.core.common.util.AppLogger
+import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
 import com.github.djbigmuh.minutewatcher.core.common.util.firstWithTimeout
 import com.github.djbigmuh.minutewatcher.core.domain.AppFunctionAvailability
 import com.github.djbigmuh.minutewatcher.core.domain.AppSettingsRepository
@@ -35,6 +36,7 @@ class WidgetSettingsRepository
         private val simIdentityRepository: SimIdentityRepository,
         private val simWidgetVisibilityRepository: SimWidgetVisibilityRepository,
         private val appFunctionAvailability: AppFunctionAvailability,
+        private val permissionManager: PermissionManager,
         private val dataChangeNotifier: dagger.Lazy<DataChangeNotifier>? = null,
     ) : WidgetSettingsLoader {
         /**
@@ -58,6 +60,15 @@ class WidgetSettingsRepository
                 if (settings == null) {
                     AppLogger.e("WidgetSettingsRepository: failed to load app settings")
                     return@coroutineScope getFallbackWidgetSettings(AppSettings())
+                }
+
+                if (!permissionManager.hasPhoneStatePermission()) {
+                    AppLogger.w("WidgetSettingsRepository: READ_PHONE_STATE permission missing")
+                    return@coroutineScope getFallbackWidgetSettings(
+                        settings,
+                        settingsLoadFailed = false,
+                        simListLoadFailed = true,
+                    )
                 }
 
                 val activeSims =
