@@ -46,4 +46,28 @@ interface SimUsageAdjustmentRepository {
         trafficUsedMb: Float,
         manualAdjustment: Int,
     )
+
+    /**
+     * Atomically adjusts the remaining minutes using the current limit and usage values.
+     * Updates only minute-related keys, preserving traffic usage and adjustments.
+     *
+     * @throws IOException if storage access fails.
+     * @throws CancellationException if the coroutine is canceled.
+     */
+    suspend fun adjustMinutesRemaining(
+        identity: String,
+        remainingMinutes: Int,
+    )
+
+    /**
+     * Atomically adjusts the remaining traffic using the current limit and usage values.
+     * Updates only traffic-related keys, preserving minute usage and adjustments.
+     *
+     * @throws IOException if storage access fails.
+     * @throws CancellationException if the coroutine is canceled.
+     */
+    suspend fun adjustTrafficRemaining(
+        identity: String,
+        remainingGb: Float,
+    )
 }
