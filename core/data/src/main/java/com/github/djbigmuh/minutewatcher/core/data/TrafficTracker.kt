@@ -977,6 +977,7 @@ class TrafficTracker
                     currentRetryCount,
                     statsResult,
                     expectedLastResetDate,
+                    force,
                 )
             }
         }
