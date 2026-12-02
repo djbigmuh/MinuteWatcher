@@ -1113,25 +1113,16 @@ class TrafficTracker
             force: Boolean,
         ): TrafficUpdateOutcome =
             if (currentRetryCount != null) {
-                if (currentRetryCount >= TrafficBaselineManager.MAX_BASELINE_RETRIES) {
-                    baselineManager.removeRetry(targetIdentity)
-                    updateStatusOnError(
-                        startElapsed,
-                        "Baseline reset failed for $targetIdentity after all retries",
-                        type = TrackingStatus.ErrorType.DATABASE_ERROR,
-                    )
-                    TrafficUpdateOutcome.Failed(TrackingStatus.ErrorType.DATABASE_ERROR, null)
-                } else {
-                    handleRetryAction(
-                        startElapsed,
-                        target,
-                        targetIdentity,
-                        currentRetryCount,
-                        statsResult,
-                        expectedLastResetDate,
-                        force,
-                    )
-                }
+                // Retry exhaustion escalates status but must not discard the marker:
+                // a later successful NetworkStats read must still re-anchor the baseline.
+                handleRetryAction(
+                    startElapsed,
+                    target,
+                    targetIdentity,
+                    currentRetryCount,
+                    statsResult,
+                    expectedLastResetDate,
+                )
             } else {
                 executeUpdateAndBaseline(
                     startElapsed,
@@ -1234,7 +1225,6 @@ class TrafficTracker
             currentPending: Int,
             statsResult: StatsResult,
             expectedLastResetDate: Long,
-            force: Boolean,
         ): TrafficUpdateOutcome =
             if (statsResult is StatsResult.Success) {
                 handleSuccessRetryAction(
@@ -1243,7 +1233,6 @@ class TrafficTracker
                     targetIdentity,
                     statsResult,
                     expectedLastResetDate,
-                    force,
                 )
             } else {
                 handleFailedRetryAction(
@@ -1260,7 +1249,6 @@ class TrafficTracker
             targetIdentity: String,
             statsResult: StatsResult.Success,
             expectedLastResetDate: Long,
-            force: Boolean,
         ): TrafficUpdateOutcome {
             val applied =
                 withTimeoutOrNull(Constants.Flow.SHORT_TIMEOUT_MS.milliseconds) {
@@ -1278,21 +1266,25 @@ class TrafficTracker
                 )
                 return TrafficUpdateOutcome.TimedOut(startElapsed)
             }
-            baselineManager.removeRetry(targetIdentity)
-            lastSuccessElapsed.set(timeProvider.elapsedRealtime())
-            transitionStatus(TrackingStatus.Active, force = force)
-            simChangeHandler.updateLastDataSubId(target.dataSubId)
-            dataChangeNotifier.notifyDataChanged(updateWidget = true, force = false)
-            return if (applied) {
-                AppLogger.d("Traffic baseline reset on retry for $targetIdentity to ${statsResult.bytes}")
-                TrafficUpdateOutcome.Completed
-            } else {
+            if (!applied) {
+                // A billing-window reset raced with this retry. Keep the retry marker so the
+                // next cycle can establish a baseline for the new window instead of reusing
+                // the previous window's byte counter.
                 AppLogger.d(
                     "TrafficTracker: retry baseline set skipped due to window mismatch " +
-                        "for $targetIdentity",
+                        "for $targetIdentity; keeping retry marker",
                 )
-                TrafficUpdateOutcome.Skipped
+                return TrafficUpdateOutcome.Skipped
             }
+            baselineManager.removeRetry(targetIdentity)
+            lastSuccessElapsed.set(timeProvider.elapsedRealtime())
+            // A successful retry is an explicit recovery from the sticky baseline error
+            // raised when earlier attempts were exhausted.
+            transitionStatus(TrackingStatus.Active, force = true)
+            simChangeHandler.updateLastDataSubId(target.dataSubId)
+            dataChangeNotifier.notifyDataChanged(updateWidget = true, force = false)
+            AppLogger.d("Traffic baseline reset on retry for $targetIdentity to ${statsResult.bytes}")
+            return TrafficUpdateOutcome.Completed
         }
 
         private suspend fun handleFailedRetryAction(
@@ -1301,12 +1293,17 @@ class TrafficTracker
             currentPending: Int,
             statsResult: StatsResult,
         ): TrafficUpdateOutcome {
-            val nextRetry = currentPending + 1
+            val nextRetry = (currentPending + 1).coerceAtMost(TrafficBaselineManager.MAX_BASELINE_RETRIES)
             return if (nextRetry >= TrafficBaselineManager.MAX_BASELINE_RETRIES) {
-                baselineManager.removeRetry(targetIdentity)
+                // Keep the pending marker even after escalating the error. If statistics
+                // become available later, handleSuccessRetryAction must still establish a
+                // fresh baseline before normal delta accounting resumes.
+                if (currentPending < TrafficBaselineManager.MAX_BASELINE_RETRIES) {
+                    baselineManager.setRetryCount(targetIdentity, nextRetry)
+                }
                 updateStatusOnError(
                     startElapsed,
-                    "Baseline reset failed for $targetIdentity after all retries",
+                    "Baseline reset remains pending for $targetIdentity after retry escalation",
                     type = TrackingStatus.ErrorType.DATABASE_ERROR,
                 )
                 TrafficUpdateOutcome.Failed(TrackingStatus.ErrorType.DATABASE_ERROR, null)
