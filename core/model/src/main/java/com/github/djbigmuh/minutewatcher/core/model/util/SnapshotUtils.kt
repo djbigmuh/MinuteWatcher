@@ -36,6 +36,7 @@ object SnapshotUtils {
                 .map { sim ->
                     listOf(
                         sim.slot,
+                        sim.identity,
                         sim.operatorName,
                         sim.brandKey,
                         sim.autoResetDay,
