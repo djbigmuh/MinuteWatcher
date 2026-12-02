@@ -61,6 +61,20 @@ class SnapshotUtilsTest {
     }
 
     @Test
+    fun `hash changes when only operator brand key changes`() {
+        val base = createSnapshot(remaining = 90)
+        val simA = base.simSnapshots.single().copy(brandKey = "operator_a")
+        val simB = base.simSnapshots.single().copy(brandKey = "operator_b")
+        val snapshotA = base.copy(simSnapshots = listOf(simA))
+        val snapshotB = base.copy(simSnapshots = listOf(simB))
+
+        assertNotEquals(
+            SnapshotUtils.calculateContentHash(snapshotA),
+            SnapshotUtils.calculateContentHash(snapshotB),
+        )
+    }
+
+    @Test
     fun `hash remains same when only global timestamp changes`() {
         val s1 = createSnapshot(remaining = 90, timestamp = 1000L)
         val s2 = createSnapshot(remaining = 90, timestamp = 2000L)
