@@ -1,33 +1,29 @@
-﻿package com.github.djbigmuh.minutewatcher.core.data
+package com.github.djbigmuh.minutewatcher.core.data
 
 import com.github.djbigmuh.minutewatcher.core.domain.DataRefreshNotifier
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
  * Implementation of [DataRefreshNotifier] for broadcasting UI refresh events.
  *
- * Uses [MutableSharedFlow] with replay buffer to handle emission before subscription.
+ * Uses [MutableStateFlow] to retain the latest event before subscription and atomically
+ * sequence concurrent notifications.
  * Safe to call from any coroutine context.
  */
 @Singleton
 class DataRefreshNotifierImpl
     @Inject
     constructor() : DataRefreshNotifier {
-        private val lastEventId = AtomicLong(0)
-
         private val _refreshFlow =
-            MutableSharedFlow<DataRefreshNotifier.RefreshEvent>(
-                replay = 1,
-                extraBufferCapacity = 1,
-                onBufferOverflow = BufferOverflow.DROP_OLDEST,
-            ).apply { tryEmit(DataRefreshNotifier.RefreshEvent(eventId = lastEventId.incrementAndGet())) }
+            MutableStateFlow(
+                DataRefreshNotifier.RefreshEvent(eventId = INITIAL_EVENT_ID),
+            )
 
-        override val refreshFlow = _refreshFlow.asSharedFlow()
+        override val refreshFlow = _refreshFlow.asStateFlow()
 
         /**
          * Notifies subscribers of a data refresh event.
@@ -40,12 +36,16 @@ class DataRefreshNotifierImpl
             isManual: Boolean,
             suppressWidgetUpdate: Boolean,
         ) {
-            _refreshFlow.emit(
+            _refreshFlow.update { current ->
                 DataRefreshNotifier.RefreshEvent(
                     isManual = isManual,
                     suppressWidgetUpdate = suppressWidgetUpdate,
-                    eventId = lastEventId.incrementAndGet(),
-                ),
-            )
+                    eventId = current.eventId + 1L,
+                )
+            }
+        }
+
+        private companion object {
+            const val INITIAL_EVENT_ID = 1L
         }
     }
