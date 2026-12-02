@@ -225,15 +225,31 @@ class InitialSetupWorker
                 }
 
                 activeSims.isEmpty() -> {
-                    if (!hasLegacyData) {
+                    if (hasLegacyData) {
+                        // An empty SIM snapshot after bounded discovery is not proof that the
+                        // device has no SIMs: discovery may still be initializing. Never mark
+                        // migration complete while legacy records may exist but no SIM target
+                        // was available to migrate them to.
+                        if (hasMigrationAttemptsRemaining()) {
+                            AppLogger.w("InitialSetupWorker: legacy data exists but no active SIMs were discovered; retrying")
+                            MigrationDecision.RETRY
+                        } else {
+                            AppLogger.e(
+                                "InitialSetupWorker: migration deferred because legacy data exists " +
+                                    "but no active SIM target was discovered after maximum attempts",
+                            )
+                            deps.migrationFlagsRepository.setMigrationV1Skipped(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
+                            MigrationDecision.PROCEED
+                        }
+                    } else {
                         if (!v1Completed) {
                             deps.migrationFlagsRepository.setMigrationV1Completed(completed = true)
                             deps.migrationFlagsRepository.setMigrationV1Skipped(MigrationSkipReason.NO_LEGACY_DATA)
                         }
                         deps.migrationFlagsRepository.setMigrationIdentityStabilityCompleted(completed = true)
                         deps.migrationService.markSchemaCurrent()
+                        MigrationDecision.PROCEED
                     }
-                    MigrationDecision.PROCEED
                 }
 
                 else -> performActualMigration(activeSims)
