@@ -291,6 +291,31 @@ class TrafficTrackerOutcomesTest {
         }
 
     @Test
+    fun `successful baseline retry clears sticky database error`() =
+        runTest {
+            whenever(baselineManager.getRetryCount("sim_0"))
+                .thenReturn(Result.success(TrafficBaselineManager.MAX_BASELINE_RETRIES))
+            whenever(
+                simUsageResetRepository.setLastTotalBytes(
+                    "sim_0",
+                    2000L,
+                    1000L,
+                ),
+            ).thenReturn(true)
+
+            val tracker = createTracker(this)
+            tracker.statusMachine.transition(
+                TrackingStatus.Error(TrackingStatus.ErrorType.DATABASE_ERROR, "previous baseline failures"),
+                force = true,
+            )
+
+            val outcome = tracker.updateTrafficUsage()
+
+            assertEquals(TrafficUpdateOutcome.Completed, outcome)
+            assertEquals(TrackingStatus.Active, tracker.status.value)
+        }
+
+    @Test
     fun `baseline retry at maximum count remains pending while stats are unavailable`() =
         runTest {
             whenever(baselineManager.getRetryCount("sim_0"))
