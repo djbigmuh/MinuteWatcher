@@ -90,7 +90,7 @@ internal class AdjustmentInputState(
                 },
                 restore = {
                     val savedText = it[0] as String
-                    val initialText = it.getOrNull(3) as? String ?: savedText
+                    val initialText = it.getOrNull(3) as? String ?: ""
                     AdjustmentInputState(
                         initialText = initialText,
                         isMinutes = it[2] as Boolean,
