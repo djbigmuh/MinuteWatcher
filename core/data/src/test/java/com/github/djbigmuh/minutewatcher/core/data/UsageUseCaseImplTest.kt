@@ -17,6 +17,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -157,6 +158,75 @@ class UsageUseCaseImplTest {
             verify(simUsageAdjustmentRepository).setTrafficAdjustment(identity, 0f)
         }
 
+
+    @Test
+    fun `adjustTraffic preserves manual minutes adjustment`() =
+        runTest {
+            val identity = "sim_0"
+            whenever(simLimitsRepository.getTrafficLimit(identity)).thenReturn(flowOf(10240))
+            whenever(
+                simUsageRepository.getSimUsage(identity),
+            ).thenReturn(flowOf(createSimUsage(trafficUsedMb = 2048f, manualAdjustment = 35)))
+
+            usageUseCase.adjustTrafficForIdentity(identity, 5f)
+
+            verify(simUsageAdjustmentRepository).updateSimStats(
+                identity = identity,
+                minutesUsed = 0,
+                trafficUsedMb = 5120f,
+                manualAdjustment = 35,
+            )
+            verify(simUsageAdjustmentRepository).setTrafficAdjustment(identity, 0f)
+        }
+
+    @Test
+    fun `adjustMinutes updates rollover-only balance when base limit is zero`() =
+        runTest {
+            val identity = "sim_0"
+            whenever(simLimitsRepository.getMonthlyLimit(identity)).thenReturn(flowOf(0))
+            whenever(
+                simUsageRepository.getSimUsage(identity),
+            ).thenReturn(flowOf(createSimUsage(minutesUsed = 20, manualAdjustment = 100)))
+
+            usageUseCase.adjustMinutesForIdentity(identity, 50)
+
+            verify(simUsageAdjustmentRepository).updateSimStats(
+                identity = identity,
+                minutesUsed = 20,
+                trafficUsedMb = 0f,
+                manualAdjustment = 70,
+            )
+        }
+
+    @Test
+    fun `adjustTraffic updates rollover-only balance and preserves minutes adjustment`() =
+        runTest {
+            val identity = "sim_0"
+            whenever(simLimitsRepository.getTrafficLimit(identity)).thenReturn(flowOf(0))
+            whenever(
+                simUsageRepository.getSimUsage(identity),
+            ).thenReturn(
+                flowOf(
+                    createSimUsage(
+                        minutesUsed = 12,
+                        trafficUsedMb = 2048f,
+                        manualAdjustment = 35,
+                        trafficAdjustmentGb = 5f,
+                    ),
+                ),
+            )
+
+            usageUseCase.adjustTrafficForIdentity(identity, 2f)
+
+            verify(simUsageAdjustmentRepository).updateSimStats(
+                identity = identity,
+                minutesUsed = 12,
+                trafficUsedMb = 2048f,
+                manualAdjustment = 35,
+            )
+            verify(simUsageAdjustmentRepository).setTrafficAdjustment(identity, 4f)
+        }
+
     @Test
     fun `adjustMinutes rethrows InvalidSlotException from repository`() =
         runTest {
@@ -242,6 +312,8 @@ class UsageUseCaseImplTest {
     private fun createSimUsage(
         minutesUsed: Int = 0,
         trafficUsedMb: Float = 0f,
+        manualAdjustment: Int = 0,
+        trafficAdjustmentGb: Float = 0f,
     ) = SimUsage(
         identity = "sim_0",
         slotIndex = 0,
@@ -251,8 +323,8 @@ class UsageUseCaseImplTest {
         minutesLimit = 0,
         trafficUsedMb = trafficUsedMb,
         trafficLimitMb = 0,
-        manualAdjustment = 0,
-        trafficAdjustmentGb = 0f,
+        manualAdjustment = manualAdjustment,
+        trafficAdjustmentGb = trafficAdjustmentGb,
         autoReset = true,
         autoResetDay = 1,
         lastResetDate = 0L,
