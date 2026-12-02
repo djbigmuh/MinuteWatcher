@@ -143,16 +143,17 @@ class SimUsageRepositoryImpl
             }
         }
 
-
         override suspend fun adjustMinutesRemaining(
             identity: String,
             remainingMinutes: Int,
         ) {
             dataStore.edit { prefs ->
-                val limit = (prefs[DataStoreKeys.monthlyLimitKey(identity)] ?: 0)
-                    .coerceIn(0, Constants.MAX_MINUTES_LIMIT)
-                val used = (prefs[DataStoreKeys.minutesUsedKey(identity)] ?: 0)
-                    .coerceIn(0, Constants.MAX_MINUTES_LIMIT)
+                val limit =
+                    (prefs[DataStoreKeys.monthlyLimitKey(identity)] ?: 0)
+                        .coerceIn(0, Constants.MAX_MINUTES_LIMIT)
+                val used =
+                    (prefs[DataStoreKeys.minutesUsedKey(identity)] ?: 0)
+                        .coerceIn(0, Constants.MAX_MINUTES_LIMIT)
                 val adjustment = prefs[DataStoreKeys.manualAdjustmentKey(identity)] ?: 0
                 val safeRemaining = remainingMinutes.coerceIn(0, Constants.MAX_MINUTES_LIMIT - used)
 
