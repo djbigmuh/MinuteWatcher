@@ -127,7 +127,6 @@ class UsageUseCaseImplTest {
             verify(simUsageAdjustmentRepository).adjustTrafficRemaining(identity, 5f)
         }
 
-
     @Test
     fun `adjustMinutes rethrows InvalidSlotException from repository`() =
         runTest {
