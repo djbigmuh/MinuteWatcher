@@ -251,6 +251,19 @@ class UsageCheckWorkerTest {
         }
 
     @Test
+    fun `doWork forces widget render after successful refresh with unchanged content`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            val snapshot = createUsageSnapshot(minutesUsed = 50, minutesLimit = 100)
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Success(snapshot))
+
+            val result = worker.doWork()
+
+            assertEquals(ListenableWorker.Result.success(), result)
+            verify(dataChangeNotifier).notifyDataChanged(updateWidget = true, force = true)
+        }
+
+    @Test
     fun `doWork sends notification when minutes low`() =
         runTest(testDispatcher) {
             setupDefaultMocks()
