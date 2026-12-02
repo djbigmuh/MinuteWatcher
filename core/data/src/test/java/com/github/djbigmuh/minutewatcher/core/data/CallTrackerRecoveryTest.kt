@@ -56,6 +56,26 @@ class CallTrackerRecoveryTest : CallTrackerTestFixtures() {
         }
 
     @Test
+    fun `recover preserves timeout status when stale session list cannot be read`() =
+        runTest(testDispatcher) {
+            setupCommonMocks()
+            whenever(callSessionRepository.getActiveCallSubIds()).thenReturn(null)
+            val callTracker = createTracker(backgroundScope)
+
+            callTracker.recover()
+            advanceUntilIdle()
+
+            assertEquals(
+                TrackingStatus.Error(
+                    TrackingStatus.ErrorType.UNKNOWN,
+                    "Active call subIds read timed out or failed",
+                    TrackingStatus.ErrorCode.TIMEOUT,
+                ),
+                callTracker.status.value,
+            )
+        }
+
+    @Test
     fun `recover clears error status`() =
         runTest(testDispatcher) {
             setupCommonMocks()
