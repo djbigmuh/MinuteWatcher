@@ -52,9 +52,9 @@ internal class CallSessionCleaner
 
         @Suppress("TooGenericExceptionCaught", "ThrowsCount")
         suspend fun clearStaleSessions(context: CallTrackingContext): Int {
-            val activeSubIds =
+            val storedSubIds =
                 try {
-                    callSessionRepository.getActiveCallSubIds()
+                    callSessionRepository.getStoredCallSessionSubIds()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -67,12 +67,12 @@ internal class CallSessionCleaner
                     )
                     throw IOException("Failed to read active call sessions", e)
                 }
-            if (activeSubIds == null) {
-                AppLogger.e("CallSessionCleaner: getActiveCallSubIds returned null")
+            if (storedSubIds == null) {
+                AppLogger.e("CallSessionCleaner: getStoredCallSessionSubIds returned null")
                 context.updateStatus(
                     TrackingStatus.Error(
                         TrackingStatus.ErrorType.UNKNOWN,
-                        "Active call subIds read timed out or failed",
+                        "Stored call session subIds read timed out or failed",
                         TrackingStatus.ErrorCode.TIMEOUT,
                     ),
                 )
@@ -84,7 +84,7 @@ internal class CallSessionCleaner
             val now = timeProvider.now()
             val currentRealtime = timeProvider.elapsedRealtime()
 
-            for (subId in activeSubIds) {
+            for (subId in storedSubIds) {
                 when (processSubId(subId, context, now, currentRealtime)) {
                     SessionCleanupResult.CLEARED -> clearedCount++
                     SessionCleanupResult.FAILED -> cleanupFailed = true

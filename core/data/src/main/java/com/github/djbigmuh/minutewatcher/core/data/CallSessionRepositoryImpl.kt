@@ -195,4 +195,28 @@ class CallSessionRepositoryImpl
                 }
             }
         }
+
+        override suspend fun getStoredCallSessionSubIds(): List<Int>? {
+            val prefs =
+                dataStore.data.firstWithTimeoutOrLog(
+                    timeoutMillis = Constants.Flow.SHORT_TIMEOUT_MS,
+                    tag = "CallSessionRepositoryImpl",
+                ) ?: return null
+
+            val prefixes =
+                listOf(
+                    DataStoreKeys.CALL_START_TIME_PREFIX,
+                    DataStoreKeys.BOOT_TIME_PREFIX,
+                    DataStoreKeys.UPTIME_PREFIX,
+                    DataStoreKeys.CALL_IDENTITY_PREFIX,
+                )
+            return prefs
+                .asMap()
+                .keys
+                .mapNotNull { key ->
+                    prefixes
+                        .firstOrNull { prefix -> key.name.startsWith(prefix) }
+                        ?.let { prefix -> key.name.removePrefix(prefix).toIntOrNull() }
+                }.distinct()
+        }
     }

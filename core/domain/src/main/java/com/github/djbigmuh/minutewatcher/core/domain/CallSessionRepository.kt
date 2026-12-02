@@ -81,4 +81,10 @@ interface CallSessionRepository {
      * @throws IOException if storage access fails fundamentally.
      */
     suspend fun getActiveCallSubIds(): List<Int>?
+
+    /**
+     * Returns subscription IDs with any persisted call-session metadata, including incomplete records.
+     * Intended for stale-session cleanup; unlike [getActiveCallSubIds], this does not imply an active call.
+     */
+    suspend fun getStoredCallSessionSubIds(): List<Int>?
 }

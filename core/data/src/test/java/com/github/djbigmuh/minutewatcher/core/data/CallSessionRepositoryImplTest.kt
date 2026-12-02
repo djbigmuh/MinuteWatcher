@@ -77,6 +77,35 @@ class CallSessionRepositoryImplTest {
         }
 
     @Test
+    fun `get stored call session subIds includes incomplete metadata`() =
+        runTest {
+            val repository = CallSessionRepositoryImpl(dataStore)
+
+            dataStore.edit { prefs ->
+                prefs[DataStoreKeys.callStartTimeKey(1)] = 1000L
+                prefs[DataStoreKeys.callStartTimeKey(5)] = 0L
+                prefs[DataStoreKeys.bootTimeKey(7)] = 6000L
+            }
+
+            val storedSubIds = repository.getStoredCallSessionSubIds()
+            assertEquals(setOf(1, 5, 7), storedSubIds?.toSet())
+        }
+
+    @Test
+    fun `get stored call session subIds includes identity-only and uptime-only orphan records`() =
+        runTest {
+            val repository = CallSessionRepositoryImpl(dataStore)
+
+            dataStore.edit { prefs ->
+                prefs[DataStoreKeys.callIdentityKey(9)] = "orphan_identity"
+                prefs[DataStoreKeys.uptimeKey(10)] = 3000L
+            }
+
+            val storedSubIds = repository.getStoredCallSessionSubIds()
+            assertEquals(setOf(9, 10), storedSubIds?.toSet())
+        }
+
+    @Test
     fun `save call session writes all fields atomically`() =
         runTest {
             val repository = CallSessionRepositoryImpl(dataStore)

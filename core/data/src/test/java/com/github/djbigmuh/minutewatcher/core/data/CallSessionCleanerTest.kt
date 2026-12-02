@@ -36,7 +36,7 @@ class CallSessionCleanerTest {
     fun `current boot session within tolerance is preserved`() =
         runTest {
             val subId = 1
-            whenever(sessionRepository.getActiveCallSubIds()).thenReturn(listOf(subId))
+            whenever(sessionRepository.getStoredCallSessionSubIds()).thenReturn(listOf(subId))
             whenever(sessionRepository.getCallStartTime(subId)).thenReturn(flowOf(60_000_000L))
             whenever(sessionRepository.getElapsedRealtime(subId)).thenReturn(flowOf(10_000_000L))
 
@@ -50,7 +50,7 @@ class CallSessionCleanerTest {
     fun `session with bootTime in future is cleared`() =
         runTest {
             val subId = 1
-            whenever(sessionRepository.getActiveCallSubIds()).thenReturn(listOf(subId))
+            whenever(sessionRepository.getStoredCallSessionSubIds()).thenReturn(listOf(subId))
             whenever(sessionRepository.getCallStartTime(subId)).thenReturn(flowOf(110_000_000L))
             whenever(sessionRepository.getElapsedRealtime(subId)).thenReturn(flowOf(60_000_000L))
 
@@ -65,7 +65,7 @@ class CallSessionCleanerTest {
     fun `session with epoch drift exceeding tolerance is cleared`() =
         runTest {
             val subId = 1
-            whenever(sessionRepository.getActiveCallSubIds()).thenReturn(listOf(subId))
+            whenever(sessionRepository.getStoredCallSessionSubIds()).thenReturn(listOf(subId))
             whenever(sessionRepository.getCallStartTime(subId)).thenReturn(flowOf(10_000_000L))
             whenever(sessionRepository.getElapsedRealtime(subId)).thenReturn(flowOf(10_000_000L))
 
@@ -79,7 +79,7 @@ class CallSessionCleanerTest {
     fun `session with drift within tolerance is preserved`() =
         runTest {
             val subId = 1
-            whenever(sessionRepository.getActiveCallSubIds()).thenReturn(listOf(subId))
+            whenever(sessionRepository.getStoredCallSessionSubIds()).thenReturn(listOf(subId))
             whenever(sessionRepository.getCallStartTime(subId)).thenReturn(flowOf(60_005_000L))
             whenever(sessionRepository.getElapsedRealtime(subId)).thenReturn(flowOf(10_000_000L))
 
@@ -93,7 +93,7 @@ class CallSessionCleanerTest {
     fun `incomplete record is cleared`() =
         runTest {
             val subId = 1
-            whenever(sessionRepository.getActiveCallSubIds()).thenReturn(listOf(subId))
+            whenever(sessionRepository.getStoredCallSessionSubIds()).thenReturn(listOf(subId))
             whenever(sessionRepository.getCallStartTime(subId)).thenReturn(flowOf(0L))
             whenever(sessionRepository.getElapsedRealtime(subId)).thenReturn(flowOf(10_000_000L))
 
@@ -108,7 +108,7 @@ class CallSessionCleanerTest {
         runTest {
             val subId1 = 1
             val subId2 = 2
-            whenever(sessionRepository.getActiveCallSubIds()).thenReturn(listOf(subId1, subId2))
+            whenever(sessionRepository.getStoredCallSessionSubIds()).thenReturn(listOf(subId1, subId2))
             whenever(sessionRepository.getCallStartTime(subId1)).thenAnswer { throw IOException("Read error") }
             whenever(sessionRepository.getElapsedRealtime(subId1)).thenReturn(flowOf(10_000_000L))
             whenever(sessionRepository.getCallStartTime(subId2)).thenReturn(flowOf(0L))
@@ -129,7 +129,7 @@ class CallSessionCleanerTest {
     @Test
     fun `error reading active sessions throws and updates status with TIMEOUT`() =
         runTest {
-            whenever(sessionRepository.getActiveCallSubIds()).thenReturn(null)
+            whenever(sessionRepository.getStoredCallSessionSubIds()).thenReturn(null)
 
             var threw = false
             try {
@@ -142,7 +142,7 @@ class CallSessionCleanerTest {
             verify(context).updateStatus(
                 TrackingStatus.Error(
                     TrackingStatus.ErrorType.UNKNOWN,
-                    "Active call subIds read timed out or failed",
+                    "Stored call session subIds read timed out or failed",
                     TrackingStatus.ErrorCode.TIMEOUT,
                 ),
             )
@@ -151,7 +151,7 @@ class CallSessionCleanerTest {
     @Test
     fun `exception reading active sessions throws and updates status with DATABASE_ERROR`() =
         runTest {
-            whenever(sessionRepository.getActiveCallSubIds()).thenAnswer { throw IOException("DB error") }
+            whenever(sessionRepository.getStoredCallSessionSubIds()).thenAnswer { throw IOException("DB error") }
 
             var threw = false
             try {
@@ -177,7 +177,7 @@ class CallSessionCleanerTest {
         runTest {
             val subId1 = 1
             val subId2 = 2
-            whenever(sessionRepository.getActiveCallSubIds()).thenReturn(listOf(subId1, subId2))
+            whenever(sessionRepository.getStoredCallSessionSubIds()).thenReturn(listOf(subId1, subId2))
             whenever(sessionRepository.getCallStartTime(subId1)).thenReturn(flowOf(110_000_000L))
             whenever(sessionRepository.getElapsedRealtime(subId1)).thenReturn(flowOf(60_000_000L))
             whenever(sessionRepository.getCallStartTime(subId2)).thenReturn(flowOf(110_000_000L))

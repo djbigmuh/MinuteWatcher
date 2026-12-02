@@ -60,6 +60,7 @@ class CallTrackerRecoveryTest : CallTrackerTestFixtures() {
         runTest(testDispatcher) {
             setupCommonMocks()
             whenever(callSessionRepository.getActiveCallSubIds()).thenReturn(null)
+            whenever(callSessionRepository.getStoredCallSessionSubIds()).thenReturn(null)
             val callTracker = createTracker(backgroundScope)
 
             callTracker.recover()
@@ -68,7 +69,7 @@ class CallTrackerRecoveryTest : CallTrackerTestFixtures() {
             assertEquals(
                 TrackingStatus.Error(
                     TrackingStatus.ErrorType.UNKNOWN,
-                    "Active call subIds read timed out or failed",
+                    "Stored call session subIds read timed out or failed",
                     TrackingStatus.ErrorCode.TIMEOUT,
                 ),
                 callTracker.status.value,

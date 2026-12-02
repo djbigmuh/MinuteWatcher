@@ -69,6 +69,7 @@ abstract class CallTrackerTestFixtures {
         whenever(callSessionRepository.getElapsedRealtime(any())).thenReturn(flowOf(0L))
         whenever(callSessionRepository.getUptime(any())).thenReturn(flowOf(0L))
         whenever(callSessionRepository.getActiveCallSubIds()).thenReturn(emptyList())
+        whenever(callSessionRepository.getStoredCallSessionSubIds()).thenReturn(emptyList())
 
         whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(emptyList()))
         whenever(simUsageRepository.incrementMinutesUsedForCall(any(), any(), any())).thenReturn(true)

@@ -180,6 +180,8 @@ class FakeCallSessionRepository : CallSessionRepository {
     override suspend fun clearAllCallSessions() {}
 
     override suspend fun getActiveCallSubIds(): List<Int> = emptyList()
+
+    override suspend fun getStoredCallSessionSubIds(): List<Int> = emptyList()
 }
 
 class FakeUsageStateRepository : UsageStateRepository {
