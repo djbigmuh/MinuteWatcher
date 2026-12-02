@@ -203,8 +203,14 @@ class NotificationHelper
                     return false
                 }
 
+                // Retry channel creation if the one-time application startup attempt failed.
+                ensureChannels()
                 val channel = manager.getNotificationChannel(Constants.Notifications.CHANNEL_ID)
-                if (channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE) {
+                if (channel == null) {
+                    AppLogger.w("Notification skipped: usage channel is unavailable")
+                    return false
+                }
+                if (channel.importance == NotificationManager.IMPORTANCE_NONE) {
                     AppLogger.d("Notification skipped: channel is blocked (IMPORTANCE_NONE)")
                     return false
                 }
@@ -422,6 +428,7 @@ class NotificationHelper
         fun isAodSummaryAvailable(): Boolean {
             val manager = notificationManager ?: return false
             return try {
+                ensureChannels()
                 val channel = manager.getNotificationChannel(Constants.Notifications.AOD_SUMMARY_CHANNEL_ID_V2)
                 channel != null && channel.importance != NotificationManager.IMPORTANCE_NONE
             } catch (e: SecurityException) {

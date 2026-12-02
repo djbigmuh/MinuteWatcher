@@ -23,6 +23,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -86,6 +87,25 @@ class NotificationHelperTest {
                     super.getSystemServiceName(serviceClass)
                 }
         }
+
+    private fun stubNotificationChannels(mockManager: NotificationManager) {
+        whenever(mockManager.getNotificationChannel(Constants.Notifications.CHANNEL_ID))
+            .thenReturn(
+                NotificationChannel(
+                    Constants.Notifications.CHANNEL_ID,
+                    "Usage",
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ),
+            )
+        whenever(mockManager.getNotificationChannel(Constants.Notifications.AOD_SUMMARY_CHANNEL_ID_V2))
+            .thenReturn(
+                NotificationChannel(
+                    Constants.Notifications.AOD_SUMMARY_CHANNEL_ID_V2,
+                    "AOD",
+                    NotificationManager.IMPORTANCE_LOW,
+                ),
+            )
+    }
 
     @Test
     fun `constructor has no side effects and does not create channels until ensureChannels`() {
@@ -198,6 +218,7 @@ class NotificationHelperTest {
     @Test
     fun `sendUsageNotification reports success when only group summary update fails`() {
         val mockManager: NotificationManager = mock()
+        stubNotificationChannels(mockManager)
         whenever(permissionManager.hasNotificationPermission()).thenReturn(true)
         whenever(mockManager.areNotificationsEnabled()).thenReturn(true)
         doThrow(RuntimeException("summary unavailable"))
@@ -477,15 +498,58 @@ class NotificationHelperTest {
     }
 
     @Test
-    fun `sendUsageNotification and sendAodSummaryNotification do not call createNotificationChannel`() {
+    fun `notification sends do not recreate channels after successful initialization`() {
         val mockManager: NotificationManager = mock()
+        stubNotificationChannels(mockManager)
         whenever(permissionManager.hasNotificationPermission()).thenReturn(true)
+        whenever(mockManager.areNotificationsEnabled()).thenReturn(true)
         val wrappedContext = createContextWithMockManager(mockManager)
         val testHelper = NotificationHelper(wrappedContext, navigationProvider, permissionManager)
+        testHelper.ensureChannels()
+
         testHelper.sendUsageNotification("Title", "Msg", 0, UsageNotificationType.MINUTES)
         testHelper.sendAodSummaryNotification("AOD", "Line", "Expanded")
 
-        verify(mockManager, org.mockito.kotlin.never()).createNotificationChannel(any())
+        verify(mockManager, org.mockito.kotlin.times(2)).createNotificationChannel(any())
+    }
+
+    @Test
+    fun `sendUsageNotification retries channel setup after startup creation failure`() {
+        val mockManager: NotificationManager = mock()
+        stubNotificationChannels(mockManager)
+        whenever(permissionManager.hasNotificationPermission()).thenReturn(true)
+        whenever(mockManager.areNotificationsEnabled()).thenReturn(true)
+        var createAttempts = 0
+        doAnswer {
+            createAttempts++
+            if (createAttempts == 1) throw RuntimeException("temporary platform error")
+            null
+        }.whenever(mockManager).createNotificationChannel(any())
+        val wrappedContext = createContextWithMockManager(mockManager)
+        val testHelper = NotificationHelper(wrappedContext, navigationProvider, permissionManager)
+
+        testHelper.ensureChannels()
+        val sent = testHelper.sendUsageNotification("Title", "Message", 0, UsageNotificationType.MINUTES)
+
+        assertTrue(sent)
+        assertEquals(3, createAttempts)
+    }
+
+    @Test
+    fun `sendUsageNotification does not report success when channel remains unavailable`() {
+        val mockManager: NotificationManager = mock()
+        whenever(permissionManager.hasNotificationPermission()).thenReturn(true)
+        whenever(mockManager.areNotificationsEnabled()).thenReturn(true)
+        whenever(mockManager.getNotificationChannel(Constants.Notifications.CHANNEL_ID)).thenReturn(null)
+        doThrow(RuntimeException("platform error")).whenever(mockManager).createNotificationChannel(any())
+        val wrappedContext = createContextWithMockManager(mockManager)
+        val testHelper = NotificationHelper(wrappedContext, navigationProvider, permissionManager)
+
+        testHelper.ensureChannels()
+        val sent = testHelper.sendUsageNotification("Title", "Message", 0, UsageNotificationType.MINUTES)
+
+        assertFalse(sent)
+        verify(mockManager, org.mockito.kotlin.never()).notify(any<Int>(), any<Notification>())
     }
 
     @Test
