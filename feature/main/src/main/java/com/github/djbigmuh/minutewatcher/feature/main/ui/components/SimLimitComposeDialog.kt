@@ -155,7 +155,7 @@ private fun rememberSimLimitState(
 ): SimLimitState {
     val initialTrafficText =
         remember(initialTrafficMb, locale) {
-            val gb = initialTrafficMb / Constants.MB_PER_GB
+            val gb = initialTrafficMb.toFloat() / Constants.MB_PER_GB
             // Format with the effective UI locale to display the user's localized decimal separator.
             String.format(locale, "%.1f", gb)
         }
