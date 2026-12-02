@@ -14,7 +14,7 @@ object SnapshotUtils {
      * - Package validity periods.
      * - Data source type (system/manual).
      * - Auto-reset settings (day of month).
-     * - Operator name.
+     * - Operator name and brand key (the widget icon depends on the brand key).
      *
      * Excluded:
      * - Timestamps (lastUpdateTime, timestamp) — to avoid infinite update loops.
@@ -41,6 +41,7 @@ object SnapshotUtils {
                                         entity.id,
                                         entity.simSlot,
                                         entity.operatorName,
+                                        sim.brandKey,
                                         entity.packageType,
                                         entity.limit,
                                         entity.used,
