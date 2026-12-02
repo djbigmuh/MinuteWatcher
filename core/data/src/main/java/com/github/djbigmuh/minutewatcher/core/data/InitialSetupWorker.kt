@@ -292,7 +292,6 @@ class InitialSetupWorker
             )
             // A failed probe is not evidence that no legacy data exists. Keep both
             // completion flags unset so a later setup run can retry the migration.
-            deps.migrationFlagsRepository.setMigrationV1Skipped(MigrationSkipReason.LEGACY_DATA_CHECK_FAILED)
         }
 
         private suspend fun leaveMigrationPending(reason: MigrationSkipReason) {
@@ -341,7 +340,7 @@ class InitialSetupWorker
                             "Migration remains pending for a future setup run.",
                         e,
                     )
-                    deps.migrationFlagsRepository.setMigrationV1Skipped(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
+                    leaveMigrationPending(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
                     MigrationDecision.PROCEED
                 }
             }
@@ -370,9 +369,7 @@ class InitialSetupWorker
                             "InitialSetupWorker: legacy data remains after maximum attempts; " +
                                 "migration stays pending for a later complete SIM snapshot",
                         )
-                        deps.migrationFlagsRepository.setMigrationV1Skipped(
-                            MigrationSkipReason.MIGRATION_PARTIAL_FAILURE,
-                        )
+                        leaveMigrationPending(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
                         MigrationDecision.PROCEED
                     }
                 }
