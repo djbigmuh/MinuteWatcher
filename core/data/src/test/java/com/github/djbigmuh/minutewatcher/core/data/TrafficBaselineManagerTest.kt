@@ -14,6 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -108,7 +109,7 @@ class TrafficBaselineManagerTest {
             )
 
             verify(simUsageResetRepository).setBaselineRetryCount("id1", 1)
-            verify(simUsageResetRepository, never()).setLastTotalBytes(any(), any(), any())
+            verify(simUsageResetRepository, never()).setLastTotalBytes(any(), any(), any(), eq(null))
             assertTrue(statuses.single() is TrackingStatus.Error)
         }
 
