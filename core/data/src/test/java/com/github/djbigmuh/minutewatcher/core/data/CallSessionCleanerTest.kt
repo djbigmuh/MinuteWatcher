@@ -7,6 +7,7 @@ import com.github.djbigmuh.minutewatcher.core.model.TrackingStatus
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
@@ -109,29 +110,65 @@ class CallSessionCleanerTest {
             val subId2 = 2
             whenever(sessionRepository.getActiveCallSubIds()).thenReturn(listOf(subId1, subId2))
             whenever(sessionRepository.getCallStartTime(subId1)).thenAnswer { throw IOException("Read error") }
-            whenever(sessionRepository.getCallStartTime(subId2)).thenReturn(flowOf(60_000_000L))
+            whenever(sessionRepository.getElapsedRealtime(subId1)).thenReturn(flowOf(10_000_000L))
+            whenever(sessionRepository.getCallStartTime(subId2)).thenReturn(flowOf(0L))
             whenever(sessionRepository.getElapsedRealtime(subId2)).thenReturn(flowOf(10_000_000L))
 
-            val cleared = cleaner.clearStaleSessions(context)
+            var threw = false
+            try {
+                cleaner.clearStaleSessions(context)
+            } catch (_: IOException) {
+                threw = true
+            }
 
-            assertEquals(0, cleared)
-            verify(sessionRepository, never()).clearCallSession(any())
+            assertTrue(threw)
+            verify(sessionRepository, never()).clearCallSession(subId1)
+            verify(sessionRepository).clearCallSession(subId2)
         }
 
     @Test
-    fun `error reading active sessions returns zero and updates status with TIMEOUT`() =
+    fun `error reading active sessions throws and updates status with TIMEOUT`() =
         runTest {
             whenever(sessionRepository.getActiveCallSubIds()).thenReturn(null)
 
-            val cleared = cleaner.clearStaleSessions(context)
+            var threw = false
+            try {
+                cleaner.clearStaleSessions(context)
+            } catch (_: IOException) {
+                threw = true
+            }
 
-            assertEquals(0, cleared)
+            assertTrue(threw)
             verify(context).updateStatus(
                 TrackingStatus.Error(
                     TrackingStatus.ErrorType.UNKNOWN,
                     "Active call subIds read timed out or failed",
                     TrackingStatus.ErrorCode.TIMEOUT,
                 ),
+            )
+        }
+
+    @Test
+    fun `exception reading active sessions throws and updates status with DATABASE_ERROR`() =
+        runTest {
+            whenever(sessionRepository.getActiveCallSubIds()).thenAnswer { throw IOException("DB error") }
+
+            var threw = false
+            try {
+                cleaner.clearStaleSessions(context)
+            } catch (_: IOException) {
+                threw = true
+            }
+
+            assertTrue(threw)
+            verify(context).updateStatus(
+                eq(
+                    TrackingStatus.Error(
+                        TrackingStatus.ErrorType.DATABASE_ERROR,
+                        "Failed to read active call sessions: DB error",
+                    ),
+                ),
+                eq(true),
             )
         }
 
@@ -148,9 +185,14 @@ class CallSessionCleanerTest {
 
             whenever(sessionRepository.clearCallSession(subId1)).thenAnswer { throw IOException("DB error") }
 
-            val cleared = cleaner.clearStaleSessions(context)
+            var threw = false
+            try {
+                cleaner.clearStaleSessions(context)
+            } catch (_: IOException) {
+                threw = true
+            }
 
-            assertEquals(1, cleared)
+            assertTrue(threw)
             verify(sessionRepository).clearCallSession(subId1)
             verify(sessionRepository).clearCallSession(subId2)
             verify(context).updateStatus(
