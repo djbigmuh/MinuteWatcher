@@ -223,6 +223,11 @@ class InitialSetupWorker
                 }
                 deps.migrationFlagsRepository.setMigrationIdentityStabilityCompleted(completed = true)
                 deps.migrationService.markSchemaCurrent()
+            } else {
+                // Old schema-2 builds could have incorrectly marked both flags complete while
+                // legacy data remained. Keep setup pending so discovery can retry once permission returns.
+                deps.migrationFlagsRepository.setMigrationV1Completed(completed = false)
+                deps.migrationFlagsRepository.setMigrationIdentityStabilityCompleted(completed = false)
             }
             return MigrationDecision.PROCEED
         }
