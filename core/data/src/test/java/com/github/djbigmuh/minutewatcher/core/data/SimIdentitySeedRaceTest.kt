@@ -1,4 +1,4 @@
-﻿package com.github.djbigmuh.minutewatcher.core.data
+package com.github.djbigmuh.minutewatcher.core.data
 
 import android.content.Context
 import android.telephony.SubscriptionInfo
@@ -6,7 +6,9 @@ import android.telephony.SubscriptionManager
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.github.djbigmuh.minutewatcher.core.common.util.FixedTimeProvider
+import com.github.djbigmuh.minutewatcher.core.common.testing.MainDispatcherRule
 import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
+import com.github.djbigmuh.minutewatcher.core.data.testing.createSimDiscoveryDependencies
 import com.github.djbigmuh.minutewatcher.core.domain.AppSettingsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.PermissionStateNotifier
 import com.github.djbigmuh.minutewatcher.core.domain.SeedResolutionResult
@@ -34,6 +36,9 @@ import kotlin.time.Duration.Companion.milliseconds
 @RunWith(RobolectricTestRunner::class)
 @OptIn(ExperimentalCoroutinesApi::class)
 class SimIdentitySeedRaceTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
     private lateinit var context: Context
     private lateinit var subscriptionManager: SubscriptionManager
     private lateinit var permissionManager: PermissionManager
@@ -70,11 +75,12 @@ class SimIdentitySeedRaceTest {
         whenever(permissionManager.hasPhoneStatePermission()).thenReturn(true)
 
         discoveryDeps =
-            SimDiscoveryDependencies(
+            createSimDiscoveryDependencies(
                 context = context,
                 subscriptionManager = subscriptionManager,
                 permissionManager = permissionManager,
                 permissionStateNotifier = permissionStateNotifier,
+            mainDispatcher = mainDispatcherRule.testDispatcher,
             )
     }
 
