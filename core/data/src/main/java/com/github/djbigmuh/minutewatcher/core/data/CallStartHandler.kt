@@ -138,6 +138,7 @@ internal class CallStartHandler
                     } else {
                         timeProvider.elapsedRealtime()
                     },
+                eventElapsedRealtime = eventElapsedRealtime,
                 uptime = timeProvider.uptimeMillis(),
             )
         }
@@ -168,7 +169,14 @@ internal class CallStartHandler
                     )
                 }
                 val savedElapsedRealtime = data.elapsedRealtimeResult.getOrElse { 0L }
-                val isStale = validateSessionStaleness(targetSubId, savedElapsedRealtime, data.elapsedRealtime, context)
+                val isStale =
+                    validateSessionStaleness(
+                        targetSubId,
+                        savedElapsedRealtime,
+                        data.elapsedRealtime,
+                        data.eventElapsedRealtime,
+                        context,
+                    )
                 if (!isStale) {
                     handleActiveSession(targetSubId, data)
                     return true
@@ -218,10 +226,14 @@ internal class CallStartHandler
             targetSubId: Int,
             savedElapsedRealtime: Long,
             currentElapsedRealtime: Long,
+            eventElapsedRealtime: Long,
             context: CallTrackingContext,
         ): Boolean {
+            val isNewStartEvent =
+                eventElapsedRealtime > 0L && eventElapsedRealtime > savedElapsedRealtime
             val isStale =
                 (savedElapsedRealtime <= 0L) ||
+                    isNewStartEvent ||
                     (savedElapsedRealtime > currentElapsedRealtime) ||
                     ((currentElapsedRealtime - savedElapsedRealtime) > Constants.Calls.MAX_CALL_DURATION_MS)
 
