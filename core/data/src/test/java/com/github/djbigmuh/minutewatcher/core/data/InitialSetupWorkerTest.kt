@@ -384,7 +384,7 @@ class InitialSetupWorkerTest {
             whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(value = false))
             whenever(migrationService.hasLegacyData()).thenReturn(true)
 
-            Shadows.shadowOf(context as Application).denyPermissions(Manifest.permission.READ_PHONE_STATE)
+            whenever(permissionManager.hasPhoneStatePermission()).thenReturn(false)
 
             val result = createWorker().doWork()
 
@@ -403,7 +403,20 @@ class InitialSetupWorkerTest {
 
             Shadows.shadowOf(context as Application).grantPermissions(Manifest.permission.READ_PHONE_STATE)
 
-            val result = createWorker().doWork()
+            val worker =
+                TestListenableWorkerBuilder<InitialSetupWorker>(context)
+                    .setRunAttemptCount(2)
+                    .setWorkerFactory(
+                        object : WorkerFactory() {
+                            override fun createWorker(
+                                appContext: Context,
+                                workerClassName: String,
+                                workerParameters: WorkerParameters,
+                            ): ListenableWorker = InitialSetupWorker(appContext, workerParameters, deps)
+                        },
+                    ).build()
+
+            val result = worker.doWork()
 
             assertEquals(ListenableWorker.Result.success(), result)
             verify(migrationFlagsRepository, never()).setMigrationV1Completed(completed = true)
