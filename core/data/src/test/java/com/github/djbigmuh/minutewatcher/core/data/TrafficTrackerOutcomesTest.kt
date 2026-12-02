@@ -270,6 +270,42 @@ class TrafficTrackerOutcomesTest {
         }
 
     @Test
+    fun `baseline retry at maximum count still reanchors when stats recover`() =
+        runTest {
+            whenever(baselineManager.getRetryCount("sim_0"))
+                .thenReturn(Result.success(TrafficBaselineManager.MAX_BASELINE_RETRIES))
+            whenever(
+                simUsageResetRepository.setLastTotalBytes(
+                    "sim_0",
+                    2000L,
+                    1000L,
+                ),
+            ).thenReturn(true)
+
+            val tracker = createTracker(this)
+            val outcome = tracker.updateTrafficUsage()
+
+            assertEquals(TrafficUpdateOutcome.Completed, outcome)
+            verify(simUsageResetRepository).setLastTotalBytes("sim_0", 2000L, 1000L)
+            verify(baselineManager).removeRetry("sim_0")
+        }
+
+    @Test
+    fun `baseline retry at maximum count remains pending while stats are unavailable`() =
+        runTest {
+            whenever(baselineManager.getRetryCount("sim_0"))
+                .thenReturn(Result.success(TrafficBaselineManager.MAX_BASELINE_RETRIES))
+            whenever(baselineManager.getCurrentMobileBytes(1000L)).thenReturn(StatsResult.Unavailable)
+
+            val tracker = createTracker(this)
+            val outcome = tracker.updateTrafficUsage()
+
+            assertTrue(outcome is TrafficUpdateOutcome.Failed)
+            verify(baselineManager, never()).removeRetry("sim_0")
+            verify(baselineManager, never()).setRetryCount(any(), any())
+        }
+
+    @Test
     fun `successful delta application returns Completed`() =
         runTest {
             val tracker = createTracker(this)
