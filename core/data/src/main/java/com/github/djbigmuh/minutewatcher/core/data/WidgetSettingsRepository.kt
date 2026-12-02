@@ -19,6 +19,7 @@ import com.github.djbigmuh.minutewatcher.core.model.SimSettingsState
 import com.github.djbigmuh.minutewatcher.core.model.WidgetSettingsState
 import com.github.djbigmuh.minutewatcher.core.model.resolveShowSim
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.filterNotNull
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -73,7 +74,8 @@ class WidgetSettingsRepository
 
                 val activeSims =
                     simIdentityRepository
-                        .observeActiveSims()
+                        .observeResolvedActiveSims()
+                        .filterNotNull()
                         .firstWithTimeout(Constants.Flow.LONG_TIMEOUT_MS)
 
                 if (activeSims == null) {
