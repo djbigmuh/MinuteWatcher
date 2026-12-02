@@ -347,7 +347,7 @@ class SimUsageRepositoryImplTest {
             assertEquals(-1L, repository.getLastTotalBytes(identity).first())
 
             val lastReset = usage.lastResetDate
-            assertEquals(nextMonth, lastReset)
+            assertEquals(1706745600000L, lastReset) // 2024-02-01 billing boundary
         }
 
     @Test
