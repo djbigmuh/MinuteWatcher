@@ -76,6 +76,6 @@ class SimUsageRepositoryConcurrencyTest {
 
             val usage = repository.getSimUsage(identity).first()
             assertEquals(0, usage.minutesUsed)
-            assertEquals(futureNow, usage.lastResetDate)
+            assertEquals(1706745600000L, usage.lastResetDate) // 2024-02-01 billing boundary
         }
 }
