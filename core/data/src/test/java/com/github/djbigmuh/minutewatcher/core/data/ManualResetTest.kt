@@ -3,9 +3,7 @@
 import android.content.Context
 import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
 import com.github.djbigmuh.minutewatcher.core.domain.SimIdentityRepository
-import com.github.djbigmuh.minutewatcher.core.domain.SimLimitsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SimUsageAdjustmentRepository
-import com.github.djbigmuh.minutewatcher.core.domain.SimUsageRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SimUsageResetRepository
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -17,9 +15,7 @@ import org.mockito.kotlin.whenever
 class ManualResetTest {
     private val context: Context = mock()
     private val simIdentityRepository: SimIdentityRepository = mock()
-    private val simUsageRepository: SimUsageRepository = mock()
     private val simUsageAdjustmentRepository: SimUsageAdjustmentRepository = mock()
-    private val simLimitsRepository: SimLimitsRepository = mock()
     private val simUsageResetRepository: SimUsageResetRepository = mock()
     private val trafficTracker: TrafficTracker = mock()
     private val permissionManager: PermissionManager = mock()
@@ -32,9 +28,7 @@ class ManualResetTest {
             UsageUseCaseImpl(
                 context,
                 simIdentityRepository,
-                simUsageRepository,
                 simUsageAdjustmentRepository,
-                simLimitsRepository,
                 simUsageResetRepository,
                 trafficTracker,
                 permissionManager,

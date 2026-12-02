@@ -8,14 +8,10 @@ import com.github.djbigmuh.minutewatcher.core.common.util.firstWithTimeout
 import com.github.djbigmuh.minutewatcher.core.data.util.SimIdentityUtils
 import com.github.djbigmuh.minutewatcher.core.domain.InvalidSlotException
 import com.github.djbigmuh.minutewatcher.core.domain.SimIdentityRepository
-import com.github.djbigmuh.minutewatcher.core.domain.SimLimitsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SimUsageAdjustmentRepository
-import com.github.djbigmuh.minutewatcher.core.domain.SimUsageRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SimUsageResetRepository
 import com.github.djbigmuh.minutewatcher.core.domain.UsageUseCase
-import com.github.djbigmuh.minutewatcher.core.model.Constants
 import com.github.djbigmuh.minutewatcher.core.model.Constants.SimConstants
-import com.github.djbigmuh.minutewatcher.core.model.util.UnitConversionUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -37,9 +33,7 @@ class UsageUseCaseImpl
     constructor(
         @param:ApplicationContext private val context: Context,
         private val simIdentityRepository: SimIdentityRepository,
-        private val simUsageRepository: SimUsageRepository,
         private val simUsageAdjustmentRepository: SimUsageAdjustmentRepository,
-        private val simLimitsRepository: SimLimitsRepository,
         private val simUsageResetRepository: SimUsageResetRepository,
         private val trafficTracker: TrafficTracker,
         private val permissionManager: PermissionManager,
@@ -116,22 +110,7 @@ class UsageUseCaseImpl
             remainingMinutes: Int,
         ) {
             adjustmentMutex.withLock {
-                val limit =
-                    simLimitsRepository.getMonthlyLimit(identity).firstWithTimeout()
-                        ?: throw IOException("Timeout reading monthly limit for $identity")
-                val usage =
-                    simUsageRepository.getSimUsage(identity).firstWithTimeout()
-                        ?: throw IOException("Timeout reading current usage for $identity")
-
-                val safeRemaining = remainingMinutes.coerceIn(0, if (limit > 0) limit else Constants.MAX_MINUTES_LIMIT)
-                val newUsed = if (limit > 0) (limit - safeRemaining).coerceIn(0, limit) else usage.minutesUsed
-
-                simUsageAdjustmentRepository.updateSimStats(
-                    identity = identity,
-                    minutesUsed = newUsed,
-                    trafficUsedMb = usage.trafficUsedMb,
-                    manualAdjustment = 0,
-                )
+                simUsageAdjustmentRepository.adjustMinutesRemaining(identity, remainingMinutes)
             }
         }
 
@@ -159,30 +138,7 @@ class UsageUseCaseImpl
             remainingGb: Float,
         ) {
             adjustmentMutex.withLock {
-                val limitMb =
-                    simLimitsRepository.getTrafficLimit(identity).firstWithTimeout()
-                        ?: throw IOException("Timeout reading traffic limit for $identity")
-                val usage =
-                    simUsageRepository.getSimUsage(identity).firstWithTimeout()
-                        ?: throw IOException("Timeout reading current traffic usage for $identity")
-
-                val limitGb = UnitConversionUtils.mbToGb(limitMb.toFloat())
-                val maxGb = if (limitGb > 0f) limitGb else Constants.MAX_TRAFFIC_LIMIT_GB
-                val safeRemainingGb = remainingGb.coerceIn(0f, maxGb)
-                val newUsedMb =
-                    if (limitGb > 0f) {
-                        ((limitGb - safeRemainingGb) * Constants.MB_PER_GB).coerceIn(0f, limitMb.toFloat())
-                    } else {
-                        usage.trafficUsedMb
-                    }
-
-                simUsageAdjustmentRepository.updateSimStats(
-                    identity = identity,
-                    minutesUsed = usage.minutesUsed,
-                    trafficUsedMb = newUsedMb,
-                    manualAdjustment = 0,
-                )
-                simUsageAdjustmentRepository.setTrafficAdjustment(identity, 0f)
+                simUsageAdjustmentRepository.adjustTrafficRemaining(identity, remainingGb)
             }
         }
 

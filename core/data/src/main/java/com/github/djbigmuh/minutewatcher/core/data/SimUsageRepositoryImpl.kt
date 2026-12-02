@@ -143,6 +143,80 @@ class SimUsageRepositoryImpl
             }
         }
 
+        override suspend fun adjustMinutesRemaining(
+            identity: String,
+            remainingMinutes: Int,
+        ) {
+            dataStore.edit { prefs ->
+                val limit =
+                    (prefs[DataStoreKeys.monthlyLimitKey(identity)] ?: 0)
+                        .coerceIn(0, Constants.MAX_MINUTES_LIMIT)
+                val used =
+                    (prefs[DataStoreKeys.minutesUsedKey(identity)] ?: 0)
+                        .coerceIn(0, Constants.MAX_MINUTES_LIMIT)
+                val adjustment = prefs[DataStoreKeys.manualAdjustmentKey(identity)] ?: 0
+                val safeRemaining = remainingMinutes.coerceIn(0, Constants.MAX_MINUTES_LIMIT - used)
+
+                when {
+                    limit > 0 && safeRemaining <= limit -> {
+                        prefs[DataStoreKeys.minutesUsedKey(identity)] = limit - safeRemaining
+                        prefs[DataStoreKeys.manualAdjustmentKey(identity)] = 0
+                    }
+
+                    limit > 0 -> {
+                        prefs[DataStoreKeys.manualAdjustmentKey(identity)] =
+                            (used + safeRemaining - limit).coerceIn(0, Constants.MAX_MINUTES_LIMIT - limit)
+                    }
+
+                    adjustment != 0 -> {
+                        prefs[DataStoreKeys.manualAdjustmentKey(identity)] = used + safeRemaining
+                    }
+                }
+            }
+        }
+
+        override suspend fun adjustTrafficRemaining(
+            identity: String,
+            remainingGb: Float,
+        ) {
+            dataStore.edit { prefs ->
+                val limitMb =
+                    (prefs[DataStoreKeys.trafficLimitKey(identity)] ?: 0)
+                        .coerceIn(0, Constants.MAX_TRAFFIC_LIMIT_MB)
+                val limitGb = UnitConversionUtils.mbToGb(limitMb.toFloat())
+                val usedMb =
+                    (prefs[DataStoreKeys.trafficUsedKey(identity)] ?: 0f)
+                        .coerceIn(0f, Constants.MAX_TRAFFIC_LIMIT_MB.toFloat())
+                val usedGb = UnitConversionUtils.mbToGb(usedMb)
+                val adjustment = prefs[DataStoreKeys.trafficAdjustmentKey(identity)] ?: 0f
+                val safeUsedGb = usedGb.coerceIn(0f, Constants.MAX_TRAFFIC_LIMIT_GB)
+                val safeRemainingGb =
+                    remainingGb.coerceIn(
+                        0f,
+                        (Constants.MAX_TRAFFIC_LIMIT_GB - safeUsedGb).coerceAtLeast(0f),
+                    )
+
+                when {
+                    limitGb > 0f && safeRemainingGb <= limitGb -> {
+                        prefs[DataStoreKeys.trafficUsedKey(identity)] =
+                            ((limitGb - safeRemainingGb) * Constants.MB_PER_GB)
+                                .coerceIn(0f, limitMb.toFloat())
+                        prefs[DataStoreKeys.trafficAdjustmentKey(identity)] = 0f
+                    }
+
+                    limitGb > 0f -> {
+                        prefs[DataStoreKeys.trafficAdjustmentKey(identity)] =
+                            (safeUsedGb + safeRemainingGb - limitGb)
+                                .coerceIn(0f, Constants.MAX_TRAFFIC_LIMIT_GB - limitGb)
+                    }
+
+                    adjustment != 0f -> {
+                        prefs[DataStoreKeys.trafficAdjustmentKey(identity)] = safeUsedGb + safeRemainingGb
+                    }
+                }
+            }
+        }
+
         /**
          * Manually resets SIM usage stats to zero without rollover, zeroing manual adjustments as well.
          * See [SimUsage.manualAdjustment].

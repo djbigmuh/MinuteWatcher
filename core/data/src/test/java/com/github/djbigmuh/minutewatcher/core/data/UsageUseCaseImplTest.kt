@@ -5,16 +5,11 @@ import android.telephony.SubscriptionInfo
 import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
 import com.github.djbigmuh.minutewatcher.core.domain.InvalidSlotException
 import com.github.djbigmuh.minutewatcher.core.domain.SimIdentityRepository
-import com.github.djbigmuh.minutewatcher.core.domain.SimLimitsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SimUsageAdjustmentRepository
-import com.github.djbigmuh.minutewatcher.core.domain.SimUsageRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SimUsageResetRepository
 import com.github.djbigmuh.minutewatcher.core.model.ActiveSimInfo
 import com.github.djbigmuh.minutewatcher.core.model.IdentitySource
 import com.github.djbigmuh.minutewatcher.core.model.SimIdentity
-import com.github.djbigmuh.minutewatcher.core.model.SimUsage
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
@@ -31,9 +26,7 @@ import java.io.IOException
 class UsageUseCaseImplTest {
     private val context: Context = mock()
     private val simIdentityRepository: SimIdentityRepository = mock()
-    private val simUsageRepository: SimUsageRepository = mock()
     private val simUsageAdjustmentRepository: SimUsageAdjustmentRepository = mock()
-    private val simLimitsRepository: SimLimitsRepository = mock()
     private val simUsageResetRepository: SimUsageResetRepository = mock()
     private val trafficTracker: TrafficTracker = mock()
     private val permissionManager: PermissionManager = mock()
@@ -45,9 +38,7 @@ class UsageUseCaseImplTest {
             UsageUseCaseImpl(
                 context,
                 simIdentityRepository,
-                simUsageRepository,
                 simUsageAdjustmentRepository,
-                simLimitsRepository,
                 simUsageResetRepository,
                 trafficTracker,
                 permissionManager,
@@ -119,20 +110,10 @@ class UsageUseCaseImplTest {
         runTest {
             val identity = "sim_0"
             whenever(simIdentityRepository.getIdentity(0)).thenReturn(identity)
-            whenever(simLimitsRepository.getMonthlyLimit(identity)).thenReturn(flowOf(500))
-            whenever(
-                simUsageRepository.getSimUsage(identity),
-            ).thenReturn(flowOf(createSimUsage(minutesUsed = 100)))
 
-            // limit = 500, target remaining = 450 -> newUsed = 500 - 450 = 50
             usageUseCase.adjustMinutes(0, 450)
 
-            verify(simUsageAdjustmentRepository).updateSimStats(
-                identity = identity,
-                minutesUsed = 50,
-                trafficUsedMb = 0f,
-                manualAdjustment = 0,
-            )
+            verify(simUsageAdjustmentRepository).adjustMinutesRemaining(identity, 450)
         }
 
     @Test
@@ -140,21 +121,10 @@ class UsageUseCaseImplTest {
         runTest {
             val identity = "sim_0"
             whenever(simIdentityRepository.getIdentity(0)).thenReturn(identity)
-            whenever(simLimitsRepository.getTrafficLimit(identity)).thenReturn(flowOf(10240)) // 10 GB
-            whenever(
-                simUsageRepository.getSimUsage(identity),
-            ).thenReturn(flowOf(createSimUsage(trafficUsedMb = 2048f))) // 2 GB
 
-            // limit = 10 GB, target remaining = 5 GB -> newUsedMb = (10 - 5) * 1024 = 5120 MB
             usageUseCase.adjustTraffic(0, 5f)
 
-            verify(simUsageAdjustmentRepository).updateSimStats(
-                identity = identity,
-                minutesUsed = 0,
-                trafficUsedMb = 5120f,
-                manualAdjustment = 0,
-            )
-            verify(simUsageAdjustmentRepository).setTrafficAdjustment(identity, 0f)
+            verify(simUsageAdjustmentRepository).adjustTrafficRemaining(identity, 5f)
         }
 
     @Test
@@ -214,48 +184,30 @@ class UsageUseCaseImplTest {
         }
 
     @Test
-    fun `adjustMinutes fails on limit read timeout`() =
+    fun `adjustMinutes propagates repository write failure`() =
         runTest {
             val identity = "sim_0"
             whenever(simIdentityRepository.getIdentity(0)).thenReturn(identity)
-            // Mock timeout: flow that never emits
-            whenever(simLimitsRepository.getMonthlyLimit(identity)).thenReturn(flow { awaitCancellation() })
-            whenever(simUsageRepository.getSimUsage(identity)).thenReturn(flowOf(createSimUsage()))
+            whenever(simUsageAdjustmentRepository.adjustMinutesRemaining(identity, 450)).thenAnswer {
+                throw IOException("Write error")
+            }
 
             val result = runCatching { usageUseCase.adjustMinutes(0, 450) }
+
             assertTrue(result.exceptionOrNull() is IOException)
         }
 
     @Test
-    fun `adjustTraffic fails on usage read timeout`() =
+    fun `adjustTraffic propagates repository write failure`() =
         runTest {
             val identity = "sim_0"
             whenever(simIdentityRepository.getIdentity(0)).thenReturn(identity)
-            whenever(simLimitsRepository.getTrafficLimit(identity)).thenReturn(flowOf(10240))
-            // Mock timeout: flow that never emits
-            whenever(simUsageRepository.getSimUsage(identity)).thenReturn(flow { awaitCancellation() })
+            whenever(simUsageAdjustmentRepository.adjustTrafficRemaining(identity, 5f)).thenAnswer {
+                throw IOException("Write error")
+            }
 
             val result = runCatching { usageUseCase.adjustTraffic(0, 5f) }
+
             assertTrue(result.exceptionOrNull() is IOException)
         }
-
-    private fun createSimUsage(
-        minutesUsed: Int = 0,
-        trafficUsedMb: Float = 0f,
-    ) = SimUsage(
-        identity = "sim_0",
-        slotIndex = 0,
-        subscriptionId = 1,
-        operator = "MTS",
-        minutesUsed = minutesUsed,
-        minutesLimit = 0,
-        trafficUsedMb = trafficUsedMb,
-        trafficLimitMb = 0,
-        manualAdjustment = 0,
-        trafficAdjustmentGb = 0f,
-        autoReset = true,
-        autoResetDay = 1,
-        lastResetDate = 0L,
-        rolloverEnabled = false,
-    )
 }
