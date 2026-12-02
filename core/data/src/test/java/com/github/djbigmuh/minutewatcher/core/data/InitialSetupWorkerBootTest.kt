@@ -61,7 +61,6 @@ class InitialSetupWorkerBootTest {
 
         whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(true))
         whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(true))
-        whenever(migrationService.hasLegacyData()).thenReturn(false)
         whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(emptyList()))
 
         val enqueueOperation: Operation = mock()
@@ -73,6 +72,7 @@ class InitialSetupWorkerBootTest {
         whenever(workScheduler.schedulePeriodicUsageCheck()).thenReturn(enqueueOperation)
 
         runTest {
+            whenever(migrationService.hasLegacyData()).thenReturn(false)
             whenever(callTracker.onBootAwaited()).doSuspendableAnswer {
                 delay(1.seconds)
                 bootCompleted.set(true)
