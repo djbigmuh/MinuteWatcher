@@ -62,7 +62,7 @@ internal class CallSessionCleaner
                         TrackingStatus.ErrorCode.TIMEOUT,
                     ),
                 )
-                return 0
+                throw IOException("Active call subIds read timed out or failed")
             }
 
             var clearedCount = 0
