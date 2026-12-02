@@ -111,7 +111,7 @@ internal class CallSessionCleaner
                 context.updateStatus(
                     TrackingStatus.Error(
                         TrackingStatus.ErrorType.UNKNOWN,
-                        "Failed to read call session data for subId $subId",
+                        "Failed to read call session data for subId " + subId,
                         TrackingStatus.ErrorCode.TIMEOUT,
                     ),
                     force = true,
@@ -125,7 +125,13 @@ internal class CallSessionCleaner
                     isEpochDriftExceeded(startTime, elapsedRealtime, now, currentRealtime)
 
             return if (shouldClear) {
-                if (clearSessionSafely(subId, context, getStaleCriterion(startTime, elapsedRealtime, currentRealtime))) {
+                val cleared =
+                    clearSessionSafely(
+                        subId,
+                        context,
+                        getStaleCriterion(startTime, elapsedRealtime, currentRealtime),
+                    )
+                if (cleared) {
                     SessionCleanupResult.CLEARED
                 } else {
                     SessionCleanupResult.FAILED
