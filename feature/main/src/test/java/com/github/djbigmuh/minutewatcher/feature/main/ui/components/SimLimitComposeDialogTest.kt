@@ -146,7 +146,6 @@ class SimLimitComposeDialogTest {
             .assertIsDisplayed()
     }
 
-
     @Test
     fun `initial traffic limit displays fractional gigabytes`() {
         composeTestRule.setContent {
