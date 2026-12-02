@@ -133,6 +133,26 @@ class AdjustmentInputStateTest {
     }
 
     @Test
+    fun `saver preserves original input when restoring edited zero traffic value`() {
+        val original = AdjustmentInputState("1.0", isMinutes = false)
+        original.text = TextFieldValue("0.0", selection = TextRange(3))
+
+        val saver: Saver<AdjustmentInputState, Any> = AdjustmentInputState.saver(defaultLocale)
+        val saved = with(saver) { dummySaverScope.save(original) }
+        assertNotNull(saved)
+
+        val restored = saver.restore(saved!!)
+        assertNotNull(restored)
+        assertEquals("1.0", restored!!.initialText)
+        assertEquals("0.0", restored.text.text)
+
+        restored.text = TextFieldValue("0.0", selection = TextRange(3))
+        restored.onTextChange(TextFieldValue("0.05", selection = TextRange(4)))
+
+        assertEquals("0.05", restored.text.text)
+    }
+
+    @Test
     fun `saver restores null errorText when saved errorText is empty`() {
         val original = AdjustmentInputState("100", isMinutes = false)
         original.text = TextFieldValue("2.5")

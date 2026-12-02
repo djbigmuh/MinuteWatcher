@@ -85,14 +85,27 @@ internal class AdjustmentInputState(
                         it.text.text,
                         it.errorText.orEmpty(),
                         it.isMinutes,
+                        it.initialText,
                     )
                 },
                 restore = {
+                    val savedText = it[0] as String
+                    val initialText = it.getOrNull(3) as? String ?: savedText
                     AdjustmentInputState(
-                        initialText = it[0] as String,
+                        initialText = initialText,
                         isMinutes = it[2] as Boolean,
                         locale = locale,
                     ).apply {
+                        text =
+                            TextFieldValue(
+                                text = savedText,
+                                selection =
+                                    if (NumberInputNormalizer.isZeroValue(savedText)) {
+                                        TextRange(0, savedText.length)
+                                    } else {
+                                        TextRange.Zero
+                                    },
+                            )
                         errorText = (it[1] as String).takeIf { str -> str.isNotEmpty() }
                     }
                 },
