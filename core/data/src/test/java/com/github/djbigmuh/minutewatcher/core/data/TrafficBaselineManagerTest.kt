@@ -10,6 +10,7 @@ import com.github.djbigmuh.minutewatcher.core.domain.SimUsageResetRepository
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
@@ -108,7 +109,7 @@ class TrafficBaselineManagerTest {
 
             verify(simUsageResetRepository).setBaselineRetryCount("id1", 1)
             verify(simUsageResetRepository, never()).setLastTotalBytes(any(), any(), any())
-            assert(statuses.single() is TrackingStatus.Error)
+            assertTrue(statuses.single() is TrackingStatus.Error)
         }
 
     @Test
