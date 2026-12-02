@@ -121,19 +121,19 @@ class WidgetSettingsRepository
             }
 
         private fun isPhonePermissionMissing(): Boolean =
-        permissionManager.isTelephonySupported() && !permissionManager.hasPhoneStatePermission()
+            permissionManager.isTelephonySupported() && !permissionManager.hasPhoneStatePermission()
 
-    private fun getSimListUnavailableFallback(
-        settings: AppSettings,
-        reason: String,
-    ): WidgetSettingsState {
-        AppLogger.w("WidgetSettingsRepository: $reason")
-        return getFallbackWidgetSettings(
-            settings,
-            settingsLoadFailed = false,
-            simListLoadFailed = true,
-        )
-    }
+        private fun getSimListUnavailableFallback(
+            settings: AppSettings,
+            reason: String,
+        ): WidgetSettingsState {
+            AppLogger.w("WidgetSettingsRepository: $reason")
+            return getFallbackWidgetSettings(
+                settings,
+                settingsLoadFailed = false,
+                simListLoadFailed = true,
+            )
+        }
 
     private suspend fun loadSimStatesInternal(activeSims: List<ActiveSimInfo>): Map<Int, SimSettingsState>? {
             val allIdentities = activeSims.map { it.identity.stableId }
