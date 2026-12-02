@@ -173,9 +173,7 @@ class TrafficBaselineManager
             } catch (e: SecurityException) {
                 AppLogger.e("TrafficBaselineManager: SecurityException during baseline reset", e)
                 updateStatus(TrackingStatus.Error(TrackingStatus.ErrorType.PERMISSION_MISSING, e.message))
-                if (incrementRetryOnFailure) {
-                    incrementRetryCount(identity)
-                }
+                persistRetryIfRequested(identity, incrementRetryOnFailure)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -193,6 +191,13 @@ class TrafficBaselineManager
             if (currentCount == null || currentCount == 0) {
                 setRetryCount(identity, 1)
             }
+        }
+
+        private suspend fun persistRetryIfRequested(
+            identity: String,
+            shouldPersist: Boolean,
+        ) {
+            if (shouldPersist) incrementRetryCount(identity)
         }
 
         private suspend fun incrementRetryCount(identity: String) {
