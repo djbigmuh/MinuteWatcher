@@ -1,0 +1,5 @@
+• Improved call tracking, event ordering, and recovery after storage errors.
+• Strengthened SIM identity handling across SIM changes, actions, resets, and widget settings.
+• Improved usage refresh, notification retries, and widget updates when data is stale.
+• Fixed usage adjustments, fractional traffic-limit display, reset timing, and partial settings-save reporting.
+• Improved migration retries, permission handling, and background-work resilience.
