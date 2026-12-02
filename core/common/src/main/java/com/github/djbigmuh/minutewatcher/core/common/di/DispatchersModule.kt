@@ -48,3 +48,4 @@ object IoDispatcherFallback {
     val io: CoroutineDispatcher
         get() = Dispatchers.IO
 }
+

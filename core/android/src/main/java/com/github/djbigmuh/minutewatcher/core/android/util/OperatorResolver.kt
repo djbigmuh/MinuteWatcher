@@ -45,7 +45,8 @@ object OperatorResolver {
      */
     private const val MAX_DB_LOAD_ATTEMPTS = 3
 
-    private val genericSimRegex = Regex("^sim\\s*\\d*$", RegexOption.IGNORE_CASE)
+    private val genericSimRegex =
+        Regex("^(sim|сим|card|карта)([-_\\s]+(card|карта))?[-_\\s]*\\d*$", RegexOption.IGNORE_CASE)
 
     private val tokenSplitWithDashRegex = Regex("[^a-z0-9&\u0400-\u04FF-]+")
     private val tokenSplitWithoutDashRegex = Regex("[^a-z0-9&\u0400-\u04FF]+")
@@ -209,6 +210,24 @@ object OperatorResolver {
                 "Unknown MCC/MNC candidates detected: $candidates. " +
                     "Consider adding it to mcc_mnc_db.json",
             )
+        }
+    }
+
+    /**
+     * Selects the best raw operator name candidate from display name and carrier name.
+     * Prioritizes valid specific names over generic placeholder strings (such as "SIM 1", "SIM 2").
+     */
+    fun selectOperatorNameCandidate(
+        displayName: String,
+        carrierName: String,
+    ): String {
+        val trimmedDisplay = displayName.trim()
+        val trimmedCarrier = carrierName.trim()
+        return when {
+            isValidSpecificName(trimmedDisplay) -> trimmedDisplay
+            isValidSpecificName(trimmedCarrier) -> trimmedCarrier
+            trimmedDisplay.isNotEmpty() -> trimmedDisplay
+            else -> trimmedCarrier
         }
     }
 

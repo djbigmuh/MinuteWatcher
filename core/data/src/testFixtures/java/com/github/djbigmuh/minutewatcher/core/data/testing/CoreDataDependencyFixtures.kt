@@ -33,19 +33,25 @@ import com.github.djbigmuh.minutewatcher.core.domain.SimUsageRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SimUsageResetRepository
 import com.github.djbigmuh.minutewatcher.core.domain.UsageStateRepository
 import com.github.djbigmuh.minutewatcher.core.domain.UsageUseCase
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.mockito.kotlin.mock
 
+@OptIn(ExperimentalCoroutinesApi::class)
 fun createSimDiscoveryDependencies(
     context: Context = mock(),
     subscriptionManager: SubscriptionManager? = mock(),
     permissionManager: PermissionManager = mock(),
     permissionStateNotifier: PermissionStateNotifier = mock(),
+    mainDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(),
 ): SimDiscoveryDependencies =
     SimDiscoveryDependencies(
         context = context,
         subscriptionManager = subscriptionManager,
         permissionManager = permissionManager,
         permissionStateNotifier = permissionStateNotifier,
+        mainDispatcher = mainDispatcher,
     )
 
 fun createUsageRepositoryDependencies(

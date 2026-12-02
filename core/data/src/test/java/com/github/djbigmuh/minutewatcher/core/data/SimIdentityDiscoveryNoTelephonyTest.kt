@@ -1,6 +1,7 @@
 ﻿package com.github.djbigmuh.minutewatcher.core.data
 
 import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
+import com.github.djbigmuh.minutewatcher.core.data.testing.createSimDiscoveryDependencies
 import com.github.djbigmuh.minutewatcher.core.domain.PermissionStateNotifier
 import com.github.djbigmuh.minutewatcher.core.model.SimDiscoveryResult
 import kotlinx.coroutines.flow.toList
@@ -20,7 +21,7 @@ class SimIdentityDiscoveryNoTelephonyTest {
         whenever(permissionManager.hasPhoneStatePermission()).thenReturn(true)
 
         val deps =
-            SimDiscoveryDependencies(
+            createSimDiscoveryDependencies(
                 context = mock(),
                 subscriptionManager = null,
                 permissionManager = permissionManager,
@@ -40,7 +41,7 @@ class SimIdentityDiscoveryNoTelephonyTest {
             val notifier: PermissionStateNotifier = mock()
 
             val deps =
-                SimDiscoveryDependencies(
+                createSimDiscoveryDependencies(
                     context = mock(),
                     subscriptionManager = null,
                     permissionManager = permissionManager,

@@ -4,6 +4,8 @@ import android.os.Build
 import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
 import com.github.djbigmuh.minutewatcher.core.common.util.AppLogger
+import com.github.djbigmuh.minutewatcher.core.common.util.mccStringCompat
+import com.github.djbigmuh.minutewatcher.core.common.util.mncStringCompat
 import com.github.djbigmuh.minutewatcher.core.data.util.SimIdentityUtils
 import com.github.djbigmuh.minutewatcher.core.model.ActiveSimInfo
 import com.github.djbigmuh.minutewatcher.core.model.Constants.SimConstants
@@ -33,6 +35,7 @@ class SimIdentityDiscovery
         private val subscriptionManager get() = discoveryDeps.subscriptionManager
         private val permissionManager get() = discoveryDeps.permissionManager
         private val permissionStateNotifier get() = discoveryDeps.permissionStateNotifier
+    private val mainDispatcher get() = discoveryDeps.mainDispatcher
 
         /**
          * Observes changes in SIM subscriptions.
@@ -48,66 +51,73 @@ class SimIdentityDiscovery
                     return@callbackFlow
                 }
 
-                val listener =
-                    object : SubscriptionManager.OnSubscriptionsChangedListener() {
-                        override fun onSubscriptionsChanged() {
-                            trySend(Unit)
-                        }
-                    }
-
-                var isListenerRegistered = false
-
-                fun updateListenerRegistration() {
-                    val hasPermission = permissionManager.hasPhoneStatePermission()
-                    if (hasPermission && !isListenerRegistered) {
-                        isListenerRegistered =
-                            try {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                                    manager.addOnSubscriptionsChangedListener(
-                                        context.mainExecutor,
-                                        listener,
-                                    )
-                                } else {
-                                    @Suppress("DEPRECATION") // Legacy pre-R API
-                                    manager.addOnSubscriptionsChangedListener(listener)
+                // Instantiate the listener on Main thread immediately to guarantee access to Main Looper
+                // and prevent "Can't create handler inside thread" exception on Android 11 (API 30).
+                // All listener creation, registration, and permission observation are confined
+                // to mainDispatcher to guarantee access to the Main Looper.
+                // On Android 11 (API 30), OnSubscriptionsChangedListener constructor requires a Looper.
+                val job =
+                    launch(mainDispatcher) {
+                        val listener =
+                            object : SubscriptionManager.OnSubscriptionsChangedListener() {
+                                override fun onSubscriptionsChanged() {
+                                    trySend(Unit)
                                 }
-                                true
-                            } catch (e: SecurityException) {
-                                AppLogger.w("Failed to register SubscriptionsChangedListener", e)
-                                false
                             }
-                    } else if (!hasPermission && isListenerRegistered) {
-                        @Suppress("TooGenericExceptionCaught")
-                        try {
-                            manager.removeOnSubscriptionsChangedListener(listener)
-                        } catch (e: Exception) {
-                            // Operation must complete without propagating exception for subscription listener cleanup.
-                            AppLogger.w("Failed to unregister SubscriptionsChangedListener", e)
-                        }
-                        isListenerRegistered = false
-                    }
-                }
 
-                // All registration logic is confined to a single coroutine to avoid races
-                // on the non-thread-safe isListenerRegistered flag.
-                launch {
-                    permissionStateNotifier.changes
-                        .onStart { emit(Unit) }
-                        .collect {
-                            updateListenerRegistration()
-                            trySend(Unit)
+                        var isListenerRegistered = false
+
+                        fun unregister() {
+                            if (isListenerRegistered) {
+                                @Suppress("TooGenericExceptionCaught")
+                                try {
+                                    manager.removeOnSubscriptionsChangedListener(listener)
+                                } catch (e: Exception) {
+                                    // Operation must complete without propagating exception for subscription listener cleanup.
+                                    AppLogger.w("Failed to unregister SubscriptionsChangedListener", e)
+                                }
+                                isListenerRegistered = false
+                            }
                         }
-                }
+
+                        fun updateListenerRegistration() {
+                            val hasPermission = permissionManager.hasPhoneStatePermission()
+                            if (hasPermission && !isListenerRegistered) {
+                                isListenerRegistered =
+                                    try {
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                            manager.addOnSubscriptionsChangedListener(
+                                                context.mainExecutor,
+                                                listener,
+                                            )
+                                        } else {
+                                            @Suppress("DEPRECATION") // Legacy pre-R API
+                                            manager.addOnSubscriptionsChangedListener(listener)
+                                        }
+                                        true
+                                    } catch (e: SecurityException) {
+                                        AppLogger.w("Failed to register SubscriptionsChangedListener", e)
+                                        false
+                                    }
+                            } else if (!hasPermission) {
+                                unregister()
+                            }
+                        }
+
+                        try {
+                            permissionStateNotifier.changes
+                                .onStart { emit(Unit) }
+                                .collect {
+                                    updateListenerRegistration()
+                                    trySend(Unit)
+                                }
+                        } finally {
+                            unregister()
+                        }
+                    }
 
                 awaitClose {
-                    @Suppress("TooGenericExceptionCaught")
-                    try {
-                        manager.removeOnSubscriptionsChangedListener(listener)
-                    } catch (e: Exception) {
-                        if (e !is CancellationException) {
-                            AppLogger.w("Failed to unregister SubscriptionsChangedListener in awaitClose", e)
-                        }
-                    }
+                    job.cancel()
                 }
             }
 
@@ -152,14 +162,26 @@ class SimIdentityDiscovery
 
                         val discoveredSims =
                             subscriptions.map { info ->
+                                val displayName = info.displayName?.toString()
+                                val carrierName = info.carrierName?.toString()
+                                val mcc = info.mccStringCompat
+                                val mnc = info.mncStringCompat
+
+                                if (BuildConfig.DEBUG) {
+                                    AppLogger.d(
+                                        "SubscriptionInfo discovery: subId=${info.subscriptionId}, slot=${info.simSlotIndex}, " +
+                                            "displayName='$displayName', carrierName='$carrierName', mcc='$mcc', mnc='$mnc'",
+                                    )
+                                }
+
                                 val identity = SimIdentityUtils.createIdentityFromInfo(info, seed, isStable)
                                 ActiveSimInfo(
                                     identity = identity,
                                     slotIndex = info.simSlotIndex,
                                     subscriptionId = info.subscriptionId,
                                     iccId = info.iccId,
-                                    displayName = info.displayName?.toString(),
-                                    carrierName = info.carrierName?.toString(),
+                                    displayName = displayName,
+                                    carrierName = carrierName,
                                     isDefaultData = info.subscriptionId == defaultDataSubId,
                                     isDefaultVoice = info.subscriptionId == defaultVoiceSubId,
                                 )

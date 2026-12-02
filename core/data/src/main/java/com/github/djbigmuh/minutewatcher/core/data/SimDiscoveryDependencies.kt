@@ -2,9 +2,12 @@
 
 import android.content.Context
 import android.telephony.SubscriptionManager
+import com.github.djbigmuh.minutewatcher.core.common.di.MainImmediateDispatcher
 import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
 import com.github.djbigmuh.minutewatcher.core.domain.PermissionStateNotifier
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,4 +23,5 @@ class SimDiscoveryDependencies
         val subscriptionManager: SubscriptionManager?,
         val permissionManager: PermissionManager,
         val permissionStateNotifier: PermissionStateNotifier,
+        @MainImmediateDispatcher val mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
     )
