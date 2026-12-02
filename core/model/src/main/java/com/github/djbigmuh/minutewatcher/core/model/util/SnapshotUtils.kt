@@ -1,5 +1,6 @@
 ﻿package com.github.djbigmuh.minutewatcher.core.model.util
 
+import com.github.djbigmuh.minutewatcher.core.model.Constants
 import com.github.djbigmuh.minutewatcher.core.model.GlobalSnapshot
 
 /**
@@ -14,7 +15,7 @@ object SnapshotUtils {
      * - Package validity periods.
      * - Data source type (system/manual).
      * - Auto-reset settings (day of month).
-     * - Operator name.
+     * - Operator name and brand key (the widget icon depends on the brand key).
      *
      * Excluded:
      * - Timestamps (lastUpdateTime, timestamp) — to avoid infinite update loops.
@@ -26,31 +27,36 @@ object SnapshotUtils {
     fun calculateContentHash(snapshot: GlobalSnapshot): Int {
         var result = snapshot.version.hashCode()
         result = HASH_MULTIPLIER * result + snapshot.capabilities.hashCode()
+        // WidgetUiMapper renders a different state for the EMPTY_TIMESTAMP sentinel.
+        result = HASH_MULTIPLIER * result + (snapshot.timestamp == Constants.Data.EMPTY_TIMESTAMP).hashCode()
 
         val content =
             snapshot.simSnapshots
                 .sortedBy { it.slot }
                 .map { sim ->
-                    sim.slot to (
-                        sim.autoResetDay to
-                            sim.entities.values
-                                .sortedBy { it.packageType }
-                                .map { entity ->
-                                    // Exclude lastUpdateTime for hash stability
-                                    listOf(
-                                        entity.id,
-                                        entity.simSlot,
-                                        entity.operatorName,
-                                        entity.packageType,
-                                        entity.limit,
-                                        entity.used,
-                                        entity.remaining,
-                                        entity.unit,
-                                        entity.periodStart,
-                                        entity.periodEnd,
-                                        entity.sourceType,
-                                    )
-                                }
+                    listOf(
+                        sim.slot,
+                        sim.operatorName,
+                        sim.brandKey,
+                        sim.autoResetDay,
+                        sim.entities.values
+                            .sortedBy { it.packageType }
+                            .map { entity ->
+                                // Exclude lastUpdateTime for hash stability
+                                listOf(
+                                    entity.id,
+                                    entity.simSlot,
+                                    entity.operatorName,
+                                    entity.packageType,
+                                    entity.limit,
+                                    entity.used,
+                                    entity.remaining,
+                                    entity.unit,
+                                    entity.periodStart,
+                                    entity.periodEnd,
+                                    entity.sourceType,
+                                )
+                            },
                     )
                 }
 
