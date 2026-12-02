@@ -733,7 +733,9 @@ class SimUsageRepositoryImplTest {
                 prefs[DataStoreKeys.lastResetDateKey(identity)] = now - 40L * 24L * 60L * 60L * 1000L
                 prefs[DataStoreKeys.rolloverEnabledKey(identity)] = true
                 prefs[DataStoreKeys.monthlyLimitKey(identity)] = Constants.MAX_MINUTES_LIMIT
-                prefs[DataStoreKeys.manualAdjustmentKey(identity)] = 10000
+                // Exercise the full Int range: narrowing the rollover total before clamping
+                // used to overflow and turn this positive balance into zero.
+                prefs[DataStoreKeys.manualAdjustmentKey(identity)] = Int.MAX_VALUE
                 prefs[DataStoreKeys.minutesUsedKey(identity)] = 0
                 prefs[DataStoreKeys.trafficLimitKey(identity)] = Constants.MAX_TRAFFIC_LIMIT_MB
                 prefs[DataStoreKeys.trafficAdjustmentKey(identity)] = 1000f
