@@ -185,7 +185,7 @@ class UsageCheckWorker
             snapshot: GlobalSnapshot,
             shouldNotify: Boolean,
         ) {
-            deps.dataChangeNotifier.notifyDataChanged(updateWidget = true)
+            deps.dataChangeNotifier.notifyDataChanged(updateWidget = true, force = !shouldNotify)
 
             if (!shouldNotify) return
 
