@@ -168,7 +168,26 @@ class InitialSetupWorker
             val stabilityCompleted =
                 fetchFlag("stability") { deps.migrationFlagsRepository.isMigrationIdentityStabilityCompleted() }
 
-            if (v1Completed && stabilityCompleted) return MigrationDecision.PROCEED
+            if (v1Completed && stabilityCompleted) {
+                when (deps.migrationService.hasLegacyData()) {
+                    false -> {
+                        // Re-audit installs upgraded from schema 2: earlier workers could mark
+                        // migration complete after only a partial SIM snapshot.
+                        deps.migrationService.markSchemaCurrent()
+                        return MigrationDecision.PROCEED
+                    }
+
+                    null -> {
+                        if (hasMigrationAttemptsRemaining()) return MigrationDecision.RETRY
+                        markMigrationDeferredAfterProbeFailure()
+                        return MigrationDecision.PROCEED
+                    }
+
+                    true -> {
+                        AppLogger.w("InitialSetupWorker: legacy data found despite completed migration flags; rechecking")
+                    }
+                }
+            }
 
             return if (!deps.permissionManager.hasPhoneStatePermission()) {
                 handleMigrationWithoutPermission(v1Completed)
