@@ -7,6 +7,7 @@ import com.github.djbigmuh.minutewatcher.core.model.TrackingStatus
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
@@ -119,13 +120,18 @@ class CallSessionCleanerTest {
         }
 
     @Test
-    fun `error reading active sessions returns zero and updates status with TIMEOUT`() =
+    fun `error reading active sessions throws and updates status with TIMEOUT`() =
         runTest {
             whenever(sessionRepository.getActiveCallSubIds()).thenReturn(null)
 
-            val cleared = cleaner.clearStaleSessions(context)
+            var threw = false
+            try {
+                cleaner.clearStaleSessions(context)
+            } catch (_: IOException) {
+                threw = true
+            }
 
-            assertEquals(0, cleared)
+            assertTrue(threw)
             verify(context).updateStatus(
                 TrackingStatus.Error(
                     TrackingStatus.ErrorType.UNKNOWN,
