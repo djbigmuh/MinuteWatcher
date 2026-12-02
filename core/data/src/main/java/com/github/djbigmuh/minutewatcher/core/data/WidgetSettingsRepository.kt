@@ -1,6 +1,7 @@
 ﻿package com.github.djbigmuh.minutewatcher.core.data
 
 import com.github.djbigmuh.minutewatcher.core.common.util.AppLogger
+import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
 import com.github.djbigmuh.minutewatcher.core.common.util.firstWithTimeout
 import com.github.djbigmuh.minutewatcher.core.domain.AppFunctionAvailability
 import com.github.djbigmuh.minutewatcher.core.domain.AppSettingsRepository
@@ -18,6 +19,7 @@ import com.github.djbigmuh.minutewatcher.core.model.SimSettingsState
 import com.github.djbigmuh.minutewatcher.core.model.WidgetSettingsState
 import com.github.djbigmuh.minutewatcher.core.model.resolveShowSim
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.filterNotNull
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -35,6 +37,7 @@ class WidgetSettingsRepository
         private val simIdentityRepository: SimIdentityRepository,
         private val simWidgetVisibilityRepository: SimWidgetVisibilityRepository,
         private val appFunctionAvailability: AppFunctionAvailability,
+        private val permissionManager: PermissionManager,
         private val dataChangeNotifier: dagger.Lazy<DataChangeNotifier>? = null,
     ) : WidgetSettingsLoader {
         /**
@@ -60,9 +63,17 @@ class WidgetSettingsRepository
                     return@coroutineScope getFallbackWidgetSettings(AppSettings())
                 }
 
+                if (isPhonePermissionMissing()) {
+                    return@coroutineScope getSimListUnavailableFallback(
+                        settings,
+                        "READ_PHONE_STATE permission missing",
+                    )
+                }
+
                 val activeSims =
                     simIdentityRepository
-                        .observeActiveSims()
+                        .observeResolvedActiveSims()
+                        .filterNotNull()
                         .firstWithTimeout(Constants.Flow.LONG_TIMEOUT_MS)
 
                 if (activeSims == null) {
@@ -72,6 +83,14 @@ class WidgetSettingsRepository
                         settings,
                         settingsLoadFailed = false,
                         simListLoadFailed = true,
+                    )
+                }
+
+                // Permission may be revoked between the initial check and SIM discovery.
+                if (isPhonePermissionMissing()) {
+                    return@coroutineScope getSimListUnavailableFallback(
+                        settings,
+                        "READ_PHONE_STATE permission was revoked during SIM loading",
                     )
                 }
 
@@ -100,6 +119,21 @@ class WidgetSettingsRepository
                     simListLoadFailed = false,
                 )
             }
+
+        private fun isPhonePermissionMissing(): Boolean =
+            permissionManager.isTelephonySupported() && !permissionManager.hasPhoneStatePermission()
+
+        private fun getSimListUnavailableFallback(
+            settings: AppSettings,
+            reason: String,
+        ): WidgetSettingsState {
+            AppLogger.w("WidgetSettingsRepository: $reason")
+            return getFallbackWidgetSettings(
+                settings,
+                settingsLoadFailed = false,
+                simListLoadFailed = true,
+            )
+        }
 
         private suspend fun loadSimStatesInternal(activeSims: List<ActiveSimInfo>): Map<Int, SimSettingsState>? {
             val allIdentities = activeSims.map { it.identity.stableId }

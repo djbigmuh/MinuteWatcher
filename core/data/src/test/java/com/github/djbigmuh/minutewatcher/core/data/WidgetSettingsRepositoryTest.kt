@@ -1,5 +1,6 @@
 ﻿package com.github.djbigmuh.minutewatcher.core.data
 
+import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
 import com.github.djbigmuh.minutewatcher.core.common.util.initTestLogger
 import com.github.djbigmuh.minutewatcher.core.domain.AppFunctionAvailability
 import com.github.djbigmuh.minutewatcher.core.domain.AppSettingsRepository
@@ -12,9 +13,11 @@ import com.github.djbigmuh.minutewatcher.core.model.IdentitySource
 import com.github.djbigmuh.minutewatcher.core.model.SimIdentity
 import com.github.djbigmuh.minutewatcher.core.model.SimSettingsState
 import com.github.djbigmuh.minutewatcher.core.model.WidgetSettingsState
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,18 +36,22 @@ class WidgetSettingsRepositoryTest {
     private val simIdentityRepository: SimIdentityRepository = mock()
     private val simWidgetVisibilityRepository: SimWidgetVisibilityRepository = mock()
     private val appFunctionAvailability: AppFunctionAvailability = mock()
+    private val permissionManager: PermissionManager = mock()
 
     private lateinit var repository: WidgetSettingsRepository
 
     @Before
     fun setup() {
         initTestLogger()
+        whenever(permissionManager.isTelephonySupported()).thenReturn(true)
+        whenever(permissionManager.hasPhoneStatePermission()).thenReturn(true)
         repository =
             WidgetSettingsRepository(
                 appSettingsRepository = appSettingsRepository,
                 simIdentityRepository = simIdentityRepository,
                 simWidgetVisibilityRepository = simWidgetVisibilityRepository,
                 appFunctionAvailability = appFunctionAvailability,
+                permissionManager = permissionManager,
             )
     }
 
@@ -52,7 +59,7 @@ class WidgetSettingsRepositoryTest {
     fun `load returns success when all underlying repositories work`() =
         runTest {
             val activeSims = createMockActiveSims()
-            whenever(simIdentityRepository.observeActiveSims()).thenReturn(MutableStateFlow(activeSims))
+            whenever(simIdentityRepository.observeResolvedActiveSims()).thenReturn(MutableStateFlow(activeSims))
 
             val simSettings = SimSettingsState(showSim = true)
             whenever(simWidgetVisibilityRepository.getSimSettingsBatch(any())).thenReturn(
@@ -86,7 +93,7 @@ class WidgetSettingsRepositoryTest {
     @Test
     fun `load sets simListLoadFailed when active sims flow is empty`() =
         runTest {
-            whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(emptyList()))
+            whenever(simIdentityRepository.observeResolvedActiveSims()).thenReturn(MutableStateFlow(emptyList()))
 
             val appSettings = AppSettings(isLoaded = true)
             whenever(appSettingsRepository.getAppSettings()).thenReturn(flowOf(appSettings))
@@ -99,10 +106,51 @@ class WidgetSettingsRepositoryTest {
         }
 
     @Test
+    fun `load marks SIM list unavailable when phone state permission is missing`() =
+        runTest {
+            whenever(permissionManager.isTelephonySupported()).thenReturn(true)
+            whenever(permissionManager.hasPhoneStatePermission()).thenReturn(false)
+            whenever(appSettingsRepository.getAppSettings()).thenReturn(flowOf(AppSettings(isLoaded = true)))
+
+            val result = repository.load()
+
+            assertFalse(result.settingsLoadFailed)
+            assertTrue(result.simListLoadFailed)
+            assertEquals(0, result.simStates.size)
+            verify(simIdentityRepository, never()).observeResolvedActiveSims()
+        }
+
+    @Test
+    fun `load marks SIM list unavailable when permission is revoked during discovery`() =
+        runTest {
+            whenever(permissionManager.isTelephonySupported()).thenReturn(true)
+            whenever(permissionManager.hasPhoneStatePermission()).thenReturn(true, false)
+            whenever(appSettingsRepository.getAppSettings()).thenReturn(flowOf(AppSettings(isLoaded = true)))
+            whenever(simIdentityRepository.observeResolvedActiveSims()).thenReturn(MutableStateFlow(emptyList()))
+
+            val result = repository.load()
+
+            assertTrue(result.simListLoadFailed)
+        }
+
+    @Test
+    fun `load treats empty SIM list as valid when telephony is unsupported`() =
+        runTest {
+            whenever(permissionManager.isTelephonySupported()).thenReturn(false)
+            whenever(appSettingsRepository.getAppSettings()).thenReturn(flowOf(AppSettings(isLoaded = true)))
+            whenever(simIdentityRepository.observeResolvedActiveSims()).thenReturn(MutableStateFlow(emptyList()))
+
+            val result = repository.load()
+
+            assertFalse(result.simListLoadFailed)
+            assertEquals(0, result.simStates.size)
+        }
+
+    @Test
     fun `load correctly detects sim list updates via flow`() =
         runTest {
-            val activeSimsFlow = MutableSharedFlow<List<ActiveSimInfo>>(replay = 1)
-            whenever(simIdentityRepository.observeActiveSims()).thenReturn(activeSimsFlow)
+            val activeSimsFlow = MutableStateFlow<List<ActiveSimInfo>?>(null)
+            whenever(simIdentityRepository.observeResolvedActiveSims()).thenReturn(activeSimsFlow)
 
             val appSettings = AppSettings(isLoaded = true)
             whenever(appSettingsRepository.getAppSettings()).thenReturn(flowOf(appSettings))
@@ -113,9 +161,13 @@ class WidgetSettingsRepositoryTest {
             )
 
             val activeSims = createMockActiveSims()
-            activeSimsFlow.emit(activeSims)
+            val resultDeferred = async { repository.load() }
+            runCurrent()
+            assertFalse("Settings load must wait for initial SIM discovery", resultDeferred.isCompleted)
 
-            val result = repository.load()
+            activeSimsFlow.value = activeSims
+            runCurrent()
+            val result = resultDeferred.await()
             assertEquals(3, result.simStates.size)
         }
 
@@ -123,7 +175,7 @@ class WidgetSettingsRepositoryTest {
     fun `load correctly populates assistant access enabled from app settings`() =
         runTest {
             val activeSims = createMockActiveSims()
-            whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(activeSims))
+            whenever(simIdentityRepository.observeResolvedActiveSims()).thenReturn(MutableStateFlow(activeSims))
 
             val simSettings = SimSettingsState(showSim = true)
             whenever(simWidgetVisibilityRepository.getSimSettingsBatch(any())).thenReturn(
@@ -249,7 +301,7 @@ class WidgetSettingsRepositoryTest {
     fun `load returns fallback with settingsLoadFailed when app settings timeout`() =
         runTest {
             whenever(appSettingsRepository.getAppSettings()).thenReturn(MutableSharedFlow())
-            whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(emptyList()))
+            whenever(simIdentityRepository.observeResolvedActiveSims()).thenReturn(MutableStateFlow(emptyList()))
 
             val result = repository.load()
 
