@@ -1278,21 +1278,23 @@ class TrafficTracker
                 )
                 return TrafficUpdateOutcome.TimedOut(startElapsed)
             }
+            if (!applied) {
+                // A billing-window reset raced with this retry. Keep the retry marker so the
+                // next cycle can establish a baseline for the new window instead of reusing
+                // the previous window's byte counter.
+                AppLogger.d(
+                    "TrafficTracker: retry baseline set skipped due to window mismatch " +
+                        "for $targetIdentity; keeping retry marker",
+                )
+                return TrafficUpdateOutcome.Skipped
+            }
             baselineManager.removeRetry(targetIdentity)
             lastSuccessElapsed.set(timeProvider.elapsedRealtime())
             transitionStatus(TrackingStatus.Active, force = force)
             simChangeHandler.updateLastDataSubId(target.dataSubId)
             dataChangeNotifier.notifyDataChanged(updateWidget = true, force = false)
-            return if (applied) {
-                AppLogger.d("Traffic baseline reset on retry for $targetIdentity to ${statsResult.bytes}")
-                TrafficUpdateOutcome.Completed
-            } else {
-                AppLogger.d(
-                    "TrafficTracker: retry baseline set skipped due to window mismatch " +
-                        "for $targetIdentity",
-                )
-                TrafficUpdateOutcome.Skipped
-            }
+            AppLogger.d("Traffic baseline reset on retry for $targetIdentity to ${statsResult.bytes}")
+            return TrafficUpdateOutcome.Completed
         }
 
         private suspend fun handleFailedRetryAction(
