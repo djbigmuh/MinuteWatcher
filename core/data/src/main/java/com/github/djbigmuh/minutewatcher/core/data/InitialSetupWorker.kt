@@ -264,9 +264,7 @@ class InitialSetupWorker
                                 "InitialSetupWorker: migration deferred because legacy data exists " +
                                     "but no active SIM target was discovered after maximum attempts",
                             )
-                            deps.migrationFlagsRepository.setMigrationV1Skipped(
-                                MigrationSkipReason.MIGRATION_PARTIAL_FAILURE,
-                            )
+                            leaveMigrationPending(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
                             MigrationDecision.PROCEED
                         }
                     } else {
