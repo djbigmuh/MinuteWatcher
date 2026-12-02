@@ -166,6 +166,7 @@ class WidgetSettingsRepositoryTest {
             assertFalse("Settings load must wait for initial SIM discovery", resultDeferred.isCompleted)
 
             activeSimsFlow.value = activeSims
+            runCurrent()
             val result = resultDeferred.await()
             assertEquals(3, result.simStates.size)
         }
