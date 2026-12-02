@@ -251,6 +251,25 @@ class TrafficTrackerOutcomesTest {
         }
 
     @Test
+    fun `retry baseline window mismatch preserves retry marker`() =
+        runTest {
+            whenever(baselineManager.getRetryCount("sim_0")).thenReturn(Result.success(1))
+            whenever(
+                simUsageResetRepository.setLastTotalBytes(
+                    "sim_0",
+                    2000L,
+                    1000L,
+                ),
+            ).thenReturn(false)
+
+            val tracker = createTracker(this)
+            val outcome = tracker.updateTrafficUsage()
+
+            assertEquals(TrafficUpdateOutcome.Skipped, outcome)
+            verify(baselineManager, never()).removeRetry("sim_0")
+        }
+
+    @Test
     fun `successful delta application returns Completed`() =
         runTest {
             val tracker = createTracker(this)
