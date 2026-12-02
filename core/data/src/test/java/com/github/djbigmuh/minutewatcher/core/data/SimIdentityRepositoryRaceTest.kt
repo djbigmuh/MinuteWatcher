@@ -1,4 +1,4 @@
-﻿package com.github.djbigmuh.minutewatcher.core.data
+package com.github.djbigmuh.minutewatcher.core.data
 
 import android.content.Context
 import android.telephony.SubscriptionInfo
@@ -6,7 +6,9 @@ import android.telephony.SubscriptionManager
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import com.github.djbigmuh.minutewatcher.core.common.testing.MainDispatcherRule
 import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
+import com.github.djbigmuh.minutewatcher.core.data.testing.createSimDiscoveryDependencies
 import com.github.djbigmuh.minutewatcher.core.domain.AppSettingsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.PermissionStateNotifier
 import com.github.djbigmuh.minutewatcher.core.domain.SeedResolutionResult
@@ -47,6 +49,9 @@ import kotlin.time.Duration.Companion.seconds
 
 @RunWith(RobolectricTestRunner::class)
 class SimIdentityRepositoryRaceTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
     companion object {
         private const val CONCURRENT_REQUESTS = 5
     }
@@ -85,11 +90,12 @@ class SimIdentityRepositoryRaceTest {
         // DataStore initialized inside tests to use correct backgroundScope
 
         discoveryDeps =
-            SimDiscoveryDependencies(
+            createSimDiscoveryDependencies(
                 context = context,
                 subscriptionManager = subscriptionManager,
                 permissionManager = permissionManager,
                 permissionStateNotifier = permissionStateNotifier,
+            mainDispatcher = mainDispatcherRule.testDispatcher,
             )
     }
 
@@ -237,11 +243,12 @@ class SimIdentityRepositoryRaceTest {
             whenever(permissionManager.getActiveSubscriptions()).thenReturn(listOf(mockSubInfo))
 
             val localDiscoveryDeps =
-                SimDiscoveryDependencies(
+                createSimDiscoveryDependencies(
                     context = mock(),
                     subscriptionManager = mock(),
                     permissionManager = permissionManager,
                     permissionStateNotifier = mock { on { changes } doReturn flowOf(Unit) },
+                mainDispatcher = mainDispatcherRule.testDispatcher,
                 )
             val repository =
                 SimIdentityRepositoryTestHelper.createRepository(
@@ -305,11 +312,12 @@ class SimIdentityRepositoryRaceTest {
             whenever(permissionManager.getActiveSubscriptions()).thenReturn(listOf(mockSubInfo))
 
             val localDiscoveryDeps =
-                SimDiscoveryDependencies(
+                createSimDiscoveryDependencies(
                     context = mock(),
                     subscriptionManager = mock(),
                     permissionManager = permissionManager,
                     permissionStateNotifier = mock { on { changes } doReturn flowOf(Unit) },
+                mainDispatcher = mainDispatcherRule.testDispatcher,
                 )
             val repository =
                 SimIdentityRepositoryTestHelper.createRepository(
@@ -380,11 +388,12 @@ class SimIdentityRepositoryRaceTest {
             val repository =
                 SimIdentityRepositoryTestHelper.createRepository(
                     discoveryDeps =
-                        SimDiscoveryDependencies(
+                        createSimDiscoveryDependencies(
                             mock(),
                             mock(),
                             permissionManager,
                             mock { on { changes } doReturn flowOf(Unit) },
+                        mainDispatcherRule.testDispatcher,
                         ),
                     dataStore =
                         PreferenceDataStoreFactory.create(
