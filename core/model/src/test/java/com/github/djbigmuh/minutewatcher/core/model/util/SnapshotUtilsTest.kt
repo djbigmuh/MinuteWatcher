@@ -54,6 +54,17 @@ class SnapshotUtilsTest {
     }
 
     @Test
+    fun `hash changes when SIM identity changes without other snapshot changes`() {
+        val base = createSnapshot(remaining = 90)
+        val changed =
+            base.copy(
+                simSnapshots = base.simSnapshots.map { it.copy(identity = "sim_replaced") },
+            )
+
+        assertNotEquals(SnapshotUtils.calculateContentHash(base), SnapshotUtils.calculateContentHash(changed))
+    }
+
+    @Test
     fun `hash changes when only operatorName changes`() {
         val s1 = createSnapshot(remaining = 90, operatorName = "Operator A")
         val s2 = createSnapshot(remaining = 90, operatorName = "Operator B")
