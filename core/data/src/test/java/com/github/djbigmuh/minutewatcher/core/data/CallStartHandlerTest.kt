@@ -216,6 +216,54 @@ class CallStartHandlerTest {
         }
 
     @Test
+    fun `executeCallStart replaces previous session for a newer OFFHOOK event`() =
+        runTest {
+            whenever(context.checkPermissions()).thenReturn(true)
+            whenever(attributionResolver.resolveTargetSubId(1)).thenReturn(1)
+            whenever(settingsHandler.isCallTrackingEnabled()).thenReturn(true)
+            whenever(callSessionRepository.getCallStartTime(1)).thenReturn(flowOf(1000L))
+            whenever(callSessionRepository.getElapsedRealtime(1)).thenReturn(flowOf(3000L))
+            whenever(callSessionRepository.getCallIdentity(1)).thenReturn(flowOf("old_identity"))
+            whenever(attributionResolver.resolveIdentity(1)).thenReturn("new_identity")
+            whenever(timeProvider.now()).thenReturn(2000L)
+            whenever(timeProvider.uptimeMillis()).thenReturn(1500L)
+
+            handler.executeCallStart(1, 5000L, context)
+
+            verify(sessionCleaner).cleanupCounters(eq(1), eq(context))
+            verify(callSessionRepository).saveCallSession(
+                subId = eq(1),
+                startTime = eq(2000L),
+                elapsedRealtime = eq(5000L),
+                uptime = eq(1500L),
+                identity = eq("new_identity"),
+            )
+        }
+
+    @Test
+    fun `executeCallStart ignores retry of same OFFHOOK event`() =
+        runTest {
+            whenever(context.checkPermissions()).thenReturn(true)
+            whenever(attributionResolver.resolveTargetSubId(1)).thenReturn(1)
+            whenever(settingsHandler.isCallTrackingEnabled()).thenReturn(true)
+            whenever(callSessionRepository.getCallStartTime(1)).thenReturn(flowOf(1000L))
+            whenever(callSessionRepository.getElapsedRealtime(1)).thenReturn(flowOf(5000L))
+            whenever(callSessionRepository.getCallIdentity(1)).thenReturn(flowOf("id_1"))
+            whenever(attributionResolver.resolveIdentity(1)).thenReturn("id_1")
+
+            handler.executeCallStart(1, 5000L, context)
+
+            verify(sessionCleaner, org.mockito.kotlin.never()).cleanupCounters(eq(1), eq(context))
+            verify(callSessionRepository, org.mockito.kotlin.never()).saveCallSession(
+                subId = eq(1),
+                startTime = any(),
+                elapsedRealtime = any(),
+                uptime = any(),
+                identity = any(),
+            )
+        }
+
+    @Test
     fun `executeCallStart handles write timeout failure setting TIMEOUT error code`() =
         runTest {
             whenever(context.checkPermissions()).thenReturn(true)
