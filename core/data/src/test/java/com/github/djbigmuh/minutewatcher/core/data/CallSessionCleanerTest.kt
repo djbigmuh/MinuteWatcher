@@ -205,4 +205,38 @@ class CallSessionCleanerTest {
                 any(),
             )
         }
+
+    @Test
+    fun `failed counter cleanup preserves attribution failure count`() =
+        runTest {
+            val subId = 7
+            whenever(sessionRepository.clearCallSession(subId)).thenAnswer { throw IOException("DB error") }
+
+            var threw = false
+            try {
+                cleaner.cleanupCounters(subId, context)
+            } catch (_: IOException) {
+                threw = true
+            }
+
+            assertTrue(threw)
+            verify(attributionResolver, never()).clearFailures(subId)
+            verify(context).updateStatus(
+                TrackingStatus.Error(
+                    TrackingStatus.ErrorType.DATABASE_ERROR,
+                    "Session cleanup failed: DB error",
+                ),
+            )
+        }
+
+    @Test
+    fun `successful counter cleanup clears attribution failure count`() =
+        runTest {
+            val subId = 8
+
+            cleaner.cleanupCounters(subId, context)
+
+            verify(sessionRepository).clearCallSession(subId)
+            verify(attributionResolver).clearFailures(subId)
+        }
 }

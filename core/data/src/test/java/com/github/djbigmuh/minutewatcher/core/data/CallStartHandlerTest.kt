@@ -229,4 +229,30 @@ class CallStartHandlerTest {
                 eq(false),
             )
         }
+
+    @Test
+    fun `successful new session clears previous attribution failures`() =
+        runTest {
+            whenever(context.checkPermissions()).thenReturn(true)
+            whenever(attributionResolver.resolveTargetSubId(1)).thenReturn(1)
+            whenever(settingsHandler.isCallTrackingEnabled()).thenReturn(true)
+            whenever(callSessionRepository.getCallStartTime(1)).thenReturn(flowOf(0L))
+            whenever(callSessionRepository.getElapsedRealtime(1)).thenReturn(flowOf(0L))
+            whenever(callSessionRepository.getCallIdentity(1)).thenReturn(flowOf(null))
+            whenever(attributionResolver.resolveIdentity(1)).thenReturn("id_1")
+            whenever(timeProvider.now()).thenReturn(1000L)
+            whenever(timeProvider.elapsedRealtime()).thenReturn(5000L)
+            whenever(timeProvider.uptimeMillis()).thenReturn(3000L)
+
+            handler.executeCallStart(1, -1L, context)
+
+            verify(callSessionRepository).saveCallSession(
+                subId = eq(1),
+                startTime = eq(1000L),
+                elapsedRealtime = eq(5000L),
+                uptime = eq(3000L),
+                identity = eq("id_1"),
+            )
+            verify(attributionResolver).clearFailures(1)
+        }
 }
