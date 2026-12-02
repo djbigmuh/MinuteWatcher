@@ -424,6 +424,34 @@ class InitialSetupWorkerTest {
         }
 
     @Test
+    fun `doWork keeps migration pending when legacy data remains outside discovered SIM snapshot`() =
+        runTest {
+            whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(value = false))
+            whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(value = false))
+
+            val identity = SimIdentity("icc_123", 1, 0, IdentitySource.ICCID, isStable = true)
+            val discoveredSim =
+                ActiveSimInfo(identity, 0, 1, "123", "MTS", "MTS", isDefaultData = true, isDefaultVoice = true)
+            whenever(simIdentityRepository.observeActiveSims()).thenReturn(MutableStateFlow(listOf(discoveredSim)))
+            whenever(permissionManager.hasPhoneStatePermission()).thenReturn(true)
+            Shadows.shadowOf(context as Application).grantPermissions(Manifest.permission.READ_PHONE_STATE)
+
+            // Legacy data remains after migrating the one SIM visible in this partial snapshot.
+            whenever(migrationService.hasLegacyData(any())).thenReturn(true, true)
+            whenever(migrationService.migrateLegacyData(any())).thenReturn(
+                IdentityMigrationService.MigrationOutcome(migrated = 1),
+            )
+
+            val result = createWorker().doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(migrationService).migrateLegacyData(discoveredSim.identity)
+            verify(migrationFlagsRepository, never()).setMigrationV1Completed(completed = true)
+            verify(migrationFlagsRepository, never()).setMigrationIdentityStabilityCompleted(completed = true)
+            verify(migrationService, never()).markSchemaCurrent()
+        }
+
+    @Test
     fun `doWork performs migration when active sims found`() =
         runTest {
             whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(value = false))
@@ -785,7 +813,7 @@ class InitialSetupWorkerTest {
         runTest {
             whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(value = false))
             whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(value = false))
-            whenever(migrationService.hasLegacyData(any())).thenReturn(true)
+            whenever(migrationService.hasLegacyData(any())).thenReturn(true, false)
 
             val identity = SimIdentity("icc_slow", 1, 0, IdentitySource.ICCID, isStable = true)
             val activeSim =
