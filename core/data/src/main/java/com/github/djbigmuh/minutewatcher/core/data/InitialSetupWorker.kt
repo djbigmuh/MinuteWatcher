@@ -231,14 +231,18 @@ class InitialSetupWorker
                         // migration complete while legacy records may exist but no SIM target
                         // was available to migrate them to.
                         if (hasMigrationAttemptsRemaining()) {
-                            AppLogger.w("InitialSetupWorker: legacy data exists but no active SIMs were discovered; retrying")
+                            AppLogger.w(
+                                "InitialSetupWorker: legacy data exists but no active SIMs were discovered; retrying",
+                            )
                             MigrationDecision.RETRY
                         } else {
                             AppLogger.e(
                                 "InitialSetupWorker: migration deferred because legacy data exists " +
                                     "but no active SIM target was discovered after maximum attempts",
                             )
-                            deps.migrationFlagsRepository.setMigrationV1Skipped(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
+                            deps.migrationFlagsRepository.setMigrationV1Skipped(
+                                MigrationSkipReason.MIGRATION_PARTIAL_FAILURE,
+                            )
                             MigrationDecision.PROCEED
                         }
                     } else {
