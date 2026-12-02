@@ -36,7 +36,7 @@ class CallSessionCleanerTest {
     fun `current boot session within tolerance is preserved`() =
         runTest {
             val subId = 1
-            whenever(sessionRepository.getActiveCallSubIds()).thenReturn(listOf(subId))
+            whenever(sessionRepository.getStoredCallSessionSubIds()).thenReturn(listOf(subId))
             whenever(sessionRepository.getCallStartTime(subId)).thenReturn(flowOf(60_000_000L))
             whenever(sessionRepository.getElapsedRealtime(subId)).thenReturn(flowOf(10_000_000L))
 
