@@ -41,6 +41,7 @@ class WidgetSettingsRepositoryTest {
     @Before
     fun setup() {
         initTestLogger()
+        whenever(permissionManager.isTelephonySupported()).thenReturn(true)
         whenever(permissionManager.hasPhoneStatePermission()).thenReturn(true)
         repository =
             WidgetSettingsRepository(
@@ -105,6 +106,7 @@ class WidgetSettingsRepositoryTest {
     @Test
     fun `load marks SIM list unavailable when phone state permission is missing`() =
         runTest {
+            whenever(permissionManager.isTelephonySupported()).thenReturn(true)
             whenever(permissionManager.hasPhoneStatePermission()).thenReturn(false)
             whenever(appSettingsRepository.getAppSettings()).thenReturn(flowOf(AppSettings(isLoaded = true)))
 
@@ -114,6 +116,19 @@ class WidgetSettingsRepositoryTest {
             assertTrue(result.simListLoadFailed)
             assertEquals(0, result.simStates.size)
             verify(simIdentityRepository, never()).observeActiveSims()
+        }
+
+    @Test
+    fun `load treats empty SIM list as valid when telephony is unsupported`() =
+        runTest {
+            whenever(permissionManager.isTelephonySupported()).thenReturn(false)
+            whenever(appSettingsRepository.getAppSettings()).thenReturn(flowOf(AppSettings(isLoaded = true)))
+            whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(emptyList()))
+
+            val result = repository.load()
+
+            assertFalse(result.simListLoadFailed)
+            assertEquals(0, result.simStates.size)
         }
 
     @Test
