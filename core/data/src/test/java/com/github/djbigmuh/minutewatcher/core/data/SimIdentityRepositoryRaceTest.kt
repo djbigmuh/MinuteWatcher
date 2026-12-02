@@ -95,6 +95,7 @@ class SimIdentityRepositoryRaceTest {
                 subscriptionManager = subscriptionManager,
                 permissionManager = permissionManager,
                 permissionStateNotifier = permissionStateNotifier,
+                mainDispatcher = mainDispatcherRule.testDispatcher,
             
             )
     }
@@ -248,6 +249,7 @@ class SimIdentityRepositoryRaceTest {
                     subscriptionManager = mock(),
                     permissionManager = permissionManager,
                     permissionStateNotifier = mock { on { changes } doReturn flowOf(Unit) },
+                    mainDispatcher = mainDispatcherRule.testDispatcher,
                 
                 )
             val repository =
@@ -317,6 +319,7 @@ class SimIdentityRepositoryRaceTest {
                     subscriptionManager = mock(),
                     permissionManager = permissionManager,
                     permissionStateNotifier = mock { on { changes } doReturn flowOf(Unit) },
+                    mainDispatcher = mainDispatcherRule.testDispatcher,
                 
                 )
             val repository =
