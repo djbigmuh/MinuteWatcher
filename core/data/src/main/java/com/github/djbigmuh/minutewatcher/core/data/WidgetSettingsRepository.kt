@@ -63,12 +63,10 @@ class WidgetSettingsRepository
                     return@coroutineScope getFallbackWidgetSettings(AppSettings())
                 }
 
-                if (permissionManager.isTelephonySupported() && !permissionManager.hasPhoneStatePermission()) {
-                    AppLogger.w("WidgetSettingsRepository: READ_PHONE_STATE permission missing")
-                    return@coroutineScope getFallbackWidgetSettings(
+                if (isPhonePermissionMissing()) {
+                    return@coroutineScope getSimListUnavailableFallback(
                         settings,
-                        settingsLoadFailed = false,
-                        simListLoadFailed = true,
+                        "READ_PHONE_STATE permission missing",
                     )
                 }
 
@@ -89,12 +87,10 @@ class WidgetSettingsRepository
                 }
 
                 // Permission may be revoked between the initial check and SIM discovery.
-                if (permissionManager.isTelephonySupported() && !permissionManager.hasPhoneStatePermission()) {
-                    AppLogger.w("WidgetSettingsRepository: READ_PHONE_STATE permission was revoked during SIM loading")
-                    return@coroutineScope getFallbackWidgetSettings(
+                if (isPhonePermissionMissing()) {
+                    return@coroutineScope getSimListUnavailableFallback(
                         settings,
-                        settingsLoadFailed = false,
-                        simListLoadFailed = true,
+                        "READ_PHONE_STATE permission was revoked during SIM loading",
                     )
                 }
 
@@ -124,7 +120,22 @@ class WidgetSettingsRepository
                 )
             }
 
-        private suspend fun loadSimStatesInternal(activeSims: List<ActiveSimInfo>): Map<Int, SimSettingsState>? {
+        private fun isPhonePermissionMissing(): Boolean =
+        permissionManager.isTelephonySupported() && !permissionManager.hasPhoneStatePermission()
+
+    private fun getSimListUnavailableFallback(
+        settings: AppSettings,
+        reason: String,
+    ): WidgetSettingsState {
+        AppLogger.w("WidgetSettingsRepository: $reason")
+        return getFallbackWidgetSettings(
+            settings,
+            settingsLoadFailed = false,
+            simListLoadFailed = true,
+        )
+    }
+
+    private suspend fun loadSimStatesInternal(activeSims: List<ActiveSimInfo>): Map<Int, SimSettingsState>? {
             val allIdentities = activeSims.map { it.identity.stableId }
 
             val batchSettings =
