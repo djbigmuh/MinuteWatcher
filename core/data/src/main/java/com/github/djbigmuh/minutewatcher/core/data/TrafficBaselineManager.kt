@@ -160,6 +160,9 @@ class TrafficBaselineManager
             } catch (e: SecurityException) {
                 AppLogger.e("TrafficBaselineManager: SecurityException during baseline reset", e)
                 updateStatus(TrackingStatus.Error(TrackingStatus.ErrorType.PERMISSION_MISSING, e.message))
+                if (incrementRetryOnFailure) {
+                    incrementRetryCount(identity)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
