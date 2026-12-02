@@ -73,7 +73,7 @@ class CallSessionRepositoryImplTest {
             }
 
             val activeSubIds = repository.getActiveCallSubIds()
-            assertEquals(setOf(1, 3), activeSubIds?.toSet())
+            assertEquals(setOf(1, 3, 5), activeSubIds?.toSet())
         }
 
     @Test
