@@ -35,7 +35,7 @@ class SimIdentityDiscovery
         private val subscriptionManager get() = discoveryDeps.subscriptionManager
         private val permissionManager get() = discoveryDeps.permissionManager
         private val permissionStateNotifier get() = discoveryDeps.permissionStateNotifier
-    private val mainDispatcher get() = discoveryDeps.mainDispatcher
+        private val mainDispatcher get() = discoveryDeps.mainDispatcher
 
         /**
          * Observes changes in SIM subscriptions.
