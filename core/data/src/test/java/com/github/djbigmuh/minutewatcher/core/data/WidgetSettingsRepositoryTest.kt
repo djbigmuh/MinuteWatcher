@@ -57,7 +57,7 @@ class WidgetSettingsRepositoryTest {
     fun `load returns success when all underlying repositories work`() =
         runTest {
             val activeSims = createMockActiveSims()
-            whenever(simIdentityRepository.observeActiveSims()).thenReturn(MutableStateFlow(activeSims))
+            whenever(simIdentityRepository.observeResolvedActiveSims()).thenReturn(MutableStateFlow(activeSims))
 
             val simSettings = SimSettingsState(showSim = true)
             whenever(simWidgetVisibilityRepository.getSimSettingsBatch(any())).thenReturn(
@@ -91,7 +91,7 @@ class WidgetSettingsRepositoryTest {
     @Test
     fun `load sets simListLoadFailed when active sims flow is empty`() =
         runTest {
-            whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(emptyList()))
+            whenever(simIdentityRepository.observeResolvedActiveSims()).thenReturn(MutableStateFlow(emptyList()))
 
             val appSettings = AppSettings(isLoaded = true)
             whenever(appSettingsRepository.getAppSettings()).thenReturn(flowOf(appSettings))
@@ -115,7 +115,7 @@ class WidgetSettingsRepositoryTest {
             assertFalse(result.settingsLoadFailed)
             assertTrue(result.simListLoadFailed)
             assertEquals(0, result.simStates.size)
-            verify(simIdentityRepository, never()).observeActiveSims()
+            verify(simIdentityRepository, never()).observeResolvedActiveSims()
         }
 
     @Test
@@ -124,7 +124,7 @@ class WidgetSettingsRepositoryTest {
             whenever(permissionManager.isTelephonySupported()).thenReturn(true)
             whenever(permissionManager.hasPhoneStatePermission()).thenReturn(true, false)
             whenever(appSettingsRepository.getAppSettings()).thenReturn(flowOf(AppSettings(isLoaded = true)))
-            whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(emptyList()))
+            whenever(simIdentityRepository.observeResolvedActiveSims()).thenReturn(MutableStateFlow(emptyList()))
 
             val result = repository.load()
 
@@ -136,7 +136,7 @@ class WidgetSettingsRepositoryTest {
         runTest {
             whenever(permissionManager.isTelephonySupported()).thenReturn(false)
             whenever(appSettingsRepository.getAppSettings()).thenReturn(flowOf(AppSettings(isLoaded = true)))
-            whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(emptyList()))
+            whenever(simIdentityRepository.observeResolvedActiveSims()).thenReturn(MutableStateFlow(emptyList()))
 
             val result = repository.load()
 
@@ -147,8 +147,8 @@ class WidgetSettingsRepositoryTest {
     @Test
     fun `load correctly detects sim list updates via flow`() =
         runTest {
-            val activeSimsFlow = MutableSharedFlow<List<ActiveSimInfo>>(replay = 1)
-            whenever(simIdentityRepository.observeActiveSims()).thenReturn(activeSimsFlow)
+            val activeSimsFlow = MutableStateFlow<List<ActiveSimInfo>?>(null)
+            whenever(simIdentityRepository.observeResolvedActiveSims()).thenReturn(activeSimsFlow)
 
             val appSettings = AppSettings(isLoaded = true)
             whenever(appSettingsRepository.getAppSettings()).thenReturn(flowOf(appSettings))
@@ -159,9 +159,12 @@ class WidgetSettingsRepositoryTest {
             )
 
             val activeSims = createMockActiveSims()
-            activeSimsFlow.emit(activeSims)
+            val resultDeferred = kotlinx.coroutines.async { repository.load() }
+            kotlinx.coroutines.test.runCurrent()
+            assertFalse("Settings load must wait for initial SIM discovery", resultDeferred.isCompleted)
 
-            val result = repository.load()
+            activeSimsFlow.value = activeSims
+            val result = resultDeferred.await()
             assertEquals(3, result.simStates.size)
         }
 
@@ -295,7 +298,7 @@ class WidgetSettingsRepositoryTest {
     fun `load returns fallback with settingsLoadFailed when app settings timeout`() =
         runTest {
             whenever(appSettingsRepository.getAppSettings()).thenReturn(MutableSharedFlow())
-            whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(emptyList()))
+            whenever(simIdentityRepository.observeResolvedActiveSims()).thenReturn(MutableStateFlow(emptyList()))
 
             val result = repository.load()
 
