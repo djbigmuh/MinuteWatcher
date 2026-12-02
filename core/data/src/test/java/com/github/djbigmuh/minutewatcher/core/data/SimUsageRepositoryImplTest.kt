@@ -44,7 +44,6 @@ class SimUsageRepositoryImplTest {
             )
     }
 
-
     @Test
     fun `adjustMinutesRemaining atomically preserves traffic usage and adjustment`() =
         runTest {
@@ -116,8 +115,8 @@ class SimUsageRepositoryImplTest {
             repository.adjustTrafficRemaining(identity, 2f)
 
             val usage = repository.getSimUsage(identity).first()
-            assertEquals(2048f, usage.trafficUsedMb)
-            assertEquals(4f, usage.trafficAdjustmentGb)
+            assertEquals(2048f, usage.trafficUsedMb, 0f)
+            assertEquals(4f, usage.trafficAdjustmentGb, 0f)
             assertEquals(35, usage.manualAdjustment)
         }
 
