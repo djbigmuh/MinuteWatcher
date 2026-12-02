@@ -107,7 +107,7 @@ internal object DataStoreKeys {
 
     val ASSISTANT_ACCESS_ENABLED = booleanPreferencesKey("assistant_access_enabled")
 
-    const val CURRENT_DATA_SCHEMA_VERSION = 2
+    const val CURRENT_DATA_SCHEMA_VERSION = 3
 
     const val CALL_START_TIME_PREFIX = "call_start_time_"
     const val BOOT_TIME_PREFIX = "boot_time_"

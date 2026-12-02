@@ -72,6 +72,7 @@ class InitialSetupWorkerBootTest {
         whenever(workScheduler.schedulePeriodicUsageCheck()).thenReturn(enqueueOperation)
 
         runTest {
+            whenever(migrationService.hasLegacyData()).thenReturn(false)
             whenever(callTracker.onBootAwaited()).doSuspendableAnswer {
                 delay(1.seconds)
                 bootCompleted.set(true)

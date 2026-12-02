@@ -296,6 +296,18 @@ class IdentityMigrationServiceTest {
         }
 
     @Test
+    fun `hasLegacyData audits schema two after schema version increment`() =
+        testScope.runTest {
+            val service = IdentityMigrationService(appDataStore, simDataStore)
+            appDataStore.edit {
+                it[DataStoreKeys.DATA_SCHEMA_VERSION] = 2
+                it[intPreferencesKey("leftover_key_sim_1")] = 1
+            }
+
+            assertEquals(true, service.hasLegacyData())
+        }
+
+    @Test
     fun `migration cleans up mapping markers`() =
         testScope.runTest {
             val service = IdentityMigrationService(appDataStore, simDataStore)
