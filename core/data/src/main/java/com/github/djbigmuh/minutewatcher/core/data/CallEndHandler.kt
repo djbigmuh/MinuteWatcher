@@ -383,8 +383,8 @@ internal class CallEndHandler
                     CallEndResult.CLEANUP_ONLY
                 }
 
-                savedElapsedRealtime == 0L -> {
-                    AppLogger.w("CallTracker: elapsedRealtime not recorded for subId $subId, clearing session")
+                savedElapsedRealtime <= 0L -> {
+                    AppLogger.w("CallTracker: non-positive elapsedRealtime for subId $subId, clearing session")
                     CallEndResult.CLEANUP_AND_REFRESH
                 }
 
