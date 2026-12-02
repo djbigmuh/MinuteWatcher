@@ -204,9 +204,7 @@ class UsageCheckWorker
             try {
                 withTimeoutOrNull(Constants.Flow.SHORT_TIMEOUT_MS.milliseconds) {
                     processSimSnapshot(simSnapshot, appSettings)
-                } ?: run {
-                    AppLogger.w("UsageCheckWorker: timeout processing SIM slot ${simSnapshot.slot}, skipping")
-                }
+                } ?: throw IOException("Timed out processing usage notifications for SIM slot ${simSnapshot.slot}")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
