@@ -68,6 +68,29 @@ class MinutesGlanceWidgetTest {
         }
 
     @Test
+    fun `getSnapshot refreshes when device clock moves behind snapshot timestamp`() =
+        runTest {
+            val currentTime = Constants.Data.MIN_VALID_TIMESTAMP + 100_000L
+            val snapshotTime = currentTime + 100_000L
+            val initialSnapshot = GlobalSnapshot(SchemaVersion(1, 0, 0), snapshotTime, emptyList(), emptyList())
+            val refreshedSnapshot = GlobalSnapshot(SchemaVersion(1, 0, 0), currentTime, emptyList(), emptyList())
+            whenever(usageStateRepository.observeSnapshot()).thenReturn(MutableStateFlow(initialSnapshot))
+            whenever(timeProvider.now()).thenReturn(currentTime)
+
+            var refreshCalls = 0
+            whenever(usageStateRepository.refresh()).thenAnswer {
+                refreshCalls++
+                RefreshResult.Success(refreshedSnapshot)
+            }
+
+            val result = MinutesGlanceWidget().getSnapshot(usageStateRepository, timeProvider)
+
+            assertEquals(1, refreshCalls)
+            assertEquals(refreshedSnapshot, result.snapshot)
+            assertTrue(result is RefreshResult.Success)
+        }
+
+    @Test
     @RunBlockingBridge("Test mock answer delay bridge")
     fun `getUiStateInternal loads settings and snapshot in parallel`() =
         runTest {

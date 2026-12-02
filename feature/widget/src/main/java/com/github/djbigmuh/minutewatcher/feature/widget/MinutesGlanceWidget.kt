@@ -213,9 +213,10 @@ class MinutesGlanceWidget : GlanceAppWidget() {
     ): RefreshResult {
         val initialSnapshot = usageRepository.observeSnapshot().value
         val now = timeProvider.now()
+        val snapshotAge = now - initialSnapshot.timestamp
         val isStale =
             (initialSnapshot.timestamp != Constants.Data.EMPTY_TIMESTAMP) &&
-                ((now - initialSnapshot.timestamp) > Constants.Data.STALE_SNAPSHOT_THRESHOLD_MS)
+                (snapshotAge < 0L || snapshotAge > Constants.Data.STALE_SNAPSHOT_THRESHOLD_MS)
 
         if ((initialSnapshot.timestamp != Constants.Data.EMPTY_TIMESTAMP) && !isStale) {
             return RefreshResult
