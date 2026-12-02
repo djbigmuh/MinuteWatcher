@@ -68,5 +68,4 @@ class UsageUseCaseImplValidationTest {
 
             verify(simUsageAdjustmentRepository).adjustTrafficRemaining(identity, -1f)
         }
-
 }
