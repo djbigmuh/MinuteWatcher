@@ -317,7 +317,8 @@ class SimUsageRepositoryImplTest {
             // A check after the next month's boundary must reset again. Storing delayedReset
             // instead of expectedBoundary would incorrectly skip this entire billing period.
             val nextPeriodCheck =
-                BillingPeriodCalculator.calculate(1, delayedReset, timeProvider.zoneId()).endDate + 24L * 60L * 60L * 1000L
+                BillingPeriodCalculator.calculate(1, delayedReset, timeProvider.zoneId()).endDate +
+                    24L * 60L * 60L * 1000L
             assertTrue(
                 "The next billing period must reset even when the previous reset ran late",
                 repository.resetSimUsageIfDue(identity, autoResetDay = 1, nowMillis = nextPeriodCheck),
