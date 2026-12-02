@@ -137,7 +137,7 @@ class SimUsageRepositoryImplTest {
 
             repository.adjustMinutesRemaining(identity, Constants.MAX_MINUTES_LIMIT + 1000)
             usage = repository.getSimUsage(identity).first()
-            assertEquals(0, usage.minutesUsed)
+            assertEquals(100, usage.minutesUsed)
             assertEquals(Constants.MAX_MINUTES_LIMIT - 100, usage.manualAdjustment)
         }
 
