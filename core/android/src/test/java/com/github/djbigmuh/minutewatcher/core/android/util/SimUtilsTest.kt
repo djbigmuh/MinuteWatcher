@@ -154,6 +154,21 @@ class SimUtilsTest {
     }
 
     @Test
+    fun `getShortOperatorName replaces generic operator placeholders with localized slot name`() {
+        whenever(context.getString(R.string.operator_generic, 1)).thenReturn("Operator 1")
+        whenever(context.getString(R.string.operator_generic, 2)).thenReturn("Operator 2")
+
+        assertEquals("Operator 1", SimUtils.getShortOperatorName(context, "Operator 1", 0))
+        assertEquals("Operator 2", SimUtils.getShortOperatorName(context, "Оператор 1", 1))
+        assertEquals("Operator 1", SimUtils.getShortOperatorName(context, "SIM 1", 0))
+    }
+
+    @Test
+    fun `getShortOperatorName keeps specific unknown operator names`() {
+        assertEquals("Jasper", SimUtils.getShortOperatorName(context, "Jasper", 0))
+    }
+
+    @Test
     fun `getShortOperatorName returns generic operator name for empty operator name and slot 0`() {
         whenever(context.getString(R.string.operator_generic, 1)).thenReturn("Operator 1")
         val result = SimUtils.getShortOperatorName(context, "", 0)
