@@ -187,14 +187,32 @@ class CallSessionRepositoryImpl
                     timeoutMillis = Constants.Flow.SHORT_TIMEOUT_MS,
                     tag = "CallSessionRepositoryImpl",
                 ) ?: return null
-            // Include incomplete records too: the cleaner must see startTime <= 0
-            // so it can remove orphaned session metadata.
-            return prefs.asMap().keys.mapNotNull { key ->
-                if (key.name.startsWith(DataStoreKeys.CALL_START_TIME_PREFIX)) {
+            return prefs.asMap().entries.mapNotNull { (key, value) ->
+                if ((key.name.startsWith(DataStoreKeys.CALL_START_TIME_PREFIX)) && (((value as? Long) ?: 0L) > 0L)) {
                     key.name.removePrefix(DataStoreKeys.CALL_START_TIME_PREFIX).toIntOrNull()
                 } else {
                     null
                 }
             }
+        }
+
+        override suspend fun getStoredCallSessionSubIds(): List<Int>? {
+            val prefs =
+                dataStore.data.firstWithTimeoutOrLog(
+                    timeoutMillis = Constants.Flow.SHORT_TIMEOUT_MS,
+                    tag = "CallSessionRepositoryImpl",
+                ) ?: return null
+
+            val prefixes =
+                listOf(
+                    DataStoreKeys.CALL_START_TIME_PREFIX,
+                    DataStoreKeys.BOOT_TIME_PREFIX,
+                    DataStoreKeys.UPTIME_PREFIX,
+                    DataStoreKeys.CALL_IDENTITY_PREFIX,
+                )
+            return prefs.asMap().keys.mapNotNull { key ->
+                prefixes.firstOrNull(key.name::startsWith)
+                    ?.let { prefix -> key.name.removePrefix(prefix).toIntOrNull() }
+            }.distinct()
         }
     }
