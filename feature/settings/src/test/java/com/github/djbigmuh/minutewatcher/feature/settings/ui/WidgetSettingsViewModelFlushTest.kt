@@ -4,13 +4,13 @@ import com.github.djbigmuh.minutewatcher.core.domain.WidgetSettingsLoader
 import com.github.djbigmuh.minutewatcher.core.domain.WidgetUpdater
 import com.github.djbigmuh.minutewatcher.core.model.WidgetSettingsState
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mockito.kotlin.any
