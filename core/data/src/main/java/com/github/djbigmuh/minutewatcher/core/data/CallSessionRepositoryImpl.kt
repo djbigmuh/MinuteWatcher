@@ -217,6 +217,7 @@ class CallSessionRepositoryImpl
                     prefixes
                         .firstOrNull { prefix -> key.name.startsWith(prefix) }
                         ?.let { prefix -> key.name.removePrefix(prefix).toIntOrNull() }
-                }.distinct()
+                }
+                .distinct()
         }
     }
