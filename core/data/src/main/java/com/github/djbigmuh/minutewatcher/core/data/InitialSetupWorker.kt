@@ -184,7 +184,10 @@ class InitialSetupWorker
                     }
 
                     true -> {
-                        AppLogger.w("InitialSetupWorker: legacy data found despite completed migration flags; rechecking")
+                        AppLogger.w(
+                            "InitialSetupWorker: legacy data found despite completed migration flags; " +
+                                "rechecking",
+                        )
                     }
                 }
             }
