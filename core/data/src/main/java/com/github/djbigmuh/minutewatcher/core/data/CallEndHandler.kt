@@ -290,8 +290,13 @@ internal class CallEndHandler
                 return false
             }
             val startTime = data.startTimeResult.getOrThrow()
-            if (startTime == 0L) {
-                AppLogger.d("CallTracker: received IDLE for subId $subId but no session was active")
+            if (startTime <= 0L) {
+                if (startTime < 0L) {
+                    AppLogger.w("CallTracker: incomplete session with non-positive startTime for subId $subId")
+                    sessionCleaner.cleanupCounters(subId, context)
+                } else {
+                    AppLogger.d("CallTracker: received IDLE for subId $subId but no session was active")
+                }
                 return true
             }
             if (data.savedElapsedRealtimeResult.isFailure) {
@@ -378,8 +383,8 @@ internal class CallEndHandler
                     CallEndResult.CLEANUP_ONLY
                 }
 
-                savedElapsedRealtime == 0L -> {
-                    AppLogger.w("CallTracker: elapsedRealtime not recorded for subId $subId, clearing session")
+                savedElapsedRealtime <= 0L -> {
+                    AppLogger.w("CallTracker: non-positive elapsedRealtime for subId $subId, clearing session")
                     CallEndResult.CLEANUP_AND_REFRESH
                 }
 
