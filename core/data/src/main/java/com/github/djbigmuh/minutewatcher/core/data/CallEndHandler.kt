@@ -142,7 +142,7 @@ internal class CallEndHandler
             if (subIdsToEnd.isEmpty()) return
 
             val notifyEach = subIdsToEnd.size == 1
-            var firstStorageOrPermissionException: Exception? = null
+            var firstFailure: Exception? = null
 
             subIdsToEnd.forEach { id ->
                 @Suppress("TooGenericExceptionCaught")
@@ -152,24 +152,37 @@ internal class CallEndHandler
                     throw e
                 } catch (e: IOException) {
                     AppLogger.e("Failed to end call for subId $id during resolution (IOException)", e)
-                    if (firstStorageOrPermissionException == null) {
-                        firstStorageOrPermissionException = e
+                    if (firstFailure == null) {
+                        firstFailure = e
                     }
                 } catch (e: SecurityException) {
                     AppLogger.e("Failed to end call for subId $id during resolution (SecurityException)", e)
-                    if (firstStorageOrPermissionException == null) {
-                        firstStorageOrPermissionException = e
+                    if (firstFailure == null) {
+                        firstFailure = e
                     }
                 } catch (e: Exception) {
-                    // Operation must complete without propagating exception for multi-SIM call end resolution.
+                    // Continue ending other sessions, but retain the failure so the event can be retried.
                     AppLogger.e("Failed to end call for subId $id during resolution", e)
+                    if (firstFailure == null) {
+                        firstFailure = e
+                    }
                 }
             }
             if (!notifyEach) {
                 dataChangeNotifier.notifyDataChanged()
             }
-            firstStorageOrPermissionException?.let { throw it }
+            firstFailure?.let { throw it.toRetryableCallEndFailure() }
         }
+
+        /**
+         * Preserves known retryable failures and converts unexpected exceptions to IOException
+         * so the outer handler can ask WorkManager to retry the unresolved call session.
+         */
+        private fun Exception.toRetryableCallEndFailure(): Exception =
+            when (this) {
+                is IOException, is SecurityException -> this
+                else -> IOException("Unexpected failure ending one or more resolved call sessions", this)
+            }
 
         private suspend fun handlePerformCallEndError(
             subId: Int,
