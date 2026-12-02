@@ -95,7 +95,7 @@ class SimIdentityRepositoryRaceTest {
                 subscriptionManager = subscriptionManager,
                 permissionManager = permissionManager,
                 permissionStateNotifier = permissionStateNotifier,
-            mainDispatcher = mainDispatcherRule.testDispatcher,
+            
             )
     }
 
@@ -248,7 +248,7 @@ class SimIdentityRepositoryRaceTest {
                     subscriptionManager = mock(),
                     permissionManager = permissionManager,
                     permissionStateNotifier = mock { on { changes } doReturn flowOf(Unit) },
-                mainDispatcher = mainDispatcherRule.testDispatcher,
+                
                 )
             val repository =
                 SimIdentityRepositoryTestHelper.createRepository(
@@ -317,7 +317,7 @@ class SimIdentityRepositoryRaceTest {
                     subscriptionManager = mock(),
                     permissionManager = permissionManager,
                     permissionStateNotifier = mock { on { changes } doReturn flowOf(Unit) },
-                mainDispatcher = mainDispatcherRule.testDispatcher,
+                
                 )
             val repository =
                 SimIdentityRepositoryTestHelper.createRepository(
@@ -393,7 +393,7 @@ class SimIdentityRepositoryRaceTest {
                             mock(),
                             permissionManager,
                             mock { on { changes } doReturn flowOf(Unit) },
-                        mainDispatcherRule.testDispatcher,
+                            mainDispatcherRule.testDispatcher,
                         ),
                     dataStore =
                         PreferenceDataStoreFactory.create(
