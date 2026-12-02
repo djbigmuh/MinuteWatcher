@@ -7,5 +7,6 @@ internal data class CallStartData(
     val currentIdentity: String?,
     val now: Long,
     val elapsedRealtime: Long,
+    val eventElapsedRealtime: Long,
     val uptime: Long,
 )
