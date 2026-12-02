@@ -98,7 +98,7 @@ class WorkScheduler
 
             return WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 USAGE_CHECK_WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
+                ExistingPeriodicWorkPolicy.UPDATE,
                 workRequest,
             )
         }
