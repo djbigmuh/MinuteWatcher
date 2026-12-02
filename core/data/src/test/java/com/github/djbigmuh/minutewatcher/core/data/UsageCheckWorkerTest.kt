@@ -29,6 +29,7 @@ import com.github.djbigmuh.minutewatcher.core.model.TrackingStatus
 import com.github.djbigmuh.minutewatcher.core.model.util.DateUtils
 import com.github.djbigmuh.minutewatcher.core.resources.R
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -529,6 +530,24 @@ class UsageCheckWorkerTest {
 
             assertEquals(ListenableWorker.Result.retry(), result)
             verify(simNotificationFlagsRepository, never()).setNotifiedLowMinutes(identity, false)
+        }
+
+    @Test
+    fun `retry usage check when stale notification flag read hangs`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            whenever(appSettingsRepository.getAppSettings())
+                .thenReturn(flowOf(AppSettings(notifyLowMinutes = false, notifyLowTraffic = true, isLoaded = true)))
+            val identity = "sim_hanging_flag"
+            whenever(simNotificationFlagsRepository.getNotifiedLowMinutes(identity)).thenReturn(
+                kotlinx.coroutines.flow.flow { awaitCancellation() },
+            )
+
+            val snapshot = createUsageSnapshot(minutesUsed = 0, minutesLimit = 0, identity = identity)
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Success(snapshot))
+
+            assertEquals(ListenableWorker.Result.retry(), worker.doWork())
+            verify(simNotificationFlagsRepository, never()).setNotifiedLowMinutes(eq(identity), any())
         }
 
     @Test
