@@ -110,13 +110,20 @@ class CallSessionCleanerTest {
             val subId2 = 2
             whenever(sessionRepository.getActiveCallSubIds()).thenReturn(listOf(subId1, subId2))
             whenever(sessionRepository.getCallStartTime(subId1)).thenAnswer { throw IOException("Read error") }
-            whenever(sessionRepository.getCallStartTime(subId2)).thenReturn(flowOf(60_000_000L))
+            whenever(sessionRepository.getElapsedRealtime(subId1)).thenReturn(flowOf(10_000_000L))
+            whenever(sessionRepository.getCallStartTime(subId2)).thenReturn(flowOf(0L))
             whenever(sessionRepository.getElapsedRealtime(subId2)).thenReturn(flowOf(10_000_000L))
 
-            val cleared = cleaner.clearStaleSessions(context)
+            var threw = false
+            try {
+                cleaner.clearStaleSessions(context)
+            } catch (_: IOException) {
+                threw = true
+            }
 
-            assertEquals(0, cleared)
-            verify(sessionRepository, never()).clearCallSession(any())
+            assertTrue(threw)
+            verify(sessionRepository, never()).clearCallSession(subId1)
+            verify(sessionRepository).clearCallSession(subId2)
         }
 
     @Test
@@ -154,9 +161,14 @@ class CallSessionCleanerTest {
 
             whenever(sessionRepository.clearCallSession(subId1)).thenAnswer { throw IOException("DB error") }
 
-            val cleared = cleaner.clearStaleSessions(context)
+            var threw = false
+            try {
+                cleaner.clearStaleSessions(context)
+            } catch (_: IOException) {
+                threw = true
+            }
 
-            assertEquals(1, cleared)
+            assertTrue(threw)
             verify(sessionRepository).clearCallSession(subId1)
             verify(sessionRepository).clearCallSession(subId2)
             verify(context).updateStatus(
