@@ -61,16 +61,25 @@ class SimLimitsRepositoryImpl
             val maxTrafficMb = Constants.MAX_TRAFFIC_LIMIT_MB
             val safeTraffic = trafficLimitMb.coerceIn(0, maxTrafficMb)
 
-            dataStore.edit {
-                it[DataStoreKeys.monthlyLimitKey(identity)] = safeMinutes
-                it[DataStoreKeys.trafficLimitKey(identity)] = safeTraffic
-                it[DataStoreKeys.rolloverEnabledKey(identity)] = rolloverEnabled
-                it[DataStoreKeys.notifiedLowMinutesKey(identity)] = false
-                it[DataStoreKeys.notifiedLowTrafficKey(identity)] = false
-                it[DataStoreKeys.notifiedExhaustedMinutesKey(identity)] = false
-                it[DataStoreKeys.notifiedExhaustedTrafficKey(identity)] = false
-                it[DataStoreKeys.notifiedCriticalMinutesKey(identity)] = false
-                it[DataStoreKeys.notifiedCriticalTrafficKey(identity)] = false
+            dataStore.edit { prefs ->
+                val previousMinutes = prefs[DataStoreKeys.monthlyLimitKey(identity)] ?: 0
+                val previousTraffic = prefs[DataStoreKeys.trafficLimitKey(identity)] ?: 0
+
+                prefs[DataStoreKeys.monthlyLimitKey(identity)] = safeMinutes
+                prefs[DataStoreKeys.trafficLimitKey(identity)] = safeTraffic
+                prefs[DataStoreKeys.rolloverEnabledKey(identity)] = rolloverEnabled
+
+                if (previousMinutes != safeMinutes) {
+                    prefs[DataStoreKeys.notifiedLowMinutesKey(identity)] = false
+                    prefs[DataStoreKeys.notifiedExhaustedMinutesKey(identity)] = false
+                    prefs[DataStoreKeys.notifiedCriticalMinutesKey(identity)] = false
+                }
+
+                if (previousTraffic != safeTraffic) {
+                    prefs[DataStoreKeys.notifiedLowTrafficKey(identity)] = false
+                    prefs[DataStoreKeys.notifiedExhaustedTrafficKey(identity)] = false
+                    prefs[DataStoreKeys.notifiedCriticalTrafficKey(identity)] = false
+                }
             }
         }
 

@@ -49,6 +49,75 @@ class SimLimitsRepositoryImplTest {
         }
 
     @Test
+    fun `changing minutes limit preserves traffic notification flags`() =
+        runTest {
+            val flagsRepo = SimNotificationFlagsRepositoryImpl(dataStore)
+            val identity = "minutes_only"
+            repository.updateSimLimits(identity, 100, 1024, rolloverEnabled = false)
+            flagsRepo.setNotifiedLowMinutes(identity, true)
+            flagsRepo.setNotifiedLowTraffic(identity, true)
+            flagsRepo.setNotifiedCriticalMinutes(identity, true)
+            flagsRepo.setNotifiedCriticalTraffic(identity, true)
+            flagsRepo.setNotifiedExhaustedMinutes(identity, true)
+            flagsRepo.setNotifiedExhaustedTraffic(identity, true)
+
+            repository.updateSimLimits(identity, 200, 1024, rolloverEnabled = false)
+
+            assertEquals(false, flagsRepo.getNotifiedLowMinutes(identity).first())
+            assertEquals(false, flagsRepo.getNotifiedCriticalMinutes(identity).first())
+            assertEquals(false, flagsRepo.getNotifiedExhaustedMinutes(identity).first())
+            assertEquals(true, flagsRepo.getNotifiedLowTraffic(identity).first())
+            assertEquals(true, flagsRepo.getNotifiedCriticalTraffic(identity).first())
+            assertEquals(true, flagsRepo.getNotifiedExhaustedTraffic(identity).first())
+        }
+
+    @Test
+    fun `changing traffic limit preserves minutes notification flags`() =
+        runTest {
+            val flagsRepo = SimNotificationFlagsRepositoryImpl(dataStore)
+            val identity = "traffic_only"
+            repository.updateSimLimits(identity, 100, 1024, rolloverEnabled = false)
+            flagsRepo.setNotifiedLowMinutes(identity, true)
+            flagsRepo.setNotifiedLowTraffic(identity, true)
+            flagsRepo.setNotifiedCriticalMinutes(identity, true)
+            flagsRepo.setNotifiedCriticalTraffic(identity, true)
+            flagsRepo.setNotifiedExhaustedMinutes(identity, true)
+            flagsRepo.setNotifiedExhaustedTraffic(identity, true)
+
+            repository.updateSimLimits(identity, 100, 2048, rolloverEnabled = false)
+
+            assertEquals(true, flagsRepo.getNotifiedLowMinutes(identity).first())
+            assertEquals(true, flagsRepo.getNotifiedCriticalMinutes(identity).first())
+            assertEquals(true, flagsRepo.getNotifiedExhaustedMinutes(identity).first())
+            assertEquals(false, flagsRepo.getNotifiedLowTraffic(identity).first())
+            assertEquals(false, flagsRepo.getNotifiedCriticalTraffic(identity).first())
+            assertEquals(false, flagsRepo.getNotifiedExhaustedTraffic(identity).first())
+        }
+
+    @Test
+    fun `changing rollover setting preserves all notification flags`() =
+        runTest {
+            val flagsRepo = SimNotificationFlagsRepositoryImpl(dataStore)
+            val identity = "rollover_only"
+            repository.updateSimLimits(identity, 100, 1024, rolloverEnabled = false)
+            flagsRepo.setNotifiedLowMinutes(identity, true)
+            flagsRepo.setNotifiedLowTraffic(identity, true)
+            flagsRepo.setNotifiedCriticalMinutes(identity, true)
+            flagsRepo.setNotifiedCriticalTraffic(identity, true)
+            flagsRepo.setNotifiedExhaustedMinutes(identity, true)
+            flagsRepo.setNotifiedExhaustedTraffic(identity, true)
+
+            repository.updateSimLimits(identity, 100, 1024, rolloverEnabled = true)
+
+            assertEquals(true, flagsRepo.getNotifiedLowMinutes(identity).first())
+            assertEquals(true, flagsRepo.getNotifiedLowTraffic(identity).first())
+            assertEquals(true, flagsRepo.getNotifiedCriticalMinutes(identity).first())
+            assertEquals(true, flagsRepo.getNotifiedCriticalTraffic(identity).first())
+            assertEquals(true, flagsRepo.getNotifiedExhaustedMinutes(identity).first())
+            assertEquals(true, flagsRepo.getNotifiedExhaustedTraffic(identity).first())
+        }
+
+    @Test
     fun `update SIM limits resets notification flags`() =
         runTest {
             val flagsRepo = SimNotificationFlagsRepositoryImpl(dataStore)
