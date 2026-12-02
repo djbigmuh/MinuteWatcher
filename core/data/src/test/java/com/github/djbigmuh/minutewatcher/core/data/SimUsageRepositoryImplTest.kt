@@ -9,6 +9,7 @@ import com.github.djbigmuh.minutewatcher.core.common.util.FixedTimeProvider
 import com.github.djbigmuh.minutewatcher.core.common.util.initTestLogger
 import com.github.djbigmuh.minutewatcher.core.data.di.DataStoreKeys
 import com.github.djbigmuh.minutewatcher.core.model.Constants
+import com.github.djbigmuh.minutewatcher.core.model.util.BillingPeriodCalculator
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -297,6 +298,34 @@ class SimUsageRepositoryImplTest {
         }
 
     @Test
+    fun `delayed auto reset keeps billing boundary so following month is not skipped`() =
+        runTest {
+            val identity = "delayed_reset_sim"
+            val initialReset = 1704067200000L // 2024-01-01 00:00 UTC
+            val delayedReset = 1706875200000L // 2024-02-02 12:00 UTC
+            repository.updateSimStats(identity, minutesUsed = 50, trafficUsedMb = 0f, manualAdjustment = 0)
+
+            assertFalse(repository.resetSimUsageIfDue(identity, autoResetDay = 1, nowMillis = initialReset))
+
+            // The worker can run a day after the billing boundary.
+            assertTrue(repository.resetSimUsageIfDue(identity, autoResetDay = 1, nowMillis = delayedReset))
+            val usageAfterDelayedReset = repository.getSimUsage(identity).first()
+            val expectedBoundary =
+                BillingPeriodCalculator.calculate(1, delayedReset, timeProvider.zoneId()).startDate
+            assertEquals(expectedBoundary, usageAfterDelayedReset.lastResetDate)
+
+            // A check after the next month's boundary must reset again. Storing delayedReset
+            // instead of expectedBoundary would incorrectly skip this entire billing period.
+            val nextPeriodCheck =
+                BillingPeriodCalculator.calculate(1, delayedReset, timeProvider.zoneId()).endDate +
+                    24L * 60L * 60L * 1000L
+            assertTrue(
+                "The next billing period must reset even when the previous reset ran late",
+                repository.resetSimUsageIfDue(identity, autoResetDay = 1, nowMillis = nextPeriodCheck),
+            )
+        }
+
+    @Test
     fun `resetSimUsageIfDue performs reset in next period`() =
         runTest {
             val identity = "test_sim"
@@ -318,7 +347,7 @@ class SimUsageRepositoryImplTest {
             assertEquals(-1L, repository.getLastTotalBytes(identity).first())
 
             val lastReset = usage.lastResetDate
-            assertEquals(nextMonth, lastReset)
+            assertEquals(1706745600000L, lastReset) // 2024-02-01 billing boundary
         }
 
     @Test
