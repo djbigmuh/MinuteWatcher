@@ -906,6 +906,52 @@ class InitialSetupWorkerTest {
         }
 
     @Test
+    fun `doWork rechecks legacy data when old migration flags are already complete`() =
+        runTest {
+            whenever(migrationService.hasLegacyData()).thenReturn(true)
+            whenever(migrationService.hasLegacyData(any())).thenReturn(true)
+
+            val identity = SimIdentity("icc_recovery", 1, 0, IdentitySource.ICCID, isStable = true)
+            val activeSim =
+                ActiveSimInfo(
+                    identity,
+                    0,
+                    1,
+                    "recovery",
+                    "MTS",
+                    "MTS",
+                    isDefaultData = true,
+                    isDefaultVoice = true,
+                )
+            whenever(simIdentityRepository.observeActiveSims()).thenReturn(MutableStateFlow(listOf(activeSim)))
+            whenever(migrationService.migrateLegacyData(any())).thenReturn(
+                IdentityMigrationService.MigrationOutcome(migrated = 1),
+            )
+
+            val result = createWorker().doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(migrationService).migrateLegacyData(activeSim.identity)
+            verify(migrationFlagsRepository, never()).setMigrationV1Completed(completed = true)
+            verify(migrationFlagsRepository, never()).setMigrationIdentityStabilityCompleted(completed = true)
+            verify(migrationService, never()).markSchemaCurrent()
+        }
+
+    @Test
+    fun `doWork clears stale migration completion flags when legacy data exists without phone permission`() =
+        runTest {
+            whenever(permissionManager.hasPhoneStatePermission()).thenReturn(false)
+            whenever(migrationService.hasLegacyData()).thenReturn(true)
+
+            val result = createWorker().doWork()
+
+            assertEquals(ListenableWorker.Result.success(), result)
+            verify(migrationFlagsRepository).setMigrationV1Completed(completed = false)
+            verify(migrationFlagsRepository).setMigrationIdentityStabilityCompleted(completed = false)
+            verify(migrationService, never()).markSchemaCurrent()
+        }
+
+    @Test
     fun `doWork handles non-StateFlow observeActiveSims and completes`() =
         runTest {
             whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(value = true))

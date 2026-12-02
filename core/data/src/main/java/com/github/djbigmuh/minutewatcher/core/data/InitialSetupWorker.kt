@@ -168,7 +168,29 @@ class InitialSetupWorker
             val stabilityCompleted =
                 fetchFlag("stability") { deps.migrationFlagsRepository.isMigrationIdentityStabilityCompleted() }
 
-            if (v1Completed && stabilityCompleted) return MigrationDecision.PROCEED
+            if (v1Completed && stabilityCompleted) {
+                when (deps.migrationService.hasLegacyData()) {
+                    false -> {
+                        // Re-audit installs upgraded from schema 2: earlier workers could mark
+                        // migration complete after only a partial SIM snapshot.
+                        deps.migrationService.markSchemaCurrent()
+                        return MigrationDecision.PROCEED
+                    }
+
+                    null -> {
+                        if (hasMigrationAttemptsRemaining()) return MigrationDecision.RETRY
+                        markMigrationDeferredAfterProbeFailure()
+                        return MigrationDecision.PROCEED
+                    }
+
+                    true -> {
+                        AppLogger.w(
+                            "InitialSetupWorker: legacy data found despite completed migration flags; " +
+                                "rechecking",
+                        )
+                    }
+                }
+            }
 
             return if (!deps.permissionManager.hasPhoneStatePermission()) {
                 handleMigrationWithoutPermission(v1Completed)
@@ -204,6 +226,11 @@ class InitialSetupWorker
                 }
                 deps.migrationFlagsRepository.setMigrationIdentityStabilityCompleted(completed = true)
                 deps.migrationService.markSchemaCurrent()
+            } else {
+                // Old schema-2 builds could have incorrectly marked both flags complete while
+                // legacy data remained. Keep setup pending so discovery can retry once permission returns.
+                deps.migrationFlagsRepository.setMigrationV1Completed(completed = false)
+                deps.migrationFlagsRepository.setMigrationIdentityStabilityCompleted(completed = false)
             }
             return MigrationDecision.PROCEED
         }
@@ -240,9 +267,7 @@ class InitialSetupWorker
                                 "InitialSetupWorker: migration deferred because legacy data exists " +
                                     "but no active SIM target was discovered after maximum attempts",
                             )
-                            deps.migrationFlagsRepository.setMigrationV1Skipped(
-                                MigrationSkipReason.MIGRATION_PARTIAL_FAILURE,
-                            )
+                            leaveMigrationPending(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
                             MigrationDecision.PROCEED
                         }
                     } else {
@@ -263,13 +288,19 @@ class InitialSetupWorker
         private fun hasMigrationAttemptsRemaining(): Boolean = runAttemptCount + 1 < MAX_MIGRATION_ATTEMPTS
 
         private suspend fun markMigrationDeferredAfterProbeFailure() {
+            leaveMigrationPending(MigrationSkipReason.LEGACY_DATA_CHECK_FAILED)
             AppLogger.e(
                 "InitialSetupWorker: legacy data availability could not be determined " +
                     "after $MAX_MIGRATION_ATTEMPTS attempts; migration remains pending for a future setup run",
             )
             // A failed probe is not evidence that no legacy data exists. Keep both
             // completion flags unset so a later setup run can retry the migration.
-            deps.migrationFlagsRepository.setMigrationV1Skipped(MigrationSkipReason.LEGACY_DATA_CHECK_FAILED)
+        }
+
+        private suspend fun leaveMigrationPending(reason: MigrationSkipReason) {
+            deps.migrationFlagsRepository.setMigrationV1Completed(completed = false)
+            deps.migrationFlagsRepository.setMigrationIdentityStabilityCompleted(completed = false)
+            deps.migrationFlagsRepository.setMigrationV1Skipped(reason)
         }
 
         /**
@@ -297,7 +328,7 @@ class InitialSetupWorker
                             "Completion flags are intentionally not set so that " +
                             "migration retries on the next worker run.",
                     )
-                    deps.migrationFlagsRepository.setMigrationV1Skipped(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
+                    leaveMigrationPending(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
                     return MigrationDecision.PROCEED
                 }
 
@@ -312,7 +343,7 @@ class InitialSetupWorker
                             "Migration remains pending for a future setup run.",
                         e,
                     )
-                    deps.migrationFlagsRepository.setMigrationV1Skipped(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
+                    leaveMigrationPending(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
                     MigrationDecision.PROCEED
                 }
             }
@@ -341,9 +372,7 @@ class InitialSetupWorker
                             "InitialSetupWorker: legacy data remains after maximum attempts; " +
                                 "migration stays pending for a later complete SIM snapshot",
                         )
-                        deps.migrationFlagsRepository.setMigrationV1Skipped(
-                            MigrationSkipReason.MIGRATION_PARTIAL_FAILURE,
-                        )
+                        leaveMigrationPending(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
                         MigrationDecision.PROCEED
                     }
                 }
