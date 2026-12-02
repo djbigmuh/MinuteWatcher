@@ -93,6 +93,7 @@ class UsageCheckWorkerModuleTest {
 
         runTest {
             whenever(trafficTracker.updateTrafficUsage()).thenReturn(TrafficUpdateOutcome.Completed)
+            whenever(autoResetUseCase.performAutoReset(shouldNotify = false)).thenReturn(true)
             whenever(usageStateRepository.refresh()).thenReturn(
                 RefreshResult
                     .Success(emptySnapshot),

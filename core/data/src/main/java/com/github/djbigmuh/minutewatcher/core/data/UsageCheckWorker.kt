@@ -119,8 +119,14 @@ class UsageCheckWorker
                 TrafficUpdateOutcome.Completed,
                 TrafficUpdateOutcome.Skipped,
                 -> {
-                    tryPerformAutoReset()
-                    executeRefreshAndProcess()
+                    if (tryPerformAutoReset()) {
+                        executeRefreshAndProcess()
+                    } else {
+                        AppLogger.w(
+                            "UsageCheckWorker: Auto-reset incomplete; skipping stale usage processing and retrying.",
+                        )
+                        Result.retry()
+                    }
                 }
             }
 
@@ -151,18 +157,16 @@ class UsageCheckWorker
             }
         }
 
-        private suspend fun tryPerformAutoReset() {
+        private suspend fun tryPerformAutoReset(): Boolean {
             @Suppress("TooGenericExceptionCaught")
-            try {
-                val allReset = deps.autoResetUseCase.performAutoReset(shouldNotify = false)
-                if (!allReset) {
-                    AppLogger.w("UsageCheckWorker: Auto-reset partially failed, continuing.")
-                }
+            return try {
+                deps.autoResetUseCase.performAutoReset(shouldNotify = false)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Operation must complete without propagating exception for auto reset operation.
-                AppLogger.e("UsageCheckWorker: Auto-reset failed with error, continuing", e)
+                // A failed reset makes the usage snapshot unsafe for threshold notifications.
+                AppLogger.e("UsageCheckWorker: Auto-reset failed with error; usage processing must be retried", e)
+                false
             }
         }
 
