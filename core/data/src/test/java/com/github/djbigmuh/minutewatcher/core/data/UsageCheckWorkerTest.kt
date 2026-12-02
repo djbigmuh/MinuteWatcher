@@ -239,7 +239,7 @@ class UsageCheckWorkerTest {
         runTest(testDispatcher) {
             setupDefaultMocks()
             whenever(autoResetUseCase.performAutoReset(shouldNotify = false))
-                .thenThrow(IOException("Reset persistence failed"))
+                .thenThrow(IllegalStateException("Reset persistence failed"))
 
             val result = worker.doWork()
 
