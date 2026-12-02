@@ -6,12 +6,12 @@ import com.github.djbigmuh.minutewatcher.core.common.util.firstWithTimeout
 import com.github.djbigmuh.minutewatcher.core.domain.CallSessionRepository
 import com.github.djbigmuh.minutewatcher.core.model.Constants
 import com.github.djbigmuh.minutewatcher.core.model.TrackingStatus
+import kotlinx.coroutines.CancellationException
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.CancellationException
 
 @Singleton
 internal class CallSessionCleaner
