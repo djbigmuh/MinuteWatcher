@@ -35,10 +35,19 @@ object SimIdentityUtils {
         mcc: String,
         info: SubscriptionInfo,
     ): List<String> {
-        // Keep the modern string's leading zeroes, but use the legacy accessor if
-        // the platform/carrier returns an empty modern value.
-        val mnc = info.mncStringCompat
-        return if (mnc.isNotEmpty()) listOf("$mcc$mnc") else emptyList()
+        // Keep the modern string's leading zeroes whenever it is available.
+        // The legacy integer accessor loses leading zeroes (for example, MNC "01" becomes 1),
+        // so try both valid MNC widths when it is used as a fallback.
+        val modernMnc = info.mncString?.takeIf { it.isNotBlank() }
+        if (modernMnc != null) return listOf("$mcc$modernMnc")
+
+        val legacyMnc = info.mncStringCompat
+        if (legacyMnc.isEmpty()) return emptyList()
+        return listOf(
+            "$mcc$legacyMnc",
+            "$mcc${legacyMnc.padStart(MNC_LEN_2, '0')}",
+            "$mcc${legacyMnc.padStart(MNC_LEN_3, '0')}",
+        ).distinct()
     }
 
     private fun mccMncLegacy(
