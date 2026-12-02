@@ -40,9 +40,8 @@ internal class CallSessionCleaner
                     ),
                 )
                 throw e
-            } finally {
-                attributionResolver.clearFailures(subId)
             }
+            attributionResolver.clearFailures(subId)
         }
 
         suspend fun clearAllSessions() {
