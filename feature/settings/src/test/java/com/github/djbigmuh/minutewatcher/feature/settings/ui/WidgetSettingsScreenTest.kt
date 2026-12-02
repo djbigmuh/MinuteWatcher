@@ -140,26 +140,24 @@ class WidgetSettingsScreenTest {
     @Test
     fun `swipe back hint remains visible in loading error and loaded settings states`() {
         val hintTag = "widget_settings_swipe_hint_indicator"
+        val stateFlow = MutableStateFlow(WidgetSettingsUiState())
+        whenever(viewModel.state).doReturn(stateFlow)
 
-        // Loading state
-        whenever(viewModel.state).doReturn(MutableStateFlow(WidgetSettingsUiState()))
         composeTestRule.setContent {
             WidgetSettingsScreen(viewModel = viewModel, onBack = {})
         }
+
+        // Loading state
         composeTestRule.onNodeWithTag(hintTag).assertIsDisplayed()
 
         // Error state
-        whenever(viewModel.state).doReturn(MutableStateFlow(WidgetSettingsUiState(isLoadError = true)))
-        composeTestRule.setContent {
-            WidgetSettingsScreen(viewModel = viewModel, onBack = {})
-        }
+        stateFlow.value = WidgetSettingsUiState(isLoadError = true)
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag(hintTag).assertIsDisplayed()
 
         // Loaded settings state
-        whenever(viewModel.state).doReturn(MutableStateFlow(WidgetSettingsUiState(settings = testSettings)))
-        composeTestRule.setContent {
-            WidgetSettingsScreen(viewModel = viewModel, onBack = {})
-        }
+        stateFlow.value = WidgetSettingsUiState(settings = testSettings)
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag(hintTag).assertIsDisplayed()
     }
 
