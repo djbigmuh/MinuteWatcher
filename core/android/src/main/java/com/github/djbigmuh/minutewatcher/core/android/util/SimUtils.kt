@@ -36,6 +36,9 @@ object SimUtils {
         if (OperatorResolver.isValidSpecificName(trimmed)) {
             return trimmed
         }
+        if (OperatorResolver.isGenericPlaceholderName(trimmed)) {
+            return genericOperatorName(localizedContext, slot)
+        }
         return try {
             val resId = OperatorResolver.getOperatorResourceId(operatorName)
             when {
