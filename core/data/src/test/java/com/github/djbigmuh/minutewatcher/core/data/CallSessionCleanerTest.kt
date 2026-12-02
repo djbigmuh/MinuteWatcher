@@ -149,6 +149,30 @@ class CallSessionCleanerTest {
         }
 
     @Test
+    fun `exception reading active sessions throws and updates status with DATABASE_ERROR`() =
+        runTest {
+            whenever(sessionRepository.getActiveCallSubIds()).thenAnswer { throw IOException("DB error") }
+
+            var threw = false
+            try {
+                cleaner.clearStaleSessions(context)
+            } catch (_: IOException) {
+                threw = true
+            }
+
+            assertTrue(threw)
+            verify(context).updateStatus(
+                eq(
+                    TrackingStatus.Error(
+                        TrackingStatus.ErrorType.DATABASE_ERROR,
+                        "Failed to read active call sessions: DB error",
+                    ),
+                ),
+                eq(true),
+            )
+        }
+
+    @Test
     fun `error clearing one session updates status with DATABASE_ERROR and continues others`() =
         runTest {
             val subId1 = 1
