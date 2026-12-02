@@ -100,6 +100,19 @@ class TrafficBaselineManager
                 }
             }
 
+        /**
+         * Resets the byte baseline for the given SIM identity.
+         *
+         * If [incrementRetryOnFailure] is enabled, every failed reset, including a
+         * [SecurityException] caused by revoked Usage Access, persists a retry marker.
+         * This prevents a later permission grant from reusing a stale baseline after
+         * the default data SIM has changed.
+         *
+         * @param identity Stable SIM identity.
+         * @param updateStatus Receives the result of the reset attempt.
+         * @param incrementRetryOnFailure Whether to persist a retry marker on failure.
+         * @param onSuccess Callback invoked after a successful baseline reset.
+         */
         suspend fun resetBaseline(
             identity: String,
             updateStatus: (TrackingStatus) -> Unit,
