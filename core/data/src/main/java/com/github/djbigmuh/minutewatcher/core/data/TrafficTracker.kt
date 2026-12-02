@@ -1113,25 +1113,17 @@ class TrafficTracker
             force: Boolean,
         ): TrafficUpdateOutcome =
             if (currentRetryCount != null) {
-                if (currentRetryCount >= TrafficBaselineManager.MAX_BASELINE_RETRIES) {
-                    baselineManager.removeRetry(targetIdentity)
-                    updateStatusOnError(
-                        startElapsed,
-                        "Baseline reset failed for $targetIdentity after all retries",
-                        type = TrackingStatus.ErrorType.DATABASE_ERROR,
-                    )
-                    TrafficUpdateOutcome.Failed(TrackingStatus.ErrorType.DATABASE_ERROR, null)
-                } else {
-                    handleRetryAction(
-                        startElapsed,
-                        target,
-                        targetIdentity,
-                        currentRetryCount,
-                        statsResult,
-                        expectedLastResetDate,
-                        force,
-                    )
-                }
+                // Retry exhaustion escalates status but must not discard the marker:
+                // a later successful NetworkStats read must still re-anchor the baseline.
+                handleRetryAction(
+                    startElapsed,
+                    target,
+                    targetIdentity,
+                    currentRetryCount,
+                    statsResult,
+                    expectedLastResetDate,
+                    force,
+                )
             } else {
                 executeUpdateAndBaseline(
                     startElapsed,
@@ -1303,12 +1295,17 @@ class TrafficTracker
             currentPending: Int,
             statsResult: StatsResult,
         ): TrafficUpdateOutcome {
-            val nextRetry = currentPending + 1
+            val nextRetry = (currentPending + 1).coerceAtMost(TrafficBaselineManager.MAX_BASELINE_RETRIES)
             return if (nextRetry >= TrafficBaselineManager.MAX_BASELINE_RETRIES) {
-                baselineManager.removeRetry(targetIdentity)
+                // Keep the pending marker even after escalating the error. If statistics
+                // become available later, handleSuccessRetryAction must still establish a
+                // fresh baseline before normal delta accounting resumes.
+                if (currentPending < TrafficBaselineManager.MAX_BASELINE_RETRIES) {
+                    baselineManager.setRetryCount(targetIdentity, nextRetry)
+                }
                 updateStatusOnError(
                     startElapsed,
-                    "Baseline reset failed for $targetIdentity after all retries",
+                    "Baseline reset remains pending for $targetIdentity after retry escalation",
                     type = TrackingStatus.ErrorType.DATABASE_ERROR,
                 )
                 TrafficUpdateOutcome.Failed(TrackingStatus.ErrorType.DATABASE_ERROR, null)
