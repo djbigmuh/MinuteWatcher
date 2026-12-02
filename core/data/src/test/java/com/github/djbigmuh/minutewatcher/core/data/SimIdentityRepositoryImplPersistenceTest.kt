@@ -1,4 +1,4 @@
-﻿package com.github.djbigmuh.minutewatcher.core.data
+package com.github.djbigmuh.minutewatcher.core.data
 
 import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.Preferences
 import com.github.djbigmuh.minutewatcher.core.common.testing.MainDispatcherRule
 import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
 import com.github.djbigmuh.minutewatcher.core.common.util.TimeProvider
+import com.github.djbigmuh.minutewatcher.core.data.testing.createSimDiscoveryDependencies
 import com.github.djbigmuh.minutewatcher.core.data.di.DataStoreKeys
 import com.github.djbigmuh.minutewatcher.core.domain.AppSettingsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.PermissionStateNotifier
@@ -125,11 +126,12 @@ class SimIdentityRepositoryImplPersistenceTest {
                 }
 
             val discoveryDeps =
-                SimDiscoveryDependencies(
+                createSimDiscoveryDependencies(
                     context = mock(),
                     subscriptionManager = mock(),
                     permissionManager = permissionManager,
                     permissionStateNotifier = permissionStateNotifier,
+                    mainDispatcher = mainDispatcherRule.testDispatcher,
                 )
 
             val mockSimProvider =
