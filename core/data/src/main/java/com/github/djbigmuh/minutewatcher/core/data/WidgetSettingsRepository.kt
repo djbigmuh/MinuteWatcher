@@ -86,6 +86,16 @@ class WidgetSettingsRepository
                     )
                 }
 
+                // Permission may be revoked between the initial check and SIM discovery.
+                if (permissionManager.isTelephonySupported() && !permissionManager.hasPhoneStatePermission()) {
+                    AppLogger.w("WidgetSettingsRepository: READ_PHONE_STATE permission was revoked during SIM loading")
+                    return@coroutineScope getFallbackWidgetSettings(
+                        settings,
+                        settingsLoadFailed = false,
+                        simListLoadFailed = true,
+                    )
+                }
+
                 val simStates =
                     loadSimStatesInternal(activeSims)
                         ?: return@coroutineScope getFallbackWidgetSettings(
