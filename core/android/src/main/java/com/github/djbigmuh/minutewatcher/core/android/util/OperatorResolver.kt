@@ -215,7 +215,7 @@ object OperatorResolver {
 
     /**
      * Selects the best raw operator name candidate from display name and carrier name.
-     * Prioritizes valid specific names over generic placeholder strings (such as "SIM 1", "SIM 2").
+     * Prioritizes valid specific names over generic placeholders (such as "SIM 1", "Operator 2", or "Оператор 1").
      */
     fun selectOperatorNameCandidate(
         displayName: String,
@@ -236,7 +236,7 @@ object OperatorResolver {
      *
      * **Validity:** a name is considered invalid if it is null or an empty string
      * (as determined by [SimUtils.isInactiveSim]), or if it matches
-     * the generic "SIM N" pattern.
+     * generic "SIM N" and "Operator N" placeholder patterns.
      *
      * @param name Operator name to check.
      * @return True if the name is specific and can be used as is.
