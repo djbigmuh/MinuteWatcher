@@ -122,7 +122,9 @@ class UsageCheckWorker
                     if (tryPerformAutoReset()) {
                         executeRefreshAndProcess()
                     } else {
-                        AppLogger.w("UsageCheckWorker: Auto-reset incomplete; skipping stale usage processing and retrying.")
+                        AppLogger.w(
+                            "UsageCheckWorker: Auto-reset incomplete; skipping stale usage processing and retrying.",
+                        )
                         Result.retry()
                     }
                 }
