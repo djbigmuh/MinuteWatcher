@@ -13,9 +13,11 @@ import com.github.djbigmuh.minutewatcher.core.model.IdentitySource
 import com.github.djbigmuh.minutewatcher.core.model.SimIdentity
 import com.github.djbigmuh.minutewatcher.core.model.SimSettingsState
 import com.github.djbigmuh.minutewatcher.core.model.WidgetSettingsState
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -159,8 +161,8 @@ class WidgetSettingsRepositoryTest {
             )
 
             val activeSims = createMockActiveSims()
-            val resultDeferred = kotlinx.coroutines.async { repository.load() }
-            kotlinx.coroutines.test.runCurrent()
+            val resultDeferred = async { repository.load() }
+            runCurrent()
             assertFalse("Settings load must wait for initial SIM discovery", resultDeferred.isCompleted)
 
             activeSimsFlow.value = activeSims
@@ -172,7 +174,7 @@ class WidgetSettingsRepositoryTest {
     fun `load correctly populates assistant access enabled from app settings`() =
         runTest {
             val activeSims = createMockActiveSims()
-            whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(activeSims))
+            whenever(simIdentityRepository.observeResolvedActiveSims()).thenReturn(MutableStateFlow(activeSims))
 
             val simSettings = SimSettingsState(showSim = true)
             whenever(simWidgetVisibilityRepository.getSimSettingsBatch(any())).thenReturn(
