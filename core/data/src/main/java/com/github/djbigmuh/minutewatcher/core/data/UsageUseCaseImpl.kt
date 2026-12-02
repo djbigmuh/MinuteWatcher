@@ -123,14 +123,26 @@ class UsageUseCaseImpl
                     simUsageRepository.getSimUsage(identity).firstWithTimeout()
                         ?: throw IOException("Timeout reading current usage for $identity")
 
-                val safeRemaining = remainingMinutes.coerceIn(0, if (limit > 0) limit else Constants.MAX_MINUTES_LIMIT)
-                val newUsed = if (limit > 0) (limit - safeRemaining).coerceIn(0, limit) else usage.minutesUsed
+                val safeUsed = usage.minutesUsed.coerceIn(0, Constants.MAX_MINUTES_LIMIT)
+                val safeRemaining =
+                    if (limit > 0) {
+                        remainingMinutes.coerceIn(0, limit)
+                    } else {
+                        remainingMinutes.coerceIn(0, Constants.MAX_MINUTES_LIMIT - safeUsed)
+                    }
+                val newUsed = if (limit > 0) (limit - safeRemaining).coerceIn(0, limit) else safeUsed
+                val newAdjustment =
+                    if (limit > 0 || usage.manualAdjustment == 0) {
+                        0
+                    } else {
+                        safeUsed + safeRemaining
+                    }
 
                 simUsageAdjustmentRepository.updateSimStats(
                     identity = identity,
                     minutesUsed = newUsed,
                     trafficUsedMb = usage.trafficUsedMb,
-                    manualAdjustment = 0,
+                    manualAdjustment = newAdjustment,
                 )
             }
         }
@@ -167,22 +179,37 @@ class UsageUseCaseImpl
                         ?: throw IOException("Timeout reading current traffic usage for $identity")
 
                 val limitGb = UnitConversionUtils.mbToGb(limitMb.toFloat())
-                val maxGb = if (limitGb > 0f) limitGb else Constants.MAX_TRAFFIC_LIMIT_GB
-                val safeRemainingGb = remainingGb.coerceIn(0f, maxGb)
+                val usedGb = UnitConversionUtils.mbToGb(usage.trafficUsedMb)
+                val hasAdjustmentOnlyLimit = limitGb <= 0f && usage.trafficAdjustmentGb != 0f
+                val maxRemainingGb =
+                    if (limitGb > 0f) {
+                        limitGb
+                    } else if (hasAdjustmentOnlyLimit) {
+                        (Constants.MAX_TRAFFIC_LIMIT_GB - usedGb).coerceAtLeast(0f)
+                    } else {
+                        Constants.MAX_TRAFFIC_LIMIT_GB
+                    }
+                val safeRemainingGb = remainingGb.coerceIn(0f, maxRemainingGb)
                 val newUsedMb =
                     if (limitGb > 0f) {
                         ((limitGb - safeRemainingGb) * Constants.MB_PER_GB).coerceIn(0f, limitMb.toFloat())
                     } else {
                         usage.trafficUsedMb
                     }
+                val newTrafficAdjustmentGb =
+                    if (limitGb > 0f || !hasAdjustmentOnlyLimit) {
+                        0f
+                    } else {
+                        (usedGb + safeRemainingGb).coerceIn(0f, Constants.MAX_TRAFFIC_LIMIT_GB)
+                    }
 
                 simUsageAdjustmentRepository.updateSimStats(
                     identity = identity,
                     minutesUsed = usage.minutesUsed,
                     trafficUsedMb = newUsedMb,
-                    manualAdjustment = 0,
+                    manualAdjustment = usage.manualAdjustment,
                 )
-                simUsageAdjustmentRepository.setTrafficAdjustment(identity, 0f)
+                simUsageAdjustmentRepository.setTrafficAdjustment(identity, newTrafficAdjustmentGb)
             }
         }
 
