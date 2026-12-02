@@ -163,6 +163,7 @@ class CallSessionCleanerTest {
                 any(),
             )
         }
+
     @Test
     fun `failed counter cleanup preserves attribution failure count`() =
         runTest {
@@ -196,5 +197,4 @@ class CallSessionCleanerTest {
             verify(sessionRepository).clearCallSession(subId)
             verify(attributionResolver).clearFailures(subId)
         }
-
 }
