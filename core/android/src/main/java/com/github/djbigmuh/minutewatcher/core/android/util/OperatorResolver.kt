@@ -46,7 +46,7 @@ object OperatorResolver {
     private const val MAX_DB_LOAD_ATTEMPTS = 3
 
     private val genericSimRegex =
-        Regex("""^(sim|сим|card|карта)([-_\s]+(card|карта))?[-_\s]*\d*$""", RegexOption.IGNORE_CASE)
+        Regex("""^(sim|сим|card|карта|operator|оператор)([-_\s]+(card|карта))?[-_\s]*\d*$""", RegexOption.IGNORE_CASE)
 
     private val tokenSplitWithDashRegex = Regex("[^a-z0-9&\u0400-\u04FF-]+")
     private val tokenSplitWithoutDashRegex = Regex("[^a-z0-9&\u0400-\u04FF]+")
