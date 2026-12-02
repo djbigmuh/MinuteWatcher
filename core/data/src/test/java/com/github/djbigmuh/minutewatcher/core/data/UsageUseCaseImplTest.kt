@@ -211,5 +211,4 @@ class UsageUseCaseImplTest {
 
             assertTrue(result.exceptionOrNull() is IOException)
         }
-
 }
