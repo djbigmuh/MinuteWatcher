@@ -84,7 +84,7 @@ class SimIdentityUtilsTest {
         whenever(info.mncString).thenReturn("")
         setLegacyMccMnc(info, 250, 1)
 
-        assertEquals(listOf("2501"), SimIdentityUtils.mccMncCandidates(info))
+        assertEquals(listOf("2501", "25001", "250001"), SimIdentityUtils.mccMncCandidates(info))
     }
 
     @Test
