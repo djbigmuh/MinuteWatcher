@@ -104,6 +104,7 @@ class UsageCheckWorkerTest {
                         },
                     ).build()
             whenever(trafficTracker.status).thenReturn(MutableStateFlow(TrackingStatus.Active))
+            whenever(autoResetUseCase.performAutoReset(shouldNotify = false)).thenReturn(true)
             org.mockito.Mockito
                 .lenient()
                 .whenever(
@@ -218,6 +219,33 @@ class UsageCheckWorkerTest {
             whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Timeout(emptySnapshot))
             val result = worker.doWork()
             assertEquals(ListenableWorker.Result.retry(), result)
+        }
+
+    @Test
+    fun `auto reset partial failure retries without refreshing or notifying from stale usage`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            whenever(autoResetUseCase.performAutoReset(shouldNotify = false)).thenReturn(false)
+
+            val result = worker.doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(usageStateRepository, never()).refresh()
+            verify(notificationHelper, never()).sendUsageNotification(any(), any(), any(), any())
+        }
+
+    @Test
+    fun `auto reset exception retries without refreshing or notifying from stale usage`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            whenever(autoResetUseCase.performAutoReset(shouldNotify = false))
+                .thenThrow(IOException("Reset persistence failed"))
+
+            val result = worker.doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(usageStateRepository, never()).refresh()
+            verify(notificationHelper, never()).sendUsageNotification(any(), any(), any(), any())
         }
 
     @Test
