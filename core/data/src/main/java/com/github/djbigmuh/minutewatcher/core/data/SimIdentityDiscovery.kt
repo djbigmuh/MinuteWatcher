@@ -51,8 +51,8 @@ class SimIdentityDiscovery
                     return@callbackFlow
                 }
 
-                // Instantiate the listener on Main thread immediately to guarantee access to Main Looper
-                // and prevent "Can't create handler inside thread" exception on Android 11 (API 30).
+                // Instantiate the listener on Main immediately to guarantee Main Looper access and
+                // prevent "Can't create handler inside thread" on Android 11 (API 30).
                 // All listener creation, registration, and permission observation are confined
                 // to mainDispatcher to guarantee access to the Main Looper.
                 // On Android 11 (API 30), OnSubscriptionsChangedListener constructor requires a Looper.
