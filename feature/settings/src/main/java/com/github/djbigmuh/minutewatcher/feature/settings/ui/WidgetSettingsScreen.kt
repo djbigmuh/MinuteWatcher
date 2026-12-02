@@ -117,7 +117,6 @@ fun WidgetSettingsScreen(
     )
 }
 
-@Composable
 /**
  * Displays widget settings and keeps the swipe-back affordance visible in every screen state.
  *
@@ -130,13 +129,14 @@ fun WidgetSettingsScreen(
  * @param saveResult Latest save result to present to the user.
  * @param aodSummaryAvailable Whether the device supports the AOD summary option.
  * @param aodSummaryHasContent Whether the current settings contain AOD summary content.
- * @param onRetry Retries loading after an error.
+ * @param onRetryLoad Retries loading after an error.
  * @param onConsumeSaveResult Consumes the current save result after presentation.
  * @param onUpdateSettings Applies a transformation to widget settings.
  * @param onUpdateSimSettings Applies a transformation to one SIM's settings.
  * @param onBack Navigates back when the user taps back or swipes.
  * @param onRequestNotificationPermission Requests notification permission when needed.
  */
+@Composable
 fun WidgetSettingsScreenBody(
     isLoadError: Boolean,
     settings: WidgetSettingsState?,
