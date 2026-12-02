@@ -34,27 +34,29 @@ object SnapshotUtils {
             snapshot.simSnapshots
                 .sortedBy { it.slot }
                 .map { sim ->
-                    sim.slot to (
-                        sim.autoResetDay to
-                            sim.entities.values
-                                .sortedBy { it.packageType }
-                                .map { entity ->
-                                    // Exclude lastUpdateTime for hash stability
-                                    listOf(
-                                        entity.id,
-                                        entity.simSlot,
-                                        entity.operatorName,
-                                        sim.brandKey,
-                                        entity.packageType,
-                                        entity.limit,
-                                        entity.used,
-                                        entity.remaining,
-                                        entity.unit,
-                                        entity.periodStart,
-                                        entity.periodEnd,
-                                        entity.sourceType,
-                                    )
-                                }
+                    listOf(
+                        sim.slot,
+                        sim.operatorName,
+                        sim.brandKey,
+                        sim.autoResetDay,
+                        sim.entities.values
+                            .sortedBy { it.packageType }
+                            .map { entity ->
+                                // Exclude lastUpdateTime for hash stability
+                                listOf(
+                                    entity.id,
+                                    entity.simSlot,
+                                    entity.operatorName,
+                                    entity.packageType,
+                                    entity.limit,
+                                    entity.used,
+                                    entity.remaining,
+                                    entity.unit,
+                                    entity.periodStart,
+                                    entity.periodEnd,
+                                    entity.sourceType,
+                                )
+                            },
                     )
                 }
 
