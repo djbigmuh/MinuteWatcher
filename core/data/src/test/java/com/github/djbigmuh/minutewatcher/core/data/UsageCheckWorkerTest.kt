@@ -278,22 +278,52 @@ class UsageCheckWorkerTest {
                 )
             whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Success(snapshot))
 
-            val validNowMs = 1_700_000_000_000L
-            val expectedDaysRemaining =
-                DateUtils.getDaysRemainingInMonth(
-                    1,
-                    validNowMs,
-                    timeProvider.zoneId(),
+            val expectedMessage =
+                context.getString(
+                    R.string.notification_minutes_body_no_period,
+                    context.getString(R.string.usage_level_low),
+                    FormatUtils.formatMinutesPlural(context, 15),
+                    15,
                 )
-            val expectedDaysText = FormatUtils.formatDaysPlural(context, expectedDaysRemaining)
 
             worker.doWork()
 
             verify(notificationHelper).sendUsageNotification(
                 title = any(),
-                message = argThat { !contains(expectedDaysText) },
+                message = eq(expectedMessage),
                 simSlot = eq(0),
                 type = eq(UsageNotificationType.MINUTES),
+            )
+        }
+
+    @Test
+    fun `traffic notification omits reset countdown when system clock is unsynchronized`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            whenever(timeProvider.now()).thenReturn(1_000L)
+            val snapshot =
+                createTrafficSnapshot(
+                    used = 850L * 1024 * 1024,
+                    remaining = 150L * 1024 * 1024,
+                    autoReset = true,
+                )
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Success(snapshot))
+
+            val expectedMessage =
+                context.getString(
+                    R.string.notification_traffic_body_no_period,
+                    context.getString(R.string.usage_level_low),
+                    150L * 1024 * 1024 / Constants.BYTES_PER_GB.toFloat(),
+                    15,
+                )
+
+            worker.doWork()
+
+            verify(notificationHelper).sendUsageNotification(
+                title = any(),
+                message = eq(expectedMessage),
+                simSlot = eq(0),
+                type = eq(UsageNotificationType.TRAFFIC),
             )
         }
 
