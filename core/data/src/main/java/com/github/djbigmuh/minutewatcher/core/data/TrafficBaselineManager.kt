@@ -175,9 +175,7 @@ class TrafficBaselineManager
             } catch (e: Exception) {
                 AppLogger.e("Error in resetBaseline", e)
                 updateStatus(TrackingStatus.Error(TrackingStatus.ErrorType.UNKNOWN, e.message))
-                if (incrementRetryOnFailure) {
-                    incrementRetryCount(identity)
-                }
+                persistRetryIfRequested(identity, incrementRetryOnFailure)
             }
         }
 
