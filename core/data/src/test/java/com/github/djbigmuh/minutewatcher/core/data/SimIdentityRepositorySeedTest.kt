@@ -82,7 +82,7 @@ class SimIdentityRepositorySeedTest {
                 subscriptionManager = subscriptionManager,
                 permissionManager = permissionManager,
                 permissionStateNotifier = permissionStateNotifier,
-            mainDispatcher = mainDispatcherRule.testDispatcher,
+            
             )
     }
 
