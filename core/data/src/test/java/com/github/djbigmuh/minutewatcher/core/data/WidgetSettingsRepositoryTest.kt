@@ -1,6 +1,7 @@
 ﻿package com.github.djbigmuh.minutewatcher.core.data
 
 import com.github.djbigmuh.minutewatcher.core.common.util.initTestLogger
+import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
 import com.github.djbigmuh.minutewatcher.core.domain.AppFunctionAvailability
 import com.github.djbigmuh.minutewatcher.core.domain.AppSettingsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.SeedUnavailableException
@@ -33,18 +34,21 @@ class WidgetSettingsRepositoryTest {
     private val simIdentityRepository: SimIdentityRepository = mock()
     private val simWidgetVisibilityRepository: SimWidgetVisibilityRepository = mock()
     private val appFunctionAvailability: AppFunctionAvailability = mock()
+    private val permissionManager: PermissionManager = mock()
 
     private lateinit var repository: WidgetSettingsRepository
 
     @Before
     fun setup() {
         initTestLogger()
+        whenever(permissionManager.hasPhoneStatePermission()).thenReturn(true)
         repository =
             WidgetSettingsRepository(
                 appSettingsRepository = appSettingsRepository,
                 simIdentityRepository = simIdentityRepository,
                 simWidgetVisibilityRepository = simWidgetVisibilityRepository,
                 appFunctionAvailability = appFunctionAvailability,
+                permissionManager = permissionManager,
             )
     }
 
@@ -96,6 +100,20 @@ class WidgetSettingsRepositoryTest {
             assertNotNull(result)
             assertFalse(result.simListLoadFailed)
             assertEquals(0, result.simStates.size)
+        }
+
+    @Test
+    fun `load marks SIM list unavailable when phone state permission is missing`() =
+        runTest {
+            whenever(permissionManager.hasPhoneStatePermission()).thenReturn(false)
+            whenever(appSettingsRepository.getAppSettings()).thenReturn(flowOf(AppSettings(isLoaded = true)))
+
+            val result = repository.load()
+
+            assertFalse(result.settingsLoadFailed)
+            assertTrue(result.simListLoadFailed)
+            assertEquals(0, result.simStates.size)
+            verify(simIdentityRepository, never()).observeActiveSims()
         }
 
     @Test
