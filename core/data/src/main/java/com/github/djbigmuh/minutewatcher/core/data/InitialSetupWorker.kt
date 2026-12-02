@@ -256,7 +256,7 @@ class InitialSetupWorker
                     }
                 }
 
-                else -> performActualMigration(activeSims)
+                else -> performActualMigration(activeSims, activeIdentities)
             }
         }
 
@@ -277,7 +277,10 @@ class InitialSetupWorker
          * On partial failure, completion flags are intentionally not set so that
          * migration retries on the next worker run.
          */
-        private suspend fun performActualMigration(activeSims: List<ActiveSimInfo>): MigrationDecision =
+        private suspend fun performActualMigration(
+            activeSims: List<ActiveSimInfo>,
+            activeIdentities: Set<String>,
+        ): MigrationDecision =
             try {
                 var totalFailures = 0
                 activeSims.forEach { info ->
@@ -298,10 +301,7 @@ class InitialSetupWorker
                     return MigrationDecision.PROCEED
                 }
 
-                deps.migrationFlagsRepository.setMigrationV1Completed(completed = true)
-                deps.migrationFlagsRepository.setMigrationIdentityStabilityCompleted(completed = true)
-                deps.migrationService.markSchemaCurrent()
-                MigrationDecision.PROCEED
+                verifyNoLegacyDataRemains(activeIdentities)
             } catch (e: IOException) {
                 if (hasMigrationAttemptsRemaining()) {
                     AppLogger.w("InitialSetupWorker: Actual migration failed due to IO error, retrying", e)
@@ -314,6 +314,47 @@ class InitialSetupWorker
                     )
                     deps.migrationFlagsRepository.setMigrationV1Skipped(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
                     MigrationDecision.PROCEED
+                }
+            }
+
+        /**
+         * Marks migration complete only after a post-migration probe confirms no legacy keys remain.
+         * A partial SIM snapshot must not make data belonging to an undiscovered SIM unreachable.
+         */
+        private suspend fun verifyNoLegacyDataRemains(activeIdentities: Set<String>): MigrationDecision =
+            when (deps.migrationService.hasLegacyData(activeIdentities)) {
+                false -> {
+                    deps.migrationFlagsRepository.setMigrationV1Completed(completed = true)
+                    deps.migrationFlagsRepository.setMigrationIdentityStabilityCompleted(completed = true)
+                    deps.migrationService.markSchemaCurrent()
+                    MigrationDecision.PROCEED
+                }
+
+                true -> {
+                    if (hasMigrationAttemptsRemaining()) {
+                        AppLogger.w(
+                            "InitialSetupWorker: legacy data remains after migrating the discovered SIMs; retrying",
+                        )
+                        MigrationDecision.RETRY
+                    } else {
+                        AppLogger.e(
+                            "InitialSetupWorker: legacy data remains after maximum attempts; " +
+                                "migration stays pending for a later complete SIM snapshot",
+                        )
+                        deps.migrationFlagsRepository.setMigrationV1Skipped(
+                            MigrationSkipReason.MIGRATION_PARTIAL_FAILURE,
+                        )
+                        MigrationDecision.PROCEED
+                    }
+                }
+
+                null -> {
+                    if (hasMigrationAttemptsRemaining()) {
+                        MigrationDecision.RETRY
+                    } else {
+                        markMigrationDeferredAfterProbeFailure()
+                        MigrationDecision.PROCEED
+                    }
                 }
             }
 
