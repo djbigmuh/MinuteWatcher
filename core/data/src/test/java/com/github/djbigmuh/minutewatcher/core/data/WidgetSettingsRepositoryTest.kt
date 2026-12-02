@@ -119,6 +119,19 @@ class WidgetSettingsRepositoryTest {
         }
 
     @Test
+    fun `load marks SIM list unavailable when permission is revoked during discovery`() =
+        runTest {
+            whenever(permissionManager.isTelephonySupported()).thenReturn(true)
+            whenever(permissionManager.hasPhoneStatePermission()).thenReturn(true, false)
+            whenever(appSettingsRepository.getAppSettings()).thenReturn(flowOf(AppSettings(isLoaded = true)))
+            whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(emptyList()))
+
+            val result = repository.load()
+
+            assertTrue(result.simListLoadFailed)
+        }
+
+    @Test
     fun `load treats empty SIM list as valid when telephony is unsupported`() =
         runTest {
             whenever(permissionManager.isTelephonySupported()).thenReturn(false)
