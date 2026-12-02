@@ -200,11 +200,12 @@ class SimIdentityRepositoryImplPersistenceTest {
             val subscriptionManager = mock<SubscriptionManager>()
 
             val discoveryDeps =
-                SimDiscoveryDependencies(
+                createSimDiscoveryDependencies(
                     context = mock(),
                     subscriptionManager = subscriptionManager,
                     permissionManager = permissionManager,
                     permissionStateNotifier = permissionStateNotifier,
+                    mainDispatcher = mainDispatcherRule.testDispatcher,
                 )
 
             val mockSimProvider =
