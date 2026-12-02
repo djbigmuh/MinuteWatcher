@@ -304,12 +304,8 @@ internal class CallEndHandler
             }
             val startTime = data.startTimeResult.getOrThrow()
             if (startTime <= 0L) {
-                if (startTime < 0L) {
-                    AppLogger.w("CallTracker: incomplete session with non-positive startTime for subId $subId")
-                    sessionCleaner.cleanupCounters(subId, context)
-                } else {
-                    AppLogger.d("CallTracker: received IDLE for subId $subId but no session was active")
-                }
+                AppLogger.w("CallTracker: incomplete session with non-positive startTime for subId $subId")
+                sessionCleaner.cleanupCounters(subId, context)
                 return true
             }
             if (data.savedElapsedRealtimeResult.isFailure) {
