@@ -287,6 +287,8 @@ class InitialSetupWorker
         private fun hasMigrationAttemptsRemaining(): Boolean = runAttemptCount + 1 < MAX_MIGRATION_ATTEMPTS
 
         private suspend fun markMigrationDeferredAfterProbeFailure() {
+            deps.migrationFlagsRepository.setMigrationV1Completed(completed = false)
+            deps.migrationFlagsRepository.setMigrationIdentityStabilityCompleted(completed = false)
             AppLogger.e(
                 "InitialSetupWorker: legacy data availability could not be determined " +
                     "after $MAX_MIGRATION_ATTEMPTS attempts; migration remains pending for a future setup run",
