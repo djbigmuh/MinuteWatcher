@@ -189,7 +189,6 @@ class CallStartHandlerTest {
             verify(sessionCleaner, org.mockito.kotlin.never()).cleanupCounters(eq(1), eq(context))
         }
 
-
     @Test
     fun `executeCallStart replaces session with missing elapsedRealtime`() =
         runTest {
