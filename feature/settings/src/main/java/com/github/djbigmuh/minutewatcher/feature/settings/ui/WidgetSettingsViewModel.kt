@@ -409,7 +409,10 @@ class WidgetSettingsViewModel
             }
         }
 
-        private suspend fun executeSave(state: WidgetSettingsState): SaveResult {
+        private suspend fun executeSave(
+            state: WidgetSettingsState,
+            nonCancellable: Boolean = true,
+        ): SaveResult {
             val validatedState = WidgetSettingsState.validate(state)
             val isPartial = validatedState.simListLoadFailed
             if (isPartial) {
@@ -420,16 +423,19 @@ class WidgetSettingsViewModel
             }
 
             val timeout = Constants.Flow.LONG_TIMEOUT_MS.milliseconds
-            val result =
-                withContext(NonCancellable) {
-                    withTimeoutOrNull(timeout) {
-                        saver.save(validatedState, skipSimSettings = isPartial)
-                    }
+            val saveOperation: suspend () -> SaveResult = {
+                withTimeoutOrNull(timeout) {
+                    saver.save(validatedState, skipSimSettings = isPartial)
+                } ?: run {
+                    AppLogger.e("saveAndNotify: operation timed out after ${timeout.inWholeMilliseconds}ms")
+                    SaveResult.Failed(SaveFailureReason.TIMEOUT)
                 }
+            }
 
-            return result ?: run {
-                AppLogger.e("saveAndNotify: operation timed out after ${timeout.inWholeMilliseconds}ms")
-                SaveResult.Failed(SaveFailureReason.TIMEOUT)
+            return if (nonCancellable) {
+                withContext(NonCancellable) { saveOperation() }
+            } else {
+                saveOperation()
             }
         }
 
@@ -440,7 +446,7 @@ class WidgetSettingsViewModel
                 withTimeoutOrNull(FLUSH_TIMEOUT) {
                     saveMutex.withLock {
                         AppLogger.d("WidgetSettingsViewModel: Emergency flush in onCleared")
-                        executeSave(currentSettings)
+                        executeSave(currentSettings, nonCancellable = false)
                     }
                 }
             } catch (e: CancellationException) {
