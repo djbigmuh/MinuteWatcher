@@ -241,10 +241,15 @@ object OperatorResolver {
      * @param name Operator name to check.
      * @return True if the name is specific and can be used as is.
      */
+    internal fun isGenericPlaceholderName(name: String): Boolean {
+        val trimmed = name.trim()
+        return trimmed.equals("null", ignoreCase = true) || genericSimRegex.matches(trimmed)
+    }
+
     internal fun isValidSpecificName(name: String): Boolean {
         val trimmed = name.trim()
         if (SimUtils.isInactiveSim(trimmed)) return false
-        if (genericSimRegex.matches(trimmed)) return false
+        if (isGenericPlaceholderName(trimmed)) return false
         if (trimmed.equals("null", ignoreCase = true)) return false
         if (trimmed.all { it.isDigit() } &&
             (trimmed.length == MIN_MCC_MNC_LENGTH || trimmed.length == MAX_MCC_MNC_LENGTH)
