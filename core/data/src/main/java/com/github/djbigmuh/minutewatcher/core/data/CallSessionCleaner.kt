@@ -52,7 +52,21 @@ internal class CallSessionCleaner
         }
 
         suspend fun clearStaleSessions(context: CallTrackingContext): Int {
-            val activeSubIds = callSessionRepository.getActiveCallSubIds()
+            val activeSubIds =
+                try {
+                    callSessionRepository.getActiveCallSubIds()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    context.updateStatus(
+                        TrackingStatus.Error(
+                            TrackingStatus.ErrorType.DATABASE_ERROR,
+                            "Failed to read active call sessions: " + e.message,
+                        ),
+                        force = true,
+                    )
+                    throw IOException("Failed to read active call sessions", e)
+                }
             if (activeSubIds == null) {
                 AppLogger.e("CallSessionCleaner: getActiveCallSubIds returned null")
                 context.updateStatus(
