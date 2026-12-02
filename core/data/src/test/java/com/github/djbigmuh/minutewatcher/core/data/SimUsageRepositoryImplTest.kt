@@ -62,8 +62,8 @@ class SimUsageRepositoryImplTest {
             val usage = repository.getSimUsage(identity).first()
             assertEquals(100, usage.minutesUsed)
             assertEquals(150, usage.manualAdjustment)
-            assertEquals(2048f, usage.trafficUsedMb)
-            assertEquals(2f, usage.trafficAdjustmentGb)
+            assertEquals(2048f, usage.trafficUsedMb, 0f)
+            assertEquals(2f, usage.trafficAdjustmentGb, 0f)
         }
 
     @Test
@@ -97,8 +97,8 @@ class SimUsageRepositoryImplTest {
             repository.adjustTrafficRemaining(identity, 12f)
 
             val usage = repository.getSimUsage(identity).first()
-            assertEquals(2048f, usage.trafficUsedMb)
-            assertEquals(4f, usage.trafficAdjustmentGb)
+            assertEquals(2048f, usage.trafficUsedMb, 0f)
+            assertEquals(4f, usage.trafficAdjustmentGb, 0f)
             assertEquals(12, usage.minutesUsed)
             assertEquals(35, usage.manualAdjustment)
         }
