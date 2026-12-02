@@ -226,6 +226,55 @@ class UsageUseCaseImplTest {
             verify(simUsageAdjustmentRepository).setTrafficAdjustment(identity, 4f)
         }
 
+
+    @Test
+    fun `adjustMinutes preserves remaining balance above base limit`() =
+        runTest {
+            val identity = "sim_0"
+            whenever(simLimitsRepository.getMonthlyLimit(identity)).thenReturn(flowOf(500))
+            whenever(
+                simUsageRepository.getSimUsage(identity),
+            ).thenReturn(flowOf(createSimUsage(minutesUsed = 100, manualAdjustment = 100)))
+
+            usageUseCase.adjustMinutesForIdentity(identity, 550)
+
+            verify(simUsageAdjustmentRepository).updateSimStats(
+                identity = identity,
+                minutesUsed = 100,
+                trafficUsedMb = 0f,
+                manualAdjustment = 150,
+            )
+        }
+
+    @Test
+    fun `adjustTraffic preserves remaining balance above base limit`() =
+        runTest {
+            val identity = "sim_0"
+            whenever(simLimitsRepository.getTrafficLimit(identity)).thenReturn(flowOf(10240))
+            whenever(
+                simUsageRepository.getSimUsage(identity),
+            ).thenReturn(
+                flowOf(
+                    createSimUsage(
+                        minutesUsed = 12,
+                        trafficUsedMb = 2048f,
+                        manualAdjustment = 35,
+                        trafficAdjustmentGb = 5f,
+                    ),
+                ),
+            )
+
+            usageUseCase.adjustTrafficForIdentity(identity, 12f)
+
+            verify(simUsageAdjustmentRepository).updateSimStats(
+                identity = identity,
+                minutesUsed = 12,
+                trafficUsedMb = 2048f,
+                manualAdjustment = 35,
+            )
+            verify(simUsageAdjustmentRepository).setTrafficAdjustment(identity, 4f)
+        }
+
     @Test
     fun `adjustMinutes rethrows InvalidSlotException from repository`() =
         runTest {
