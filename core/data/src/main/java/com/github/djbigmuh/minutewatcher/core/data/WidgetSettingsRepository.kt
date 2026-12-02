@@ -135,7 +135,7 @@ class WidgetSettingsRepository
             )
         }
 
-    private suspend fun loadSimStatesInternal(activeSims: List<ActiveSimInfo>): Map<Int, SimSettingsState>? {
+        private suspend fun loadSimStatesInternal(activeSims: List<ActiveSimInfo>): Map<Int, SimSettingsState>? {
             val allIdentities = activeSims.map { it.identity.stableId }
 
             val batchSettings =
