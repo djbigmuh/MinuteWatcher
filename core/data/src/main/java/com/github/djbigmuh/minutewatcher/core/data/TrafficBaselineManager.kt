@@ -129,9 +129,7 @@ class TrafficBaselineManager
                 if (usage == null) {
                     AppLogger.e("TrafficBaselineManager: timeout fetching usage for $identity during baseline reset")
                     updateStatus(TrackingStatus.Error(TrackingStatus.ErrorType.UNKNOWN, "Timeout fetching usage"))
-                    if (incrementRetryOnFailure) {
-                        incrementRetryCount(identity)
-                    }
+                    persistRetryIfRequested(identity, incrementRetryOnFailure)
                     return
                 }
                 val statsResult = getCurrentMobileBytes(usage.lastResetDate)
@@ -166,9 +164,7 @@ class TrafficBaselineManager
                             "Stats unavailable"
                         }
                     updateStatus(TrackingStatus.Error(TrackingStatus.ErrorType.UNKNOWN, message))
-                    if (incrementRetryOnFailure) {
-                        incrementRetryCount(identity)
-                    }
+                    persistRetryIfRequested(identity, incrementRetryOnFailure)
                 }
             } catch (e: SecurityException) {
                 AppLogger.e("TrafficBaselineManager: SecurityException during baseline reset", e)
