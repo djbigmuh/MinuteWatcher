@@ -48,7 +48,6 @@ class SimLimitsRepositoryImplTest {
             assertEquals(15, autoResetDay)
         }
 
-
     @Test
     fun `changing minutes limit preserves traffic notification flags`() =
         runTest {
