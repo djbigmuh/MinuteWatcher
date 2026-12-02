@@ -80,7 +80,7 @@ class SimIdentityRepositoryRegistrationTest {
                 subscriptionManager = subscriptionManager,
                 permissionManager = permissionManager,
                 permissionStateNotifier = permissionStateNotifier,
-            mainDispatcher = mainDispatcherRule.testDispatcher,
+            
             )
 
         whenever(appSettingsRepository.observeAppSettings()).thenReturn(MutableStateFlow(AppSettings()))
