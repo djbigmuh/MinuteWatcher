@@ -162,7 +162,8 @@ class SimCardItemTest {
 
         val placeholder = context.getString(coreR.string.value_placeholder)
         composeTestRule.onNodeWithText(placeholder).assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription(context.getString(coreR.string.adjust_minutes_content_desc))
+        composeTestRule
+            .onNodeWithContentDescription(context.getString(coreR.string.adjust_minutes_content_desc))
             .assertDoesNotExist()
     }
 
@@ -181,7 +182,8 @@ class SimCardItemTest {
             SimCardItem(model = model)
         }
 
-        composeTestRule.onNodeWithContentDescription(context.getString(coreR.string.adjust_minutes_content_desc))
+        composeTestRule
+            .onNodeWithContentDescription(context.getString(coreR.string.adjust_minutes_content_desc))
             .assertIsDisplayed()
     }
 
