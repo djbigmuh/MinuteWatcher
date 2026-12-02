@@ -30,6 +30,8 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 class TrafficTrackerOutcomesTest {
@@ -145,6 +147,28 @@ class TrafficTrackerOutcomesTest {
             isDefaultData = true,
             isDefaultVoice = true,
         )
+
+    @Test
+    fun `empty active SIM snapshot does not clear pending baseline retries`() =
+        runTest {
+            whenever(simIdentityRepository.observeActiveSims()).thenReturn(flowOf(emptyList()))
+            val tracker = createTracker(this)
+
+            assertEquals(TrafficUpdateOutcome.Skipped, tracker.updateTrafficUsage())
+
+            verify(baselineManager, never()).cleanupRetries(any())
+        }
+
+    @Test
+    fun `stale target resolution does not clear pending baseline retries`() =
+        runTest {
+            whenever(targetResolver.resolve(any())).thenReturn(TrafficTargetResolver.TargetResult.StaleInput)
+            val tracker = createTracker(this)
+
+            assertEquals(TrafficUpdateOutcome.Skipped, tracker.updateTrafficUsage())
+
+            verify(baselineManager, never()).cleanupRetries(any())
+        }
 
     @Test
     fun `empty active SIMs returns Skipped`() =
