@@ -66,13 +66,20 @@ internal class CallSessionCleaner
             }
 
             var clearedCount = 0
+            var cleanupFailed = false
             val now = timeProvider.now()
             val currentRealtime = timeProvider.elapsedRealtime()
 
             for (subId in activeSubIds) {
-                if (processSubId(subId, context, now, currentRealtime)) {
-                    clearedCount++
+                when (processSubId(subId, context, now, currentRealtime)) {
+                    SessionCleanupResult.CLEARED -> clearedCount++
+                    SessionCleanupResult.FAILED -> cleanupFailed = true
+                    SessionCleanupResult.PRESERVED -> Unit
                 }
+            }
+
+            if (cleanupFailed) {
+                throw IOException("One or more call sessions could not be cleaned")
             }
 
             return clearedCount
@@ -83,10 +90,20 @@ internal class CallSessionCleaner
             context: CallTrackingContext,
             now: Long,
             currentRealtime: Long,
-        ): Boolean {
+        ): SessionCleanupResult {
             val startTime = readStartTime(subId)
             val elapsedRealtime = readElapsedRealtime(subId)
-            if (startTime == null || elapsedRealtime == null) return false
+            if (startTime == null || elapsedRealtime == null) {
+                context.updateStatus(
+                    TrackingStatus.Error(
+                        TrackingStatus.ErrorType.UNKNOWN,
+                        "Failed to read call session data for subId $subId",
+                        TrackingStatus.ErrorCode.TIMEOUT,
+                    ),
+                    force = true,
+                )
+                return SessionCleanupResult.FAILED
+            }
 
             val shouldClear =
                 isIncompleteRecord(startTime, elapsedRealtime) ||
@@ -94,10 +111,14 @@ internal class CallSessionCleaner
                     isEpochDriftExceeded(startTime, elapsedRealtime, now, currentRealtime)
 
             return if (shouldClear) {
-                clearSessionSafely(subId, context, getStaleCriterion(startTime, elapsedRealtime, currentRealtime))
+                if (clearSessionSafely(subId, context, getStaleCriterion(startTime, elapsedRealtime, currentRealtime))) {
+                    SessionCleanupResult.CLEARED
+                } else {
+                    SessionCleanupResult.FAILED
+                }
             } else {
                 AppLogger.d("CallSessionCleaner: preserving valid session for subId $subId")
-                false
+                SessionCleanupResult.PRESERVED
             }
         }
 
@@ -167,6 +188,12 @@ internal class CallSessionCleaner
                 )
                 false
             }
+
+        private enum class SessionCleanupResult {
+            CLEARED,
+            PRESERVED,
+            FAILED,
+        }
 
         /**
          * Checks if the call session record is incomplete (`startTime <= 0` or `elapsedRealtime <= 0`).
