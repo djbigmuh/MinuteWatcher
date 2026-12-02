@@ -236,6 +236,20 @@ class UsageCheckWorkerTest {
         }
 
     @Test
+    fun `doWork forces widget render when refresh times out with a valid stale snapshot`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            val snapshot = createUsageSnapshot(minutesUsed = 50, minutesLimit = 100)
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Timeout(snapshot))
+
+            val result = worker.doWork()
+
+            assertEquals(ListenableWorker.Result.success(), result)
+            verify(dataChangeNotifier).notifyDataChanged(updateWidget = true, force = true)
+            verify(notificationHelper, never()).sendUsageNotification(any(), any(), any(), any())
+        }
+
+    @Test
     fun `doWork sends notification when minutes low`() =
         runTest(testDispatcher) {
             setupDefaultMocks()
