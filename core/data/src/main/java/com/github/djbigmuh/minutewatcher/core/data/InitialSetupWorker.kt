@@ -321,7 +321,7 @@ class InitialSetupWorker
                             "Completion flags are intentionally not set so that " +
                             "migration retries on the next worker run.",
                     )
-                    deps.migrationFlagsRepository.setMigrationV1Skipped(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
+                    leaveMigrationPending(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
                     return MigrationDecision.PROCEED
                 }
 
