@@ -211,7 +211,7 @@ class CallSessionRepositoryImpl
                     DataStoreKeys.CALL_IDENTITY_PREFIX,
                 )
             return prefs.asMap().keys.mapNotNull { key ->
-                prefixes.firstOrNull(key.name::startsWith)
+                prefixes.firstOrNull { prefix -> key.name.startsWith(prefix) }
                     ?.let { prefix -> key.name.removePrefix(prefix).toIntOrNull() }
             }.distinct()
         }
