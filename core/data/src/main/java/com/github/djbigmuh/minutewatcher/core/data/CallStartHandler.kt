@@ -229,6 +229,7 @@ internal class CallStartHandler
             eventElapsedRealtime: Long,
             context: CallTrackingContext,
         ): Boolean {
+            // WorkManager retries reuse the broadcast timestamp; a later timestamp is a distinct OFFHOOK event.
             val isNewStartEvent =
                 eventElapsedRealtime > 0L && eventElapsedRealtime > savedElapsedRealtime
             val isStale =
