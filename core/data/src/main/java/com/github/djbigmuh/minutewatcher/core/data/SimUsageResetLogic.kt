@@ -40,7 +40,7 @@ class SimUsageResetLogic
                     maxOf(
                         0L,
                         (minutesLimit.toLong() + manualAdj.toLong()) - minutesUsed.toLong(),
-                    ).toInt().coerceIn(0, Constants.MAX_MINUTES_LIMIT)
+                    ).coerceIn(0L, Constants.MAX_MINUTES_LIMIT.toLong()).toInt()
 
                 val trafficLimitMb = prefs[DataStoreKeys.trafficLimitKey(identity)] ?: 0
                 val trafficUsedMb = (prefs[DataStoreKeys.trafficUsedKey(identity)] ?: 0f).toDouble()
