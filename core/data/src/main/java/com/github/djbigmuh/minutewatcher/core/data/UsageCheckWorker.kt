@@ -207,10 +207,11 @@ class UsageCheckWorker
                 } ?: throw IOException("Timed out processing usage notifications for SIM slot ${simSnapshot.slot}")
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: IOException) {
-                // DataStore read/write failures must reach executeWork so WorkManager can retry.
-                throw e
             } catch (e: Exception) {
+                if (e is IOException) {
+                    // DataStore read/write failures must reach executeWork so WorkManager can retry.
+                    throw e
+                }
                 // Operation must complete without propagating non-recoverable SIM processing errors.
                 AppLogger.e("UsageCheckWorker: error processing SIM slot ${simSnapshot.slot}", e)
             }
