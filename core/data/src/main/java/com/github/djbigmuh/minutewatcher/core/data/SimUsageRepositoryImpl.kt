@@ -317,7 +317,7 @@ class SimUsageRepositoryImpl
                         prefs[DataStoreKeys.lastTotalBytesKey(identity)] = -1L
                         actuallyReset = false
                     } else if (innerLastResetDate < periodStart) {
-                        resetLogic.applyResetWithRollover(prefs, identity, nowMillis)
+                        resetLogic.applyResetWithRollover(prefs, identity, periodStart)
                         actuallyReset = true
                     }
                 }
