@@ -241,19 +241,17 @@ class UsageCheckWorker
             val identity = simSnapshot.identity
             val now = deps.timeProvider.now()
             val zoneId = deps.timeProvider.zoneId()
-            val daysRemaining =
-                if (simSnapshot.autoReset) {
-                    if (now >= Constants.Data.MIN_VALID_TIMESTAMP) {
-                        DateUtils.getDaysRemainingInMonth(simSnapshot.autoResetDay, now, zoneId)
-                    } else {
+            val daysRemaining: Int? =
+                if (simSnapshot.autoReset && now >= Constants.Data.MIN_VALID_TIMESTAMP) {
+                    DateUtils.getDaysRemainingInMonth(simSnapshot.autoResetDay, now, zoneId)
+                } else {
+                    if (simSnapshot.autoReset) {
                         AppLogger.w(
                             "UsageCheckWorker: Skipping days remaining calculation due to " +
                                 "un-synchronized device time ($now)",
                         )
-                        0
                     }
-                } else {
-                    0
+                    null
                 }
 
             simSnapshot.entities[PackageType.MINUTES]?.let {
@@ -266,7 +264,7 @@ class UsageCheckWorker
 
         private suspend fun checkMinutesUsage(
             entity: SemanticEntity,
-            daysRemaining: Int,
+            daysRemaining: Int?,
             identity: String,
             appSettings: AppSettings,
             autoReset: Boolean,
@@ -303,7 +301,6 @@ class UsageCheckWorker
                     entity,
                     daysRemaining,
                     identity,
-                    autoReset,
                     PackageType.MINUTES,
                 )
             }
@@ -311,7 +308,7 @@ class UsageCheckWorker
 
         private suspend fun checkTrafficUsage(
             entity: SemanticEntity,
-            daysRemaining: Int,
+            daysRemaining: Int?,
             identity: String,
             appSettings: AppSettings,
             autoReset: Boolean,
@@ -351,7 +348,6 @@ class UsageCheckWorker
                     entity,
                     daysRemaining,
                     identity,
-                    autoReset,
                     PackageType.DATA,
                 )
             }
@@ -438,7 +434,7 @@ class UsageCheckWorker
          */
         private suspend fun checkUsageLevelAndNotify(
             entity: SemanticEntity,
-            daysRem: Int,
+            daysRem: Int?,
             identity: String,
             autoReset: Boolean,
             packageType: PackageType,
@@ -452,7 +448,6 @@ class UsageCheckWorker
             handleNotificationDispatch(
                 entity,
                 daysRem,
-                autoReset,
                 packageType,
                 level,
                 notifiedLow,
@@ -490,8 +485,7 @@ class UsageCheckWorker
 
         private suspend fun handleNotificationDispatch(
             entity: SemanticEntity,
-            daysRem: Int,
-            autoReset: Boolean,
+            daysRem: Int?,
             packageType: PackageType,
             level: UsageStatus,
             notifiedLow: Boolean,
@@ -500,13 +494,13 @@ class UsageCheckWorker
         ) {
             val isMinutes = packageType == PackageType.MINUTES
             if (level == UsageStatus.CRITICAL && !notifiedCritical) {
-                val sent = sendUsageNotificationForLevel(entity, daysRem, autoReset, packageType, UsageStatus.CRITICAL)
+                val sent = sendUsageNotificationForLevel(entity, daysRem, packageType, UsageStatus.CRITICAL)
                 if (sent) {
                     setCriticalFlag(identity, isMinutes, true)
                     setLowFlag(identity, isMinutes, false)
                 }
             } else if (level == UsageStatus.LOW && !notifiedLow && !notifiedCritical) {
-                val sent = sendUsageNotificationForLevel(entity, daysRem, autoReset, packageType, UsageStatus.LOW)
+                val sent = sendUsageNotificationForLevel(entity, daysRem, packageType, UsageStatus.LOW)
                 if (sent) {
                     setLowFlag(identity, isMinutes, true)
                 }
@@ -561,8 +555,7 @@ class UsageCheckWorker
 
         private fun sendUsageNotificationForLevel(
             entity: SemanticEntity,
-            daysRem: Int,
-            autoReset: Boolean,
+            daysRem: Int?,
             packageType: PackageType,
             levelStatus: UsageStatus,
         ): Boolean {
@@ -580,11 +573,11 @@ class UsageCheckWorker
                 if (isMinutes) {
                     val remText = FormatUtils.formatMinutesPlural(appLocaleContext, entity.remaining.toInt())
                     val remainingPercent = ((entity.remaining * PERCENT_MULTIPLIER) / entity.limit).toInt()
-                    formatLowMinutesBody(appLocaleContext, autoReset, level, remText, remainingPercent, daysRem)
+                    formatLowMinutesBody(appLocaleContext, level, remText, remainingPercent, daysRem)
                 } else {
                     val remainingGb = (entity.remaining.toDouble() / Constants.BYTES_PER_GB).toFloat()
                     val remainingPercent = ((entity.remaining * PERCENT_MULTIPLIER) / entity.limit).toInt()
-                    formatLowTrafficBody(appLocaleContext, autoReset, level, remainingGb, remainingPercent, daysRem)
+                    formatLowTrafficBody(appLocaleContext, level, remainingGb, remainingPercent, daysRem)
                 }
 
             val notificationType = if (isMinutes) UsageNotificationType.MINUTES else UsageNotificationType.TRAFFIC
@@ -600,13 +593,12 @@ class UsageCheckWorker
 
         private fun formatLowMinutesBody(
             appLocaleContext: Context,
-            autoReset: Boolean,
             level: String,
             remText: String,
             remPct: Int,
-            daysRem: Int,
+            daysRem: Int?,
         ): String =
-            if (autoReset) {
+            if (daysRem != null) {
                 val daysText = FormatUtils.formatDaysPlural(appLocaleContext, daysRem)
                 appLocaleContext.getString(
                     R.string.notification_minutes_body,
@@ -665,13 +657,12 @@ class UsageCheckWorker
 
         private fun formatLowTrafficBody(
             appLocaleContext: Context,
-            autoReset: Boolean,
             level: String,
             remGb: Float,
             remPct: Int,
-            daysRem: Int,
+            daysRem: Int?,
         ): String =
-            if (autoReset) {
+            if (daysRem != null) {
                 val daysText = FormatUtils.formatDaysPlural(appLocaleContext, daysRem)
                 appLocaleContext.getString(
                     R.string.notification_traffic_body,
