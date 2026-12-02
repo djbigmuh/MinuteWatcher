@@ -120,6 +120,42 @@ class SimUsageRepositoryImplTest {
             assertEquals(35, usage.manualAdjustment)
         }
 
+
+    @Test
+    fun `adjustMinutesRemaining clamps negative and excessive balances`() =
+        runTest {
+            val identity = "minutes_clamp"
+            dataStore.edit { prefs ->
+                prefs[DataStoreKeys.monthlyLimitKey(identity)] = 100
+                prefs[DataStoreKeys.minutesUsedKey(identity)] = 0
+            }
+
+            repository.adjustMinutesRemaining(identity, -50)
+            var usage = repository.getSimUsage(identity).first()
+            assertEquals(100, usage.minutesUsed)
+            assertEquals(0, usage.manualAdjustment)
+
+            repository.adjustMinutesRemaining(identity, Constants.MAX_MINUTES_LIMIT + 1000)
+            usage = repository.getSimUsage(identity).first()
+            assertEquals(0, usage.minutesUsed)
+            assertEquals(Constants.MAX_MINUTES_LIMIT - 100, usage.manualAdjustment)
+        }
+
+    @Test
+    fun `adjustTrafficRemaining clamps negative balance`() =
+        runTest {
+            val identity = "traffic_clamp"
+            dataStore.edit { prefs ->
+                prefs[DataStoreKeys.trafficLimitKey(identity)] = 10240
+            }
+
+            repository.adjustTrafficRemaining(identity, -1f)
+
+            val usage = repository.getSimUsage(identity).first()
+            assertEquals(10240f, usage.trafficUsedMb, 0f)
+            assertEquals(0f, usage.trafficAdjustmentGb, 0f)
+        }
+
     @Test
     fun `incrementMinutesUsedForCall is idempotent based on signature`() =
         runTest {
