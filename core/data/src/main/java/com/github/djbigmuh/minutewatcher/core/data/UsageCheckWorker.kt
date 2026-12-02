@@ -436,7 +436,6 @@ class UsageCheckWorker
             entity: SemanticEntity,
             daysRem: Int?,
             identity: String,
-            autoReset: Boolean,
             packageType: PackageType,
         ) {
             val level = UsageLevelResolver.resolve(entity.remaining, entity.limit)
