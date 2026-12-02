@@ -229,6 +229,7 @@ class CallStartHandlerTest {
                 eq(false),
             )
         }
+
     @Test
     fun `successful new session clears previous attribution failures`() =
         runTest {
@@ -254,5 +255,4 @@ class CallStartHandlerTest {
             )
             verify(attributionResolver).clearFailures(1)
         }
-
 }
