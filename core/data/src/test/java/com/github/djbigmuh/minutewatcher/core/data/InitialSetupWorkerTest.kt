@@ -384,7 +384,7 @@ class InitialSetupWorkerTest {
             whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(value = false))
             whenever(migrationService.hasLegacyData()).thenReturn(true)
 
-            Shadows.shadowOf(context as Application).denyPermissions(Manifest.permission.READ_PHONE_STATE)
+            whenever(permissionManager.hasPhoneStatePermission()).thenReturn(false)
 
             val result = createWorker().doWork()
 
@@ -403,7 +403,20 @@ class InitialSetupWorkerTest {
 
             Shadows.shadowOf(context as Application).grantPermissions(Manifest.permission.READ_PHONE_STATE)
 
-            val result = createWorker().doWork()
+            val worker =
+                TestListenableWorkerBuilder<InitialSetupWorker>(context)
+                    .setRunAttemptCount(2)
+                    .setWorkerFactory(
+                        object : WorkerFactory() {
+                            override fun createWorker(
+                                appContext: Context,
+                                workerClassName: String,
+                                workerParameters: WorkerParameters,
+                            ): ListenableWorker = InitialSetupWorker(appContext, workerParameters, deps)
+                        },
+                    ).build()
+
+            val result = worker.doWork()
 
             assertEquals(ListenableWorker.Result.success(), result)
             verify(migrationFlagsRepository, never()).setMigrationV1Completed(completed = true)
@@ -809,7 +822,7 @@ class InitialSetupWorkerTest {
         }
 
     @Test
-    fun `doWork continues with empty list after discovery timeout`() =
+    fun `doWork retries when discovery times out with legacy data and no SIM target`() =
         runTest {
             whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(value = false))
             whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(value = false))
@@ -822,8 +835,45 @@ class InitialSetupWorkerTest {
 
             val result = createWorker().doWork()
 
-            assertEquals(ListenableWorker.Result.success(), result)
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(migrationService, never()).migrateLegacyData(any())
             verify(migrationFlagsRepository, never()).setMigrationV1Completed(completed = true)
+            verify(migrationFlagsRepository, never()).setMigrationIdentityStabilityCompleted(completed = true)
+            verify(migrationService, never()).markSchemaCurrent()
+        }
+
+    @Test
+    fun `doWork leaves migration pending after max discovery attempts with legacy data and no SIM target`() =
+        runTest {
+            whenever(migrationFlagsRepository.isMigrationV1Completed()).thenReturn(flowOf(value = false))
+            whenever(migrationFlagsRepository.isMigrationIdentityStabilityCompleted()).thenReturn(flowOf(value = false))
+            whenever(migrationService.hasLegacyData(any())).thenReturn(true)
+
+            val slowFlow = MutableStateFlow<List<ActiveSimInfo>>(emptyList())
+            whenever(simIdentityRepository.observeActiveSims()).thenReturn(slowFlow)
+
+            Shadows.shadowOf(context as Application).grantPermissions(Manifest.permission.READ_PHONE_STATE)
+
+            val worker =
+                TestListenableWorkerBuilder<InitialSetupWorker>(context)
+                    .setRunAttemptCount(2)
+                    .setWorkerFactory(
+                        object : WorkerFactory() {
+                            override fun createWorker(
+                                appContext: Context,
+                                workerClassName: String,
+                                workerParameters: WorkerParameters,
+                            ): ListenableWorker = InitialSetupWorker(appContext, workerParameters, deps)
+                        },
+                    ).build()
+
+            val result = worker.doWork()
+
+            assertEquals(ListenableWorker.Result.success(), result)
+            verify(migrationService, never()).migrateLegacyData(any())
+            verify(migrationFlagsRepository, never()).setMigrationV1Completed(completed = true)
+            verify(migrationFlagsRepository, never()).setMigrationIdentityStabilityCompleted(completed = true)
+            verify(migrationFlagsRepository).setMigrationV1Skipped(MigrationSkipReason.MIGRATION_PARTIAL_FAILURE)
             verify(migrationService, never()).markSchemaCurrent()
         }
 

@@ -682,6 +682,11 @@ class SimIdentityObserverResilienceTest {
                     "Cache should be empty for NEW seed cycle during failure",
                     observer.activeSimsCache.value.isEmpty(),
                 )
+                assertEquals(
+                    "Previous seed's Active status must not be retained without a valid new-seed snapshot",
+                    TrackingStatus.Idle,
+                    observer.status.value,
+                )
 
                 job.cancel()
             }
