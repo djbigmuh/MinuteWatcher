@@ -101,7 +101,7 @@ class UsageWorkerSettingsResilienceTest {
     }
 
     @Test
-    fun `usage worker retries settings load failure without sending notifications` =
+    fun `usage worker retries settings load failure without sending notifications`() =
         runTest {
             whenever(appSettingsRepository.getAppSettings()).thenReturn(
                 flow {
