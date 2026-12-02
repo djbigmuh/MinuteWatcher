@@ -67,6 +67,17 @@ class TelephonyExtensionsTest {
     }
 
     @Test
+    @Config(sdk = [34])
+    fun `mncStringCompat falls back to legacy value when string is blank`() {
+        val info: SubscriptionInfo = mock()
+        whenever(info.mncString).thenReturn("   ")
+        @Suppress("DEPRECATION")
+        whenever(info.mnc).thenReturn(2)
+
+        assertEquals("2", info.mncStringCompat)
+    }
+
+    @Test
     @Config(sdk = [34]) // behavior-specific SDK (API 29+)
     fun `mccStringCompat on API 29 plus uses mccString`() {
         val info: SubscriptionInfo = mock()
