@@ -1,5 +1,6 @@
 ﻿package com.github.djbigmuh.minutewatcher.core.model.util
 
+import com.github.djbigmuh.minutewatcher.core.model.Constants
 import com.github.djbigmuh.minutewatcher.core.model.DataSourceType
 import com.github.djbigmuh.minutewatcher.core.model.GlobalSnapshot
 import com.github.djbigmuh.minutewatcher.core.model.MeasurementUnit
@@ -80,6 +81,23 @@ class SnapshotUtilsTest {
         val s2 = createSnapshot(remaining = 90, timestamp = 2000L)
 
         assertEquals(SnapshotUtils.calculateContentHash(s1), SnapshotUtils.calculateContentHash(s2))
+    }
+
+    @Test
+    fun `hash changes when empty snapshot becomes a valid empty SIM snapshot`() {
+        val empty =
+            GlobalSnapshot(
+                version = SchemaVersion(1, 0, 0),
+                timestamp = Constants.Data.EMPTY_TIMESTAMP,
+                simSnapshots = emptyList(),
+                capabilities = emptyList(),
+            )
+        val loadedWithoutSims = empty.copy(timestamp = 12345L)
+
+        assertNotEquals(
+            SnapshotUtils.calculateContentHash(empty),
+            SnapshotUtils.calculateContentHash(loadedWithoutSims),
+        )
     }
 
     @Test
