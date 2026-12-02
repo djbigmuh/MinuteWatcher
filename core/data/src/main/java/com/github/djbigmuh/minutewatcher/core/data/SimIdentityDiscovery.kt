@@ -73,7 +73,7 @@ class SimIdentityDiscovery
                                 try {
                                     manager.removeOnSubscriptionsChangedListener(listener)
                                 } catch (e: Exception) {
-                                    // Operation must complete without propagating exception for subscription listener cleanup.
+                                    // Keep subscription listener cleanup failures from escaping.
                                     AppLogger.w("Failed to unregister SubscriptionsChangedListener", e)
                                 }
                                 isListenerRegistered = false
@@ -169,8 +169,9 @@ class SimIdentityDiscovery
 
                                 if (BuildConfig.DEBUG) {
                                     AppLogger.d(
-                                        "SubscriptionInfo discovery: subId=${info.subscriptionId}, slot=${info.simSlotIndex}, " +
-                                            "displayName='$displayName', carrierName='$carrierName', mcc='$mcc', mnc='$mnc'",
+                                        "SubscriptionInfo discovery: subId=${info.subscriptionId}, " +
+                                            "slot=${info.simSlotIndex}, displayName='$displayName', " +
+                                            "carrierName='$carrierName', mcc='$mcc', mnc='$mnc'",
                                     )
                                 }
 
