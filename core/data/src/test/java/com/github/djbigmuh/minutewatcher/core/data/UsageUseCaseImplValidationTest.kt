@@ -36,7 +36,7 @@ class UsageUseCaseImplValidationTest {
     }
 
     @Test
-    fun `adjustMinutes clamps negative remaining to zero`() =
+    fun `adjustMinutes forwards negative remaining for repository clamping`() =
         runTest {
             val identity = "sim_0"
             whenever(simIdentityRepository.getIdentity(0)).thenReturn(identity)
@@ -47,7 +47,7 @@ class UsageUseCaseImplValidationTest {
         }
 
     @Test
-    fun `adjustMinutes clamps excessive remaining to MAX_MINUTES_LIMIT`() =
+    fun `adjustMinutes forwards excessive remaining for repository clamping`() =
         runTest {
             val identity = "sim_0"
             whenever(simIdentityRepository.getIdentity(0)).thenReturn(identity)
@@ -59,7 +59,7 @@ class UsageUseCaseImplValidationTest {
         }
 
     @Test
-    fun `adjustTraffic clamps negative remainingGb to zero`() =
+    fun `adjustTraffic forwards negative remaining for repository clamping`() =
         runTest {
             val identity = "sim_0"
             whenever(simIdentityRepository.getIdentity(0)).thenReturn(identity)
