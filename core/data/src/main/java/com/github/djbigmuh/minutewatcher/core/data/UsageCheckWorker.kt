@@ -204,7 +204,7 @@ class UsageCheckWorker
             try {
                 withTimeoutOrNull(Constants.Flow.SHORT_TIMEOUT_MS.milliseconds) {
                     processSimSnapshot(simSnapshot, appSettings)
-                } ?: throw IOException("Timed out processing usage notifications for SIM slot ${simSnapshot.slot}")
+                } ?: throwProcessingTimeout(simSnapshot.slot)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -216,6 +216,9 @@ class UsageCheckWorker
                 AppLogger.e("UsageCheckWorker: error processing SIM slot ${simSnapshot.slot}", e)
             }
         }
+
+        private fun throwProcessingTimeout(slot: Int): Nothing =
+            throw IOException("Timed out processing usage notifications for SIM slot $slot")
 
         private suspend fun fetchAppSettingsWithRetry(): AppSettings {
             val timeoutMs = Constants.Flow.LONG_TIMEOUT_MS
