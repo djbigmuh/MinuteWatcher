@@ -221,11 +221,9 @@ internal class CallStartHandler
             context: CallTrackingContext,
         ): Boolean {
             val isStale =
-                (savedElapsedRealtime > currentElapsedRealtime) ||
-                    (
-                        (savedElapsedRealtime > 0) &&
-                            ((currentElapsedRealtime - savedElapsedRealtime) > Constants.Calls.MAX_CALL_DURATION_MS)
-                    )
+                (savedElapsedRealtime <= 0L) ||
+                    (savedElapsedRealtime > currentElapsedRealtime) ||
+                    ((currentElapsedRealtime - savedElapsedRealtime) > Constants.Calls.MAX_CALL_DURATION_MS)
 
             if (isStale) {
                 AppLogger.w("CallTracker: clearing stale session for subId $targetSubId")
