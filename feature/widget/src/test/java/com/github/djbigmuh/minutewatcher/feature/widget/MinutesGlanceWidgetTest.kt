@@ -70,8 +70,8 @@ class MinutesGlanceWidgetTest {
     @Test
     fun `getSnapshot refreshes when device clock moves behind snapshot timestamp`() =
         runTest {
-            val snapshotTime = 200_000L
-            val currentTime = 100_000L
+            val currentTime = Constants.Data.MIN_VALID_TIMESTAMP + 100_000L
+            val snapshotTime = currentTime + 100_000L
             val initialSnapshot = GlobalSnapshot(SchemaVersion(1, 0, 0), snapshotTime, emptyList(), emptyList())
             val refreshedSnapshot = GlobalSnapshot(SchemaVersion(1, 0, 0), currentTime, emptyList(), emptyList())
             whenever(usageStateRepository.observeSnapshot()).thenReturn(MutableStateFlow(initialSnapshot))
