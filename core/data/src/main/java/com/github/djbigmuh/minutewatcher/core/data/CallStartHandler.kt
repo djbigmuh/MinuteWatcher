@@ -160,7 +160,7 @@ internal class CallStartHandler
                 return false
             }
             val startTime = data.startTimeResult.getOrThrow()
-            if (startTime != 0L) {
+            if (startTime > 0L) {
                 if (data.elapsedRealtimeResult.isFailure) {
                     CallSessionFailureHandler.handleReadSessionDataFailure(
                         targetSubId,
