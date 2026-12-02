@@ -60,6 +60,7 @@ class CallTrackerRecoveryTest : CallTrackerTestFixtures() {
         runTest(testDispatcher) {
             setupCommonMocks()
             whenever(callSessionRepository.getActiveCallSubIds()).thenReturn(null)
+            whenever(callSessionRepository.getStoredCallSessionSubIds()).thenReturn(null)
             val callTracker = createTracker(backgroundScope)
 
             callTracker.recover()
