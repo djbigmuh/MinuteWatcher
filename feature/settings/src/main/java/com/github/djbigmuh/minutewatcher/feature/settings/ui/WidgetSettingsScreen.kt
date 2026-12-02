@@ -3,6 +3,7 @@ package com.github.djbigmuh.minutewatcher.feature.settings.ui
 import android.content.res.Configuration
 import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -20,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -32,11 +35,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -45,7 +51,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.djbigmuh.minutewatcher.core.android.ui.onHorizontalSwipe
+import com.github.djbigmuh.minutewatcher.core.android.ui.HorizontalSwipeDirection
+import com.github.djbigmuh.minutewatcher.core.android.ui.SwipeHintSide
 import com.github.djbigmuh.minutewatcher.core.android.ui.resolveNavigationSwipeDirection
+import com.github.djbigmuh.minutewatcher.core.android.ui.resolveSwipeHintSide
 import com.github.djbigmuh.minutewatcher.core.android.util.WidgetStringsFactory
 import com.github.djbigmuh.minutewatcher.core.android.util.WidgetUiMapper
 import com.github.djbigmuh.minutewatcher.core.designsystem.component.AppButton
@@ -108,6 +117,25 @@ fun WidgetSettingsScreen(
 }
 
 @Composable
+/**
+ * Displays widget settings and keeps the swipe-back affordance visible in every screen state.
+ *
+ * The hint is intentionally not dismissible: users can discover the back-swipe gesture whenever
+ * they open settings, including after navigating away and returning.
+ *
+ * @param isLoadError Whether loading settings failed.
+ * @param settings Loaded widget settings, or null while loading.
+ * @param screenUiState Mapped settings preview state.
+ * @param saveResult Latest save result to present to the user.
+ * @param aodSummaryAvailable Whether the device supports the AOD summary option.
+ * @param aodSummaryHasContent Whether the current settings contain AOD summary content.
+ * @param onRetry Retries loading after an error.
+ * @param onConsumeSaveResult Consumes the current save result after presentation.
+ * @param onUpdateSettings Applies a transformation to widget settings.
+ * @param onUpdateSimSettings Applies a transformation to one SIM's settings.
+ * @param onBack Navigates back when the user taps back or swipes.
+ * @param onRequestNotificationPermission Requests notification permission when needed.
+ */
 fun WidgetSettingsScreenBody(
     isLoadError: Boolean,
     settings: WidgetSettingsState?,
@@ -122,15 +150,18 @@ fun WidgetSettingsScreenBody(
     onBack: () -> Unit,
     onRequestNotificationPermission: () -> Unit = {},
 ) {
+    val swipeDirection =
+        resolveNavigationSwipeDirection(
+            navigateForward = false,
+            isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl,
+        )
+
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
                 .onHorizontalSwipe(
-                    resolveNavigationSwipeDirection(
-                        navigateForward = false,
-                        isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl,
-                    ),
+                    swipeDirection,
                     Constants.UI.SWIPE_NAVIGATION_THRESHOLD_DP.dp,
                 ) { onBack() },
     ) {
@@ -154,6 +185,55 @@ fun WidgetSettingsScreenBody(
                 onBack = onBack,
                 onRequestNotificationPermission = onRequestNotificationPermission,
             )
+        }
+
+        WidgetSettingsSwipeHint(swipeDirection = swipeDirection)
+    }
+}
+
+/**
+ * Shows a persistent visual affordance for the swipe-back gesture on the widget settings screen.
+ *
+ * The indicator is always composed and has no dismissal state, so using the gesture once does not
+ * permanently hide the hint on subsequent visits to settings.
+ *
+ * @param swipeDirection Physical direction that triggers back navigation.
+ */
+@Composable
+private fun WidgetSettingsSwipeHint(swipeDirection: HorizontalSwipeDirection) {
+    val layoutDirection = LocalLayoutDirection.current
+    val hintSide = resolveSwipeHintSide(swipeDirection, layoutDirection)
+    val alignment =
+        when (hintSide) {
+            SwipeHintSide.START -> Alignment.CenterStart
+            SwipeHintSide.END -> Alignment.CenterEnd
+        }
+    val rotationDegrees =
+        when (swipeDirection) {
+            HorizontalSwipeDirection.RIGHT_TO_LEFT -> 0f
+            HorizontalSwipeDirection.LEFT_TO_RIGHT -> 180f
+        }
+
+    Box(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+        contentAlignment = alignment,
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f),
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.32f)),
+            shadowElevation = 2.dp,
+            modifier = Modifier.size(34.dp).testTag("widget_settings_swipe_hint_indicator"),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_swipe_hint),
+                    contentDescription = stringResource(id = R.string.swipe_hint_content_desc),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp).rotate(rotationDegrees),
+                )
+            }
         }
     }
 }
