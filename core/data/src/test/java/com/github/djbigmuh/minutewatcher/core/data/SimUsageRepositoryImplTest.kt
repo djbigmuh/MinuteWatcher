@@ -44,6 +44,83 @@ class SimUsageRepositoryImplTest {
             )
     }
 
+
+    @Test
+    fun `adjustMinutesRemaining atomically preserves traffic usage and adjustment`() =
+        runTest {
+            val identity = "adjust_minutes"
+            dataStore.edit { prefs ->
+                prefs[DataStoreKeys.monthlyLimitKey(identity)] = 500
+                prefs[DataStoreKeys.minutesUsedKey(identity)] = 100
+                prefs[DataStoreKeys.manualAdjustmentKey(identity)] = 100
+                prefs[DataStoreKeys.trafficUsedKey(identity)] = 2048f
+                prefs[DataStoreKeys.trafficAdjustmentKey(identity)] = 2f
+            }
+
+            repository.adjustMinutesRemaining(identity, 550)
+
+            val usage = repository.getSimUsage(identity).first()
+            assertEquals(100, usage.minutesUsed)
+            assertEquals(150, usage.manualAdjustment)
+            assertEquals(2048f, usage.trafficUsedMb)
+            assertEquals(2f, usage.trafficAdjustmentGb)
+        }
+
+    @Test
+    fun `adjustMinutesRemaining recalculates adjustment-only balance`() =
+        runTest {
+            val identity = "minutes_rollover"
+            dataStore.edit { prefs ->
+                prefs[DataStoreKeys.minutesUsedKey(identity)] = 20
+                prefs[DataStoreKeys.manualAdjustmentKey(identity)] = 100
+            }
+
+            repository.adjustMinutesRemaining(identity, 50)
+
+            val usage = repository.getSimUsage(identity).first()
+            assertEquals(20, usage.minutesUsed)
+            assertEquals(70, usage.manualAdjustment)
+        }
+
+    @Test
+    fun `adjustTrafficRemaining atomically preserves minutes usage and adjustment`() =
+        runTest {
+            val identity = "adjust_traffic"
+            dataStore.edit { prefs ->
+                prefs[DataStoreKeys.trafficLimitKey(identity)] = 10240
+                prefs[DataStoreKeys.trafficUsedKey(identity)] = 2048f
+                prefs[DataStoreKeys.trafficAdjustmentKey(identity)] = 5f
+                prefs[DataStoreKeys.minutesUsedKey(identity)] = 12
+                prefs[DataStoreKeys.manualAdjustmentKey(identity)] = 35
+            }
+
+            repository.adjustTrafficRemaining(identity, 12f)
+
+            val usage = repository.getSimUsage(identity).first()
+            assertEquals(2048f, usage.trafficUsedMb)
+            assertEquals(4f, usage.trafficAdjustmentGb)
+            assertEquals(12, usage.minutesUsed)
+            assertEquals(35, usage.manualAdjustment)
+        }
+
+    @Test
+    fun `adjustTrafficRemaining recalculates adjustment-only balance`() =
+        runTest {
+            val identity = "traffic_rollover"
+            dataStore.edit { prefs ->
+                prefs[DataStoreKeys.trafficUsedKey(identity)] = 2048f
+                prefs[DataStoreKeys.trafficAdjustmentKey(identity)] = 5f
+                prefs[DataStoreKeys.manualAdjustmentKey(identity)] = 35
+            }
+
+            repository.adjustTrafficRemaining(identity, 2f)
+
+            val usage = repository.getSimUsage(identity).first()
+            assertEquals(2048f, usage.trafficUsedMb)
+            assertEquals(4f, usage.trafficAdjustmentGb)
+            assertEquals(35, usage.manualAdjustment)
+        }
+
     @Test
     fun `incrementMinutesUsedForCall is idempotent based on signature`() =
         runTest {
