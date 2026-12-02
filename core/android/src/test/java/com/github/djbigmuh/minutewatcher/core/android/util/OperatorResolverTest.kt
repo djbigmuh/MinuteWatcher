@@ -214,6 +214,13 @@ class OperatorResolverTest {
     }
 
     @Test
+    fun `selectOperatorNameCandidate rejects generic operator labels and uses carrier name`() {
+        assertEquals("MGTS", OperatorResolver.selectOperatorNameCandidate("Оператор 1", "MGTS"))
+        assertEquals("t2", OperatorResolver.selectOperatorNameCandidate("Operator 2", "t2"))
+        assertEquals("Оператор 1", OperatorResolver.selectOperatorNameCandidate("Оператор 1", "Оператор 2"))
+    }
+
+    @Test
     fun `selectOperatorNameCandidate prefers specific displayName over carrierName`() {
         assertEquals("Custom Tariff", OperatorResolver.selectOperatorNameCandidate("Custom Tariff", "MTS"))
     }

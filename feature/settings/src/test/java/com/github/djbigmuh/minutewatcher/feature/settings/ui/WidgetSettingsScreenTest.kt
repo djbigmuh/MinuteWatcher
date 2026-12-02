@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -134,6 +135,30 @@ class WidgetSettingsScreenTest {
 
         composeTestRule.onNodeWithText(context.getString(R.string.error)).assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(R.string.action_retry)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `swipe back hint remains visible in loading error and loaded settings states`() {
+        val hintTag = "widget_settings_swipe_hint_indicator"
+        val stateFlow = MutableStateFlow(WidgetSettingsUiState())
+        whenever(viewModel.state).doReturn(stateFlow)
+
+        composeTestRule.setContent {
+            WidgetSettingsScreen(viewModel = viewModel, onBack = {})
+        }
+
+        // Loading state
+        composeTestRule.onNodeWithTag(hintTag).assertIsDisplayed()
+
+        // Error state
+        stateFlow.value = WidgetSettingsUiState(isLoadError = true)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(hintTag).assertIsDisplayed()
+
+        // Loaded settings state
+        stateFlow.value = WidgetSettingsUiState(settings = testSettings)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(hintTag).assertIsDisplayed()
     }
 
     @Test

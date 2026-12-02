@@ -840,18 +840,14 @@ class TrafficTracker
         ): TrafficUpdateOutcome {
             if (activeSims.isEmpty()) {
                 trafficMutex.withLock {
-                    baselineManager.cleanupRetries(emptySet())
                     lastSuccessElapsed.set(timeProvider.elapsedRealtime())
                     transitionStatus(TrackingStatus.Idle)
                 }
                 return TrafficUpdateOutcome.Skipped
             }
 
-            val activeIdentities = activeSims.asSequence().map { it.identity.stableId }.toSet()
-            trafficMutex.withLock {
-                baselineManager.cleanupRetries(activeIdentities)
-            }
-
+            // Retry markers are cleaned only after a valid data-SIM target is resolved.
+            // A transient empty/stale SIM snapshot must not discard a pending baseline reset.
             return processActiveSimsTraffic(startElapsed, activeSims, force)
         }
 
