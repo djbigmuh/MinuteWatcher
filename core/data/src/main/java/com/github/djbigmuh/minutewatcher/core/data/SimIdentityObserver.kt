@@ -443,13 +443,20 @@ internal class SimIdentityObserver
                 )
                 false
             } else {
+                val knownGood = lastKnownGood.get()
+                if (knownGood == null) {
+                    // A new seed starts a new identity generation with no valid snapshot yet.
+                    // Do not leave the previous generation's Active status visible alongside an
+                    // empty list while discovery for the new generation is failing.
+                    transitionStatus(TrackingStatus.Idle)
+                }
                 val backoff =
                     INITIAL_BACKOFF_MS * (1 shl minOf(currentAttempt.toInt(), MAX_BACKOFF_EXPONENT))
                 AppLogger.e(
                     "SimIdentityObserver: physicalActiveSims discovery logical failure " +
                         "(attempt $currentAttempt): $reason, retrying in ${backoff}ms",
                 )
-                emit(lastKnownGood.get().orEmpty())
+                emit(knownGood.orEmpty())
                 delay(backoff.milliseconds)
                 true
             }
