@@ -35,7 +35,7 @@ class SimIdentityDiscovery
         private val subscriptionManager get() = discoveryDeps.subscriptionManager
         private val permissionManager get() = discoveryDeps.permissionManager
         private val permissionStateNotifier get() = discoveryDeps.permissionStateNotifier
-    private val mainDispatcher get() = discoveryDeps.mainDispatcher
+        private val mainDispatcher get() = discoveryDeps.mainDispatcher
 
         /**
          * Observes changes in SIM subscriptions.
@@ -51,8 +51,8 @@ class SimIdentityDiscovery
                     return@callbackFlow
                 }
 
-                // Instantiate the listener on Main thread immediately to guarantee access to Main Looper
-                // and prevent "Can't create handler inside thread" exception on Android 11 (API 30).
+                // Instantiate the listener on Main immediately to guarantee Main Looper access and
+                // prevent "Can't create handler inside thread" on Android 11 (API 30).
                 // All listener creation, registration, and permission observation are confined
                 // to mainDispatcher to guarantee access to the Main Looper.
                 // On Android 11 (API 30), OnSubscriptionsChangedListener constructor requires a Looper.
@@ -73,7 +73,7 @@ class SimIdentityDiscovery
                                 try {
                                     manager.removeOnSubscriptionsChangedListener(listener)
                                 } catch (e: Exception) {
-                                    // Operation must complete without propagating exception for subscription listener cleanup.
+                                    // Keep subscription listener cleanup failures from escaping.
                                     AppLogger.w("Failed to unregister SubscriptionsChangedListener", e)
                                 }
                                 isListenerRegistered = false
@@ -169,8 +169,9 @@ class SimIdentityDiscovery
 
                                 if (BuildConfig.DEBUG) {
                                     AppLogger.d(
-                                        "SubscriptionInfo discovery: subId=${info.subscriptionId}, slot=${info.simSlotIndex}, " +
-                                            "displayName='$displayName', carrierName='$carrierName', mcc='$mcc', mnc='$mnc'",
+                                        "SubscriptionInfo discovery: subId=${info.subscriptionId}, " +
+                                            "slot=${info.simSlotIndex}, displayName='$displayName', " +
+                                            "carrierName='$carrierName', mcc='$mcc', mnc='$mnc'",
                                     )
                                 }
 

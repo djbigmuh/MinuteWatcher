@@ -100,6 +100,18 @@ class TrafficBaselineManager
                 }
             }
 
+        /**
+         * Resets the byte baseline for the given SIM identity.
+         *
+         * If [incrementRetryOnFailure] is enabled, a [SecurityException] caused by revoked Usage Access
+         * persists a retry marker. This prevents a later permission grant from reusing a stale baseline
+         * after the default data SIM has changed.
+         *
+         * @param identity Stable SIM identity.
+         * @param updateStatus Receives the result of the reset attempt.
+         * @param incrementRetryOnFailure Whether to persist a retry marker on failure.
+         * @param onSuccess Callback invoked when the current default-data SIM matches [identity].
+         */
         suspend fun resetBaseline(
             identity: String,
             updateStatus: (TrackingStatus) -> Unit,
@@ -116,9 +128,7 @@ class TrafficBaselineManager
                 if (usage == null) {
                     AppLogger.e("TrafficBaselineManager: timeout fetching usage for $identity during baseline reset")
                     updateStatus(TrackingStatus.Error(TrackingStatus.ErrorType.UNKNOWN, "Timeout fetching usage"))
-                    if (incrementRetryOnFailure) {
-                        incrementRetryCount(identity)
-                    }
+                    persistRetryIfRequested(identity, incrementRetryOnFailure)
                     return
                 }
                 val statsResult = getCurrentMobileBytes(usage.lastResetDate)
@@ -153,21 +163,18 @@ class TrafficBaselineManager
                             "Stats unavailable"
                         }
                     updateStatus(TrackingStatus.Error(TrackingStatus.ErrorType.UNKNOWN, message))
-                    if (incrementRetryOnFailure) {
-                        incrementRetryCount(identity)
-                    }
+                    persistRetryIfRequested(identity, incrementRetryOnFailure)
                 }
             } catch (e: SecurityException) {
                 AppLogger.e("TrafficBaselineManager: SecurityException during baseline reset", e)
                 updateStatus(TrackingStatus.Error(TrackingStatus.ErrorType.PERMISSION_MISSING, e.message))
+                persistRetryIfRequested(identity, incrementRetryOnFailure)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 AppLogger.e("Error in resetBaseline", e)
                 updateStatus(TrackingStatus.Error(TrackingStatus.ErrorType.UNKNOWN, e.message))
-                if (incrementRetryOnFailure) {
-                    incrementRetryCount(identity)
-                }
+                persistRetryIfRequested(identity, incrementRetryOnFailure)
             }
         }
 
@@ -177,6 +184,13 @@ class TrafficBaselineManager
             if (currentCount == null || currentCount == 0) {
                 setRetryCount(identity, 1)
             }
+        }
+
+        private suspend fun persistRetryIfRequested(
+            identity: String,
+            shouldPersist: Boolean,
+        ) {
+            if (shouldPersist) incrementRetryCount(identity)
         }
 
         private suspend fun incrementRetryCount(identity: String) {

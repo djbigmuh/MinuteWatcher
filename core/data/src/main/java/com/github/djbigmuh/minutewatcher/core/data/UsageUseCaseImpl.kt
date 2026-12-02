@@ -78,13 +78,15 @@ class UsageUseCaseImpl
 
                             if (BuildConfig.DEBUG) {
                                 AppLogger.d(
-                                    "SubscriptionInfo diagnostic: subId=${info.subscriptionId}, slot=$slot, " +
-                                        "displayName='$displayName', carrierName='$carrierName', mcc='$mcc', mnc='$mnc'",
+                                    "SubscriptionInfo diagnostic: subId=${info.subscriptionId}, " +
+                                        "slot=$slot, displayName='$displayName', " +
+                                        "carrierName='$carrierName', mcc='$mcc', mnc='$mnc'",
                                 )
                             }
 
                             val candidates = SimIdentityUtils.mccMncCandidates(info)
-                            val rawOperatorName = OperatorResolver.selectOperatorNameCandidate(displayName, carrierName)
+                            val rawOperatorName =
+                                OperatorResolver.selectOperatorNameCandidate(displayName, carrierName)
 
                             val resolution =
                                 OperatorResolver.resolve(
