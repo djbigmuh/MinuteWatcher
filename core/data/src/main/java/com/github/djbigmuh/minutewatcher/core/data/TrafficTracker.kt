@@ -977,7 +977,6 @@ class TrafficTracker
                     currentRetryCount,
                     statsResult,
                     expectedLastResetDate,
-                    force,
                 )
             }
         }
@@ -1226,7 +1225,6 @@ class TrafficTracker
             currentPending: Int,
             statsResult: StatsResult,
             expectedLastResetDate: Long,
-            force: Boolean,
         ): TrafficUpdateOutcome =
             if (statsResult is StatsResult.Success) {
                 handleSuccessRetryAction(
@@ -1235,7 +1233,6 @@ class TrafficTracker
                     targetIdentity,
                     statsResult,
                     expectedLastResetDate,
-                    force,
                 )
             } else {
                 handleFailedRetryAction(
@@ -1252,7 +1249,6 @@ class TrafficTracker
             targetIdentity: String,
             statsResult: StatsResult.Success,
             expectedLastResetDate: Long,
-            force: Boolean,
         ): TrafficUpdateOutcome {
             val applied =
                 withTimeoutOrNull(Constants.Flow.SHORT_TIMEOUT_MS.milliseconds) {
