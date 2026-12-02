@@ -101,7 +101,7 @@ class UsageWorkerSettingsResilienceTest {
     }
 
     @Test
-    fun `usage worker does not send notifications on settings load failure under fail closed policy`() =
+    fun `usage worker retries settings load failure without sending notifications`() =
         runTest {
             whenever(appSettingsRepository.getAppSettings()).thenReturn(
                 flow {
@@ -144,7 +144,7 @@ class UsageWorkerSettingsResilienceTest {
 
             val result = worker.doWork()
 
-            assertEquals(ListenableWorker.Result.success(), result)
+            assertEquals(ListenableWorker.Result.retry(), result)
 
             verify(notificationHelper, never()).sendUsageNotification(
                 any(),

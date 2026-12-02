@@ -29,8 +29,10 @@ import com.github.djbigmuh.minutewatcher.core.model.TrackingStatus
 import com.github.djbigmuh.minutewatcher.core.model.util.DateUtils
 import com.github.djbigmuh.minutewatcher.core.resources.R
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -234,6 +236,20 @@ class UsageCheckWorkerTest {
         }
 
     @Test
+    fun `doWork forces widget render when refresh times out with a valid stale snapshot`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            val snapshot = createUsageSnapshot(minutesUsed = 50, minutesLimit = 100)
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Timeout(snapshot))
+
+            val result = worker.doWork()
+
+            assertEquals(ListenableWorker.Result.success(), result)
+            verify(dataChangeNotifier).notifyDataChanged(updateWidget = true, force = true)
+            verify(notificationHelper, never()).sendUsageNotification(any(), any(), any(), any())
+        }
+
+    @Test
     fun `doWork sends notification when minutes low`() =
         runTest(testDispatcher) {
             setupDefaultMocks()
@@ -405,7 +421,7 @@ class UsageCheckWorkerTest {
     }
 
     @Test
-    fun `doWork skips notifications when settings load fails`() =
+    fun `doWork retries when settings cannot be loaded for notifications`() =
         runTest(testDispatcher) {
             setupDefaultMocks()
             val snapshot = createUsageSnapshot(minutesUsed = 81, minutesLimit = 100)
@@ -415,7 +431,7 @@ class UsageCheckWorkerTest {
 
             val result = worker.doWork()
 
-            assertEquals(ListenableWorker.Result.success(), result)
+            assertEquals(ListenableWorker.Result.retry(), result)
             verify(notificationHelper, never()).sendUsageNotification(any(), any(), any(), any())
         }
 
@@ -513,6 +529,136 @@ class UsageCheckWorkerTest {
         }
 
     @Test
+    fun `retry usage check when stale minutes notification flag cannot be read`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            whenever(appSettingsRepository.getAppSettings())
+                .thenReturn(flowOf(AppSettings(notifyLowMinutes = false, notifyLowTraffic = true, isLoaded = true)))
+            val identity = "sim_stale_min_timeout"
+            whenever(simNotificationFlagsRepository.getNotifiedLowMinutes(identity)).thenReturn(emptyFlow())
+
+            val snapshot = createUsageSnapshot(minutesUsed = 85, minutesLimit = 100, identity = identity)
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Success(snapshot))
+
+            val result = worker.doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(simNotificationFlagsRepository, never()).setNotifiedLowMinutes(identity, false)
+        }
+
+    @Test
+    fun `retry usage check when stale notification flag read hangs`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            whenever(appSettingsRepository.getAppSettings())
+                .thenReturn(flowOf(AppSettings(notifyLowMinutes = false, notifyLowTraffic = true, isLoaded = true)))
+            val identity = "sim_hanging_flag"
+            whenever(simNotificationFlagsRepository.getNotifiedLowMinutes(identity)).thenReturn(
+                kotlinx.coroutines.flow.flow { awaitCancellation() },
+            )
+
+            val snapshot = createUsageSnapshot(minutesUsed = 0, minutesLimit = 0, identity = identity)
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Success(snapshot))
+
+            assertEquals(ListenableWorker.Result.retry(), worker.doWork())
+            verify(simNotificationFlagsRepository, never()).setNotifiedLowMinutes(eq(identity), any())
+        }
+
+    @Test
+    fun `retry usage check when stale traffic notification flag cannot be read`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            whenever(appSettingsRepository.getAppSettings())
+                .thenReturn(flowOf(AppSettings(notifyLowMinutes = true, notifyLowTraffic = false, isLoaded = true)))
+            val identity = "sim_0"
+            whenever(simNotificationFlagsRepository.getNotifiedLowMinutes(identity)).thenReturn(flowOf(false))
+            whenever(simNotificationFlagsRepository.getNotifiedCriticalMinutes(identity)).thenReturn(flowOf(false))
+            whenever(simNotificationFlagsRepository.getNotifiedExhaustedMinutes(identity)).thenReturn(flowOf(false))
+            whenever(simNotificationFlagsRepository.getNotifiedLowTraffic(identity)).thenReturn(emptyFlow())
+
+            val snapshot =
+                createTrafficSnapshot(
+                    used = 800L * 1024 * 1024,
+                    remaining = 200L * 1024 * 1024,
+                )
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Success(snapshot))
+
+            val result = worker.doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(simNotificationFlagsRepository, never()).setNotifiedLowTraffic(identity, false)
+        }
+
+    @Test
+    fun `retry usage check when threshold notification flag cannot be read`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            whenever(appSettingsRepository.getAppSettings())
+                .thenReturn(flowOf(AppSettings(notifyLowMinutes = true, notifyLowTraffic = true, isLoaded = true)))
+            val identity = "sim_0"
+            whenever(simNotificationFlagsRepository.getNotifiedExhaustedMinutes(identity)).thenReturn(flowOf(false))
+            whenever(simNotificationFlagsRepository.getNotifiedLowMinutes(identity)).thenReturn(emptyFlow())
+
+            val snapshot = createUsageSnapshot(minutesUsed = 85, minutesLimit = 100, identity = identity)
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Success(snapshot))
+
+            val result = worker.doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(notificationHelper, never()).sendUsageNotification(any(), any(), any(), any())
+        }
+
+    @Test
+    fun `retry usage check when notification settings cannot be loaded`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            whenever(appSettingsRepository.getAppSettings()).thenReturn(emptyFlow())
+
+            val snapshot = createUsageSnapshot(minutesUsed = 85, minutesLimit = 100)
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Success(snapshot))
+
+            val result = worker.doWork()
+
+            assertEquals(ListenableWorker.Result.retry(), result)
+            verify(notificationHelper, never()).sendUsageNotification(any(), any(), any(), any())
+        }
+
+    @Test
+    fun `critical to low recovery does not send a low alert when flag write is retried`() =
+        runTest(testDispatcher) {
+            setupDefaultMocks()
+            whenever(appSettingsRepository.getAppSettings())
+                .thenReturn(flowOf(AppSettings(notifyLowMinutes = true, notifyLowTraffic = false, isLoaded = true)))
+            val identity = "sim_0"
+            val lowFlag = MutableStateFlow(false)
+            val criticalFlag = MutableStateFlow(true)
+            whenever(simNotificationFlagsRepository.getNotifiedExhaustedMinutes(identity)).thenReturn(flowOf(false))
+            whenever(simNotificationFlagsRepository.getNotifiedLowMinutes(identity)).thenReturn(lowFlag)
+            whenever(simNotificationFlagsRepository.getNotifiedCriticalMinutes(identity)).thenReturn(criticalFlag)
+
+            var lowFlagWriteAttempts = 0
+            whenever(simNotificationFlagsRepository.setNotifiedLowMinutes(identity, true)).thenAnswer {
+                if (lowFlagWriteAttempts++ == 0) {
+                    throw IOException("Temporary low-flag write failure")
+                }
+                lowFlag.value = true
+            }
+            whenever(simNotificationFlagsRepository.setNotifiedCriticalMinutes(identity, false)).thenAnswer {
+                criticalFlag.value = false
+            }
+
+            val snapshot = createUsageSnapshot(minutesUsed = 85, minutesLimit = 100, identity = identity)
+            whenever(usageStateRepository.refresh()).thenReturn(RefreshResult.Success(snapshot))
+
+            assertEquals(ListenableWorker.Result.retry(), worker.doWork())
+            assertEquals(ListenableWorker.Result.success(), worker.doWork())
+
+            verify(notificationHelper, never()).sendUsageNotification(any(), any(), any(), any())
+            assertTrue(lowFlag.value)
+            assertEquals(false, criticalFlag.value)
+        }
+
+    @Test
     fun `reset stale minutes flags when limit is zero`() =
         runTest(testDispatcher) {
             setupDefaultMocks()
@@ -586,7 +732,7 @@ class UsageCheckWorkerTest {
         }
 
     @Test
-    fun `flag read timeout skips write without crashing`() =
+    fun `flag read timeout retries without writing stale notification flags`() =
         runTest(testDispatcher) {
             whenever(permissionManager.hasNotificationPermission()).thenReturn(true)
             whenever(appSettingsRepository.getAppSettings())
@@ -603,7 +749,7 @@ class UsageCheckWorkerTest {
 
             val result = worker.doWork()
 
-            assertEquals(ListenableWorker.Result.success(), result)
+            assertEquals(ListenableWorker.Result.retry(), result)
             verify(simNotificationFlagsRepository, never()).setNotifiedLowMinutes(eq(identity), any())
         }
 

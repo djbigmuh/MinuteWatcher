@@ -24,6 +24,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
@@ -184,15 +185,11 @@ class UsageCheckWorker
             snapshot: GlobalSnapshot,
             shouldNotify: Boolean,
         ) {
-            deps.dataChangeNotifier.notifyDataChanged(updateWidget = true)
+            deps.dataChangeNotifier.notifyDataChanged(updateWidget = true, force = !shouldNotify)
 
             if (!shouldNotify) return
 
-            val appSettings =
-                fetchAppSettingsWithRetry() ?: run {
-                    AppLogger.w("UsageCheckWorker: skipping notifications, settings load failed")
-                    return
-                }
+            val appSettings = fetchAppSettingsWithRetry()
 
             for (simSnapshot in snapshot.simSnapshots) {
                 processActiveSimSnapshot(simSnapshot, appSettings)
@@ -207,21 +204,23 @@ class UsageCheckWorker
             try {
                 withTimeoutOrNull(Constants.Flow.SHORT_TIMEOUT_MS.milliseconds) {
                     processSimSnapshot(simSnapshot, appSettings)
-                } ?: run {
-                    AppLogger.w("UsageCheckWorker: timeout processing SIM slot ${simSnapshot.slot}, skipping")
-                }
+                } ?: throwProcessingTimeout(simSnapshot.slot)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: IOException) {
-                // DataStore read/write failures must reach executeWork so WorkManager can retry.
-                throw e
             } catch (e: Exception) {
+                if (e is IOException) {
+                    // DataStore read/write failures must reach executeWork so WorkManager can retry.
+                    throw e
+                }
                 // Operation must complete without propagating non-recoverable SIM processing errors.
                 AppLogger.e("UsageCheckWorker: error processing SIM slot ${simSnapshot.slot}", e)
             }
         }
 
-        private suspend fun fetchAppSettingsWithRetry(): AppSettings? {
+        private fun throwProcessingTimeout(slot: Int): Nothing =
+            throw IOException("Timed out processing usage notifications for SIM slot $slot")
+
+        private suspend fun fetchAppSettingsWithRetry(): AppSettings {
             val timeoutMs = Constants.Flow.LONG_TIMEOUT_MS
             val appSettingsResult =
                 deps.appSettingsRepository.getAppSettings().firstWithTimeout() ?: run {
@@ -231,10 +230,8 @@ class UsageCheckWorker
                         .firstWithTimeout(timeoutMs)
                 }
 
-            return appSettingsResult ?: run {
-                AppLogger.w("UsageCheckWorker: settings load failed")
-                null
-            }
+            return appSettingsResult
+                ?: throw IOException("Unable to load app settings for usage notifications")
         }
 
         private suspend fun processSimSnapshot(
@@ -282,10 +279,8 @@ class UsageCheckWorker
             val notifiedExhausted =
                 deps.simNotificationFlagsRepository
                     .getNotifiedExhaustedMinutes(identity)
-                    .firstWithTimeout() ?: run {
-                    AppLogger.w("UsageCheckWorker: timeout reading exhausted minutes flag for $identity, skipping")
-                    return
-                }
+                    .firstWithTimeout()
+                    ?: throw IOException("Timeout reading exhausted minutes notification flag for $identity")
             if (entity.remaining <= 0) {
                 if (!notifiedExhausted) {
                     val bodyResId = getMinutesExhaustedResId(autoReset)
@@ -329,10 +324,8 @@ class UsageCheckWorker
             val notifiedExhausted =
                 deps.simNotificationFlagsRepository
                     .getNotifiedExhaustedTraffic(identity)
-                    .firstWithTimeout() ?: run {
-                    AppLogger.w("UsageCheckWorker: timeout reading exhausted traffic flag for $identity, skipping")
-                    return
-                }
+                    .firstWithTimeout()
+                    ?: throw IOException("Timeout reading exhausted traffic notification flag for $identity")
             if (entity.remaining <= 0) {
                 if (!notifiedExhausted) {
                     val bodyResId = getTrafficExhaustedResId(autoReset)
@@ -369,16 +362,31 @@ class UsageCheckWorker
          * so that re-enabling notifications or setting limits is not suppressed by stale flags.
          */
         private suspend fun resetStaleMinutesFlags(identity: String) {
-            val low = deps.simNotificationFlagsRepository.getNotifiedLowMinutes(identity).firstWithTimeout()
-            if (low == true) {
+            val low =
+                readNotificationFlag(
+                    deps.simNotificationFlagsRepository.getNotifiedLowMinutes(identity),
+                    "low minutes",
+                    identity,
+                )
+            if (low) {
                 deps.simNotificationFlagsRepository.setNotifiedLowMinutes(identity, false)
             }
-            val critical = deps.simNotificationFlagsRepository.getNotifiedCriticalMinutes(identity).firstWithTimeout()
-            if (critical == true) {
+            val critical =
+                readNotificationFlag(
+                    deps.simNotificationFlagsRepository.getNotifiedCriticalMinutes(identity),
+                    "critical minutes",
+                    identity,
+                )
+            if (critical) {
                 deps.simNotificationFlagsRepository.setNotifiedCriticalMinutes(identity, false)
             }
-            val exhausted = deps.simNotificationFlagsRepository.getNotifiedExhaustedMinutes(identity).firstWithTimeout()
-            if (exhausted == true) {
+            val exhausted =
+                readNotificationFlag(
+                    deps.simNotificationFlagsRepository.getNotifiedExhaustedMinutes(identity),
+                    "exhausted minutes",
+                    identity,
+                )
+            if (exhausted) {
                 deps.simNotificationFlagsRepository.setNotifiedExhaustedMinutes(identity, false)
             }
         }
@@ -388,19 +396,42 @@ class UsageCheckWorker
          * so that re-enabling notifications or setting limits is not suppressed by stale flags.
          */
         private suspend fun resetStaleTrafficFlags(identity: String) {
-            val low = deps.simNotificationFlagsRepository.getNotifiedLowTraffic(identity).firstWithTimeout()
-            if (low == true) {
+            val low =
+                readNotificationFlag(
+                    deps.simNotificationFlagsRepository.getNotifiedLowTraffic(identity),
+                    "low traffic",
+                    identity,
+                )
+            if (low) {
                 deps.simNotificationFlagsRepository.setNotifiedLowTraffic(identity, false)
             }
-            val critical = deps.simNotificationFlagsRepository.getNotifiedCriticalTraffic(identity).firstWithTimeout()
-            if (critical == true) {
+            val critical =
+                readNotificationFlag(
+                    deps.simNotificationFlagsRepository.getNotifiedCriticalTraffic(identity),
+                    "critical traffic",
+                    identity,
+                )
+            if (critical) {
                 deps.simNotificationFlagsRepository.setNotifiedCriticalTraffic(identity, false)
             }
-            val exhausted = deps.simNotificationFlagsRepository.getNotifiedExhaustedTraffic(identity).firstWithTimeout()
-            if (exhausted == true) {
+            val exhausted =
+                readNotificationFlag(
+                    deps.simNotificationFlagsRepository.getNotifiedExhaustedTraffic(identity),
+                    "exhausted traffic",
+                    identity,
+                )
+            if (exhausted) {
                 deps.simNotificationFlagsRepository.setNotifiedExhaustedTraffic(identity, false)
             }
         }
+
+        private suspend fun readNotificationFlag(
+            flagFlow: Flow<Boolean>,
+            flagName: String,
+            identity: String,
+        ): Boolean =
+            flagFlow.firstWithTimeout()
+                ?: throw IOException("Timeout reading $flagName notification flag for $identity")
 
         /**
          * Handles usage level check and notification escalation for minutes and traffic.
@@ -415,8 +446,8 @@ class UsageCheckWorker
             val level = UsageLevelResolver.resolve(entity.remaining, entity.limit)
             val isMinutes = packageType == PackageType.MINUTES
 
-            val notifiedLow = fetchLowFlag(identity, isMinutes) ?: return
-            val notifiedCritical = fetchCriticalFlag(identity, isMinutes) ?: return
+            val notifiedLow = fetchLowFlag(identity, isMinutes)
+            val notifiedCritical = fetchCriticalFlag(identity, isMinutes)
 
             handleNotificationDispatch(
                 entity,
@@ -434,7 +465,7 @@ class UsageCheckWorker
         private suspend fun fetchLowFlag(
             identity: String,
             isMinutes: Boolean,
-        ): Boolean? =
+        ): Boolean =
             (
                 if (isMinutes) {
                     deps.simNotificationFlagsRepository.getNotifiedLowMinutes(identity)
@@ -442,11 +473,12 @@ class UsageCheckWorker
                     deps.simNotificationFlagsRepository.getNotifiedLowTraffic(identity)
                 }
             ).firstWithTimeout()
+                ?: throw IOException("Timeout reading low usage notification flag for $identity")
 
         private suspend fun fetchCriticalFlag(
             identity: String,
             isMinutes: Boolean,
-        ): Boolean? =
+        ): Boolean =
             (
                 if (isMinutes) {
                     deps.simNotificationFlagsRepository.getNotifiedCriticalMinutes(identity)
@@ -454,6 +486,7 @@ class UsageCheckWorker
                     deps.simNotificationFlagsRepository.getNotifiedCriticalTraffic(identity)
                 }
             ).firstWithTimeout()
+                ?: throw IOException("Timeout reading critical usage notification flag for $identity")
 
         private suspend fun handleNotificationDispatch(
             entity: SemanticEntity,
@@ -489,10 +522,12 @@ class UsageCheckWorker
         ) {
             val targetCritical = level == UsageStatus.CRITICAL
             if (notifiedCritical && !targetCritical) {
-                setCriticalFlag(identity, isMinutes, false)
+                // Set the LOW flag first. If the second write fails, retry must still know
+                // that this is a recovery transition and must not emit a fresh LOW alert.
                 if (level == UsageStatus.LOW) {
                     setLowFlag(identity, isMinutes, true)
                 }
+                setCriticalFlag(identity, isMinutes, false)
             }
 
             if (notifiedLow && level == UsageStatus.NORMAL) {
