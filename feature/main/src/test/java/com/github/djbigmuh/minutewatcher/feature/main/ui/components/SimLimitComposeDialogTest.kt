@@ -147,6 +147,23 @@ class SimLimitComposeDialogTest {
     }
 
     @Test
+    fun `initial traffic limit displays fractional gigabytes`() {
+        composeTestRule.setContent {
+            SimLimitComposeDialog(
+                slot = 0,
+                operatorName = "Test Operator",
+                initialMinutes = 100,
+                initialTrafficMb = 1536,
+                onDismiss = {},
+                onConfirm = { _, _, _ -> },
+                onReset = {},
+            )
+        }
+
+        composeTestRule.onNodeWithText("1.5").assertIsDisplayed()
+    }
+
+    @Test
     fun `confirm without editing traffic preserves exact initialTrafficMb`() {
         var confirmedTraffic = -1
         val context = ApplicationProvider.getApplicationContext<Context>()
