@@ -224,6 +224,21 @@ class CallEndHandlerTest {
         }
 
     @Test
+    fun `endCall clears session with negative elapsedRealtime without recording duration`() =
+        runTest {
+            whenever(settingsHandler.isCallTrackingEnabled()).thenReturn(true)
+            whenever(callSessionRepository.getCallStartTime(1)).thenReturn(flowOf(1000L))
+            whenever(callSessionRepository.getElapsedRealtime(1)).thenReturn(flowOf(-1L))
+            whenever(callSessionRepository.getCallIdentity(1)).thenReturn(flowOf("id_1"))
+            whenever(callSessionRepository.getUptime(1)).thenReturn(flowOf(3000L))
+
+            handler.endCall(1, eventElapsedRealtime = 65000L, notify = true, context = context)
+
+            verify(sessionCleaner).cleanupCounters(eq(1), eq(context))
+            verify(settingsHandler, never()).writeCallDuration(any(), any(), any(), any(), any())
+        }
+
+    @Test
     fun `endCall handles non-timeout read failure`() =
         runTest {
             whenever(settingsHandler.isCallTrackingEnabled()).thenReturn(true)
