@@ -109,7 +109,7 @@ class TrafficBaselineManagerTest {
             )
 
             verify(simUsageResetRepository).setBaselineRetryCount("id1", 1)
-            verify(simUsageResetRepository, never()).setLastTotalBytes(any(), any(), any(), eq(null))
+            verify(simUsageResetRepository, never()).setLastTotalBytes(any(), any(), any(), any())
             assertTrue(statuses.single() is TrackingStatus.Error)
         }
 
