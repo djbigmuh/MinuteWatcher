@@ -187,8 +187,10 @@ class CallSessionRepositoryImpl
                     timeoutMillis = Constants.Flow.SHORT_TIMEOUT_MS,
                     tag = "CallSessionRepositoryImpl",
                 ) ?: return null
-            return prefs.asMap().entries.mapNotNull { (key, value) ->
-                if ((key.name.startsWith(DataStoreKeys.CALL_START_TIME_PREFIX)) && (((value as? Long) ?: 0L) > 0L)) {
+            // Include incomplete records too: the cleaner must see startTime <= 0
+            // so it can remove orphaned session metadata.
+            return prefs.asMap().keys.mapNotNull { key ->
+                if (key.name.startsWith(DataStoreKeys.CALL_START_TIME_PREFIX)) {
                     key.name.removePrefix(DataStoreKeys.CALL_START_TIME_PREFIX).toIntOrNull()
                 } else {
                     null
