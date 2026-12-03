@@ -23,8 +23,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
@@ -59,8 +57,8 @@ class SimIdentityRepositoryImplResolutionTest {
         }
     private val timeProvider = FixedTimeProvider(currentTime = 1000000L)
 
-    private val testScheduler = TestCoroutineScheduler()
-    private val testDispatcher = StandardTestDispatcher(testScheduler)
+    private val testDispatcher get() = mainDispatcherRule.testDispatcher
+    private val testScheduler get() = mainDispatcherRule.testDispatcher.scheduler
     private val appScope = CoroutineScope(testDispatcher + Job())
 
     @Before
