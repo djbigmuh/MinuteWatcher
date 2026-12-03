@@ -1,4 +1,4 @@
-﻿package com.github.djbigmuh.minutewatcher.core.data
+package com.github.djbigmuh.minutewatcher.core.data
 
 import android.content.Context
 import android.telephony.SubscriptionManager
@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import com.github.djbigmuh.minutewatcher.core.common.testing.MainDispatcherRule
 import com.github.djbigmuh.minutewatcher.core.common.util.PermissionManager
 import com.github.djbigmuh.minutewatcher.core.common.util.TimeProvider
+import com.github.djbigmuh.minutewatcher.core.data.testing.createSimDiscoveryDependencies
 import com.github.djbigmuh.minutewatcher.core.domain.AppSettingsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.MigrationFlagsRepository
 import com.github.djbigmuh.minutewatcher.core.domain.PermissionStateNotifier
@@ -74,11 +75,12 @@ class SimIdentityRepositoryRegistrationTest {
         whenever(context.mainExecutor).thenReturn(Executor { it.run() })
 
         discoveryDeps =
-            SimDiscoveryDependencies(
+            createSimDiscoveryDependencies(
                 context = context,
                 subscriptionManager = subscriptionManager,
                 permissionManager = permissionManager,
                 permissionStateNotifier = permissionStateNotifier,
+                mainDispatcher = mainDispatcherRule.testDispatcher,
             )
 
         whenever(appSettingsRepository.observeAppSettings()).thenReturn(MutableStateFlow(AppSettings()))
